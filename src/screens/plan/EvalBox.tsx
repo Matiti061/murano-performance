@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui';
 import { dayMins, emptyEval, EV_CUM } from '../../data/club';
+import { useMedia } from '../../lib/hooks';
 import type { PlanDoc, SessionEval } from '../../data/types';
 
 /** Evaluación posterior a la sesión. */
 export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChange: (fn: (d: PlanDoc) => PlanDoc) => void; presentCount?: number }) {
   const e = doc.eval ?? emptyEval();
   const [msg, setMsg] = useState('');
+  // En el celular parte plegada: se completa después de entrenar
+  const phone = useMedia('(max-width: 760px)');
+  const [open, setOpen] = useState(false);
+  const folded = phone && !open;
   const pm = dayMins(doc.cells).total;
   const obj = [...doc.obj.tec, ...doc.obj.tac].join(' · ') + (doc.obj.text ? `${doc.obj.tec.length + doc.obj.tac.length ? ' — ' : ''}${doc.obj.text}` : '');
   const set = (patch: Partial<SessionEval>) => onChange((d) => ({ ...d, eval: { ...(d.eval ?? emptyEval()), ...patch } }));
@@ -18,7 +23,13 @@ export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChang
       <div className="evh">
         <h3 id="ev-h">Evaluación de la sesión</h3>
         <span className={`chip ${e.done ? 'ok' : 'warn'}`}>{e.done ? 'Evaluada' : 'Pendiente'}</span>
+        {phone && (
+          <Button className="no-print" aria-expanded={open} aria-controls="ev-body" onClick={() => setOpen((o) => !o)}>
+            {open ? 'Ocultar' : e.done ? 'Ver' : 'Evaluar'}
+          </Button>
+        )}
       </div>
+      <div id="ev-body" className={folded ? 'folded' : undefined}>
       <p className="hint">Complétala después de entrenar. Queda ligada a esta planificación y la ve la dirección técnica.</p>
       <div className="evobj">
         <b>Objetivo planificado:</b> {obj || <span className="hint">Sin objetivo registrado en la planificación</span>}
@@ -100,6 +111,7 @@ export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChang
             {msg}
           </span>
         )}
+      </div>
       </div>
     </section>
   );

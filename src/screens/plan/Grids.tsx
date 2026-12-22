@@ -110,8 +110,8 @@ export function SecBar({ onAll }: { onAll: (collapsed: boolean) => void }) {
 function useCollapse() {
   const [state, setState] = useState<Record<string, boolean>>({});
   return {
-    is: (k: string) => Boolean(state[k]),
-    toggle: (k: string) => setState((s) => ({ ...s, [k]: !s[k] })),
+    is: (k: string, initial = false) => state[k] ?? initial,
+    toggle: (k: string, initial = false) => setState((s) => ({ ...s, [k]: !(s[k] ?? initial) })),
     all: (keys: string[], v: boolean) => setState(Object.fromEntries(keys.map((k) => [k, v]))),
   };
 }
@@ -510,9 +510,11 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
   };
 
   const keys = [...SECS.map((s) => s.t), 'kin'];
+  // En el celular, kinesiología parte plegada mientras no tenga nada
+  const kinFold = mobile && !KINE.some((k) => has(k[0]));
   return (
     <>
-      <SecBar onAll={(v) => col.all(keys, v)} />
+      {!mobile && <SecBar onAll={(v) => col.all(keys, v)} />}
       <div className={`wrap ${mobile ? 'cards' : ''}`}>
         <table className="grid s" onKeyDown={onGridKeyDown}>
           <thead>
@@ -542,10 +544,10 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
             <SecRow
               s={{ t: 'Kinesiología · prevención de lesiones (20 min al finalizar la sesión)', c: 'sec-kin' }}
               span={span}
-              collapsed={col.is('kin')}
-              onToggle={() => col.toggle('kin')}
+              collapsed={col.is('kin', kinFold)}
+              onToggle={() => col.toggle('kin', kinFold)}
             />
-            {!col.is('kin') && KINE.map((k) => row([k[0], k[1]], 'sec-kin', null))}
+            {!col.is('kin', kinFold) && KINE.map((k) => row([k[0], k[1]], 'sec-kin', null))}
             <tr className="total day">
               <th className="lab" scope="row">
                 Tiempo global del día

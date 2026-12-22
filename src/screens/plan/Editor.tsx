@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Copy, Download, FileStack, Printer, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Copy, Download, FileStack, Printer, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import {
   addDaysD,
@@ -21,7 +21,7 @@ import {
   MESES,
 } from '../../data/club';
 import type { DocKind, Exercise, PlanDoc } from '../../data/types';
-import { useEditableDoc } from '../../lib/hooks';
+import { useEditableDoc, useMedia } from '../../lib/hooks';
 import { navigate } from '../../lib/router';
 import { printWith } from '../../lib/print';
 import { Button, Spinner } from '../../components/ui';
@@ -69,6 +69,11 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
   const [dup, setDup] = useState(false);
   const [exp, setExp] = useState(false);
   const [more, setMore] = useState(false);
+  // En el celular la sesión abre en los ejercicios: datos y objetivos quedan plegados
+  const phone = useMedia('(max-width: 760px)');
+  const compact = phone && doc.kind === 'session';
+  const [dataOpen, setDataOpen] = useState(false);
+  const folded = compact && !dataOpen;
   const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
   const section = doc.kind === 'session' && tab === 'asistencia' ? 'asistencia' : 'plan';
 
@@ -129,6 +134,14 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
     const where = `${DAYS7[moved.day]} de la semana ${moved.week} de ${monthLabel(moved.month)}`.toLowerCase();
     toast(other ? `La sesión se movió al ${where}. Ese día ya tenía otra sesión: quedaron las dos.` : `La sesión se movió al ${where}`, 'info');
   };
+
+  const nObj = doc.obj.tec.length + doc.obj.tac.length + (doc.obj.text.trim() ? 1 : 0);
+  const dataSummary = [
+    doc.tStart && doc.tEnd ? `${doc.tStart} a ${doc.tEnd}` : doc.tStart ? `Desde las ${doc.tStart}` : 'Falta la hora',
+    !doc.tpl && (nObj ? `${nObj} ${nObj === 1 ? 'objetivo' : 'objetivos'}` : 'Sin objetivos'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const goHomeLevel = (level: number) => {
     if (level === 0) navigate('');
@@ -226,10 +239,31 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
     setCell(k, prev ? `${prev}\n${text}` : text);
   };
 
+  const kineTools = (
+    <div className="ktools no-print">
+      <span>
+        <b>Kinesiología</b> · 20 min al finalizar la sesión
+      </span>
+      <Button size="sm" onClick={() => setKineGuide(true)}>
+        Ver protocolo
+      </Button>
+      {!ro && (
+        <Button size="sm" variant="accent" onClick={fillKine}>
+          Agregar 20 min de kinesiología
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <div className={`editor kind-${doc.kind}`}>
       {/* Ruta */}
-      <nav className="hcrumb ed-crumb no-print" aria-label="Ruta">
+      {compact && !doc.tpl && (
+        <button type="button" className="sback no-print" onClick={() => goHomeLevel(2)}>
+          <ChevronLeft size={18} aria-hidden /> Semana {doc.week} · {monthLabel(doc.month)}
+        </button>
+      )}
+      <nav className="hcrumb ed-crumb no-print" aria-label="Ruta" hidden={compact && !doc.tpl}>
         <button type="button" onClick={() => navigate('carpetas')}>
           Inicio
         </button>
@@ -271,7 +305,18 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
 
       {cloud && !doc.tpl && <ReviewBar doc={doc} onChange={update} />}
 
-      {doc.kind !== 'year' && !doc.tpl && (
+      {compact && (
+        <button type="button" className="sdata no-print" aria-expanded={dataOpen} aria-controls="datos-plan" onClick={() => setDataOpen((o) => !o)}>
+          <span>
+            <b>{doc.name || 'Sesión'}</b>
+            <small>{dataSummary}</small>
+          </span>
+          <em>{dataOpen ? 'Ocultar' : 'Ver datos'}</em>
+          <ChevronDown size={18} aria-hidden />
+        </button>
+      )}
+
+      {!folded && doc.kind !== 'year' && !doc.tpl && (
         <div className="objb no-print">
           <div className="objh">
             <b>Objetivos</b>
@@ -313,7 +358,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       )}
 
       {/* Datos de la planificación */}
-      <section className="meta" aria-label="Datos de la planificación">
+      <section id="datos-plan" className={`meta ${folded ? 'folded' : ''}`} aria-label="Datos de la planificación">
         <label className="wide">
           Nombre de la planificación
           <input value={doc.name} readOnly={ro} autoComplete="off" onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
@@ -366,17 +411,19 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           </button>
           {doc.kind === 'session' && (
             <button type="button" role="tab" className="tab" aria-selected={section === 'asistencia'} onClick={() => section !== 'asistencia' && navigate(`p/${doc.id}/asistencia`, { replace: true })}>
-              Asistencia y wellness
+              {compact ? 'Asistencia' : 'Asistencia y wellness'}
             </button>
           )}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
           {ro && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
-          <Button size="sm" icon={Printer} onClick={() => printWith(doc.kind === 'session' ? 'portrait' : 'landscape')}>
-            Imprimir
-          </Button>
+          {!compact && (
+            <Button size="sm" icon={Printer} onClick={() => printWith(doc.kind === 'session' ? 'portrait' : 'landscape')}>
+              Imprimir
+            </Button>
+          )}
           <Button size="sm" onClick={() => setMore(true)} aria-haspopup="dialog">
-            Más <ChevronDown size={14} aria-hidden />
+            Más <ChevronDown size={14} aria-hidden style={{ display: 'inline', verticalAlign: '-2px' }} />
           </Button>
         </div>
       </div>
@@ -448,7 +495,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
             </details>
           )}
           {ayuda && !ro && (
-            <details className="ayb no-print" open>
+            <details className="ayb no-print" open={!compact}>
               <summary>Ayuda memoria · lo que dice {ayuda.from}</summary>
               {ayuda.items.length ? (
                 <>
@@ -466,21 +513,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
               )}
             </details>
           )}
-          {doc.kind === 'session' && (
-            <div className="ktools no-print">
-              <span>
-                <b>Kinesiología</b> · 20 min al finalizar la sesión
-              </span>
-              <Button size="sm" onClick={() => setKineGuide(true)}>
-                Ver protocolo
-              </Button>
-              {!ro && (
-                <Button size="sm" variant="accent" onClick={fillKine}>
-                  Agregar 20 min de kinesiología
-                </Button>
-              )}
-            </div>
-          )}
+          {doc.kind === 'session' && !compact && kineTools}
           {doc.kind === 'month' && <MonthGrid api={api} />}
           {doc.kind === 'week' && <WeekGrid api={api} days={me.days} />}
           {doc.kind === 'session' && (
@@ -494,6 +527,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
               }}
             />
           )}
+          {compact && kineTools}
           {doc.kind === 'year' && <AnnualGrid api={api} onPick={(m, g) => setObjPick({ g, m })} />}
           {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} onChange={update} presentCount={presentCount} />}
         </>
@@ -514,6 +548,22 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       {/* Diálogos */}
       <Modal open={more} onClose={() => setMore(false)} title={kindLabel(doc)} size="sm">
         <div className="bsh sm">
+          {compact && (
+            <button
+              type="button"
+              onClick={() => {
+                setMore(false);
+                // Espera a que se cierre este menú para que no salga en la hoja
+                setTimeout(() => printWith('portrait'), 300);
+              }}
+            >
+              <Printer size={24} aria-hidden />
+              <div>
+                <b>Imprimir</b>
+                <span>O guardar en PDF</span>
+              </div>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

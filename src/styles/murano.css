@@ -1266,6 +1266,12 @@ table.grid tr.sec th {
   width: 18px;
   text-align: center;
 }
+.gspec {
+  margin: 6px 8px 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
 table.grid td textarea,
 table.grid td input {
   display: block;

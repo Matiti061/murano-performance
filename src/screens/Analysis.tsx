@@ -5,9 +5,9 @@ import type { PlanDoc } from '../data/types';
 import { HomeFrame } from './HomeFrame';
 
 const AN_CLS: [string, string[], string][] = [
-  ['Técnico', ['tec1', 'act', 'actb', 'tec2'], 'var(--s-tec)'],
+  ['Técnico', ['tec1', 'act', 'actb', 'tec2', 'mact', 'mbal', 'mtec', 'mcal'], 'var(--s-tec)'],
   ['Táctico (sintéticos)', ['sin1', 'sin2'], 'var(--s-tac)'],
-  ['Juego global', ['alta', 'sinp', 'conp', 'blo'], 'var(--s-com)'],
+  ['Juego global y reducido', ['alta', 'sinp', 'conp', 'blo', 'm11', 'm22', 'm33', 'm44', 'mfin'], 'var(--s-com)'],
   ['Preparación física', ['gym'], 'var(--s-fis)'],
   ['Kinesiología', ['kmov', 'kfor', 'kest'], 'var(--s-kin)'],
 ];

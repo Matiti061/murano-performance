@@ -3,6 +3,7 @@
 
 import type { DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
 import { uid } from '../lib/util';
+import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
 
 // ---------------- Categorías del club ----------------
 
@@ -247,7 +248,7 @@ export const KINE: [string, string, number][] = [
   ['kest', 'Estiramiento (5 min)', 5],
 ];
 /** Filas que cuentan como tiempo de cancha. */
-export const CANCHA = ['tec1', 'act', 'actb', 'sin1', 'sin2', 'alta', 'sinp', 'conp', 'blo'];
+export const CANCHA = ['tec1', 'act', 'actb', 'sin1', 'sin2', 'alta', 'sinp', 'conp', 'blo', ...MINI_ROWS.map((r) => r[0])];
 
 export const KX: Record<string, { t: string; hint: string; ex: string[] }> = {
   kmov: {
@@ -284,8 +285,45 @@ export const KX: Record<string, { t: string; hint: string; ex: string[] }> = {
   },
 };
 
-export const ALL_SESSION_ROWS: [string, string][] = [...S_TOP, ...S_GLOBAL, ...S_EXTRA, ...KINE.map((k) => [k[0], k[1]] as [string, string])];
+export const ALL_SESSION_ROWS: [string, string][] = [...S_TOP, ...S_GLOBAL, ...S_EXTRA, ...MINI_ROWS, ...KINE.map((k) => [k[0], k[1]] as [string, string])];
 export const rowLabel = (id: string) => ALL_SESSION_ROWS.find((r) => r[0] === id)?.[1] ?? id;
+
+export interface SessionSection {
+  k: 'a' | 'b' | 'c';
+  t: string;
+  c: SecClass;
+  rows: [string, string][];
+  add: string;
+}
+
+const SESSION: SessionSection[] = [
+  { k: 'a', t: 'Técnica, activación y sintéticos', c: 'sec-tec', rows: S_TOP, add: 'ejercicio o bloque' },
+  { k: 'b', t: 'Global 6 vs 6', c: 'sec-tac', rows: S_GLOBAL, add: 'bloque de juego' },
+  { k: 'c', t: 'Técnica extra y GYM', c: 'sec-fis', rows: S_EXTRA, add: 'técnica extra o GYM' },
+];
+const SESSION_MINI: SessionSection[] = [
+  { k: 'a', t: 'Activación y técnica', c: 'sec-tec', rows: MINI_TOP, add: 'juego o técnica' },
+  { k: 'b', t: 'Juegos reducidos', c: 'sec-tac', rows: MINI_GAMES, add: 'juego reducido' },
+  { k: 'c', t: 'Cierre', c: 'sec-fis', rows: MINI_END, add: 'cierre' },
+];
+
+/**
+ * Bloques de la sesión según la categoría. Si la sesión trae bloques de la otra hoja
+ * con contenido (creada antes o duplicada desde otra categoría), se siguen mostrando.
+ */
+export function sessionSections(category: string, inUse: (id: string) => boolean): SessionSection[] {
+  const [own, other] = isMini(category) ? [SESSION_MINI, SESSION] : [SESSION, SESSION_MINI];
+  return own.map((s, i) => ({ ...s, rows: [...s.rows, ...other[i].rows.filter((r) => inUse(r[0]))] }));
+}
+
+/** Filas de la mensual o semanal según la categoría (las que ya tienen texto no se ocultan). */
+export function planSections(list: Section[], category: string, inUse: (id: string) => boolean): Section[] {
+  if (!isMini(category)) return list;
+  return list.map((s) => ({ ...s, r: s.r.filter((r) => !MINI_SKIP.includes(r[0]) || inUse(r[0])) }));
+}
+
+export const objectivesFor = (category: string, group: 'tec' | 'tac') =>
+  isMini(category) ? (group === 'tec' ? MINI_OBJ_TEC : MINI_OBJ_TAC) : group === 'tec' ? OBJ_TEC : OBJ_TAC;
 
 export const OBJ_TEC = [
   'Saque',
@@ -506,6 +544,7 @@ export const LIB_FUND = [
   'Ejercicios analíticos',
   'Ejercicios sintéticos',
   'Ejercicios globales',
+  'Juegos reducidos',
   'Preparación física',
   'Kinesiología',
 ];
@@ -525,7 +564,27 @@ export const FUND_GUESS: Record<string, string> = {
   blo: 'Bloqueo',
   tec2: 'Ejercicios analíticos',
   gym: 'Preparación física',
+  mact: 'Activación',
+  mbal: 'Activación',
+  mtec: 'Ejercicios analíticos',
+  m11: 'Juegos reducidos',
+  m22: 'Juegos reducidos',
+  m33: 'Juegos reducidos',
+  m44: 'Juegos reducidos',
+  mfin: 'Juegos reducidos',
 };
+
+/** Marca de los ejercicios que no son para Minivóley. */
+export const FROM_U12 = 'Desde U12';
+/** Ejercicios base que también sirven en Minivóley. */
+const ALSO_MINI = ['Activación con balón en parejas', 'Juego de activación con desplazamientos'];
+
+/** ¿El ejercicio está recomendado para la categoría? (sin categorías = todas) */
+export function fitsCategory(cats: string, category: string) {
+  if (!cats.trim() || !category || /todas/i.test(cats)) return true;
+  const group = (c: string) => (isMini(c) ? 'mini' : c.trim().split(/\s+/)[0].toLowerCase());
+  return cats.split(',').some((c) => (c.trim() === FROM_U12 ? !isMini(category) : group(c) === group(category)));
+}
 
 export function blankExercise(author = ''): Exercise {
   return {
@@ -585,7 +644,7 @@ const BASE_ROWS: B[] = [
 ];
 
 /** Ejercicios base del club (vienen con la app). */
-export const LIB_BASE: Exercise[] = BASE_ROWS.map((b, i) => ({
+const BASE_MAIN: Exercise[] = BASE_ROWS.map((b, i) => ({
   ...blankExercise('Biblioteca Murano'),
   id: `base-${i + 1}`,
   updatedAt: 0,
@@ -602,7 +661,18 @@ export const LIB_BASE: Exercise[] = BASE_ROWS.map((b, i) => ({
   intensity: b[9],
   cues: b[10],
   variants: b[11] ?? '',
+  cats: ALSO_MINI.includes(b[1]) ? '' : FROM_U12,
 }));
+const BASE_MINI: Exercise[] = MINI_LIB.map((x, i) => ({
+  ...blankExercise('Biblioteca Murano'),
+  level: 'Básico',
+  cats: 'Minivoley',
+  ...x,
+  id: `base-mini-${i + 1}`,
+  updatedAt: 0,
+  base: true,
+}));
+export const LIB_BASE: Exercise[] = [...BASE_MAIN, ...BASE_MINI];
 
 // ---------------- Wellness ----------------
 

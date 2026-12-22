@@ -2,7 +2,8 @@
 // Las medidas de 3 vs 3 y 4 vs 4 son las del reglamento de minivóley (FIVB);
 // las de 1 vs 1 y 2 vs 2 son una sugerencia, porque el reglamento no las define.
 
-import type { Drawing, Exercise, Shape } from './types';
+import { ball, cone, draw, field, move, pass, pl } from './draw';
+import type { Exercise } from './types';
 
 export const isMini = (category: string) => /^mini/i.test(category.trim());
 
@@ -67,16 +68,6 @@ export const MINI_OBJ_TAC = [
 ];
 
 // ---------------- Ejercicios base, con dibujo ----------------
-
-type S = Shape extends infer T ? (T extends Shape ? Omit<T, 'id'> : never) : never;
-const pl = (team: 'A' | 'B', label: string, x: number, y: number): S => ({ t: 'player', team, label, x, y });
-const ball = (x: number, y: number): S => ({ t: 'ball', x, y });
-const cone = (x: number, y: number): S => ({ t: 'cone', x, y });
-const pass = (x1: number, y1: number, x2: number, y2: number): S => ({ t: 'arrow', kind: 'ball', x1, y1, x2, y2 });
-const move = (x1: number, y1: number, x2: number, y2: number): S => ({ t: 'arrow', kind: 'move', x1, y1, x2, y2 });
-/** Conos en las esquinas de una cancha de `w` × `l` metros, centrada en la red. */
-const field = (w: number, l: number): S[] => [-1, 1].flatMap((sx) => [-1, 1].map((sy) => cone(4.5 + (sx * w) / 2, 9 + (sy * l) / 2)));
-const draw = (...shapes: S[]): Drawing => ({ view: 'full', shapes: shapes.map((s, i) => ({ ...s, id: `m${i}` }) as Shape) });
 
 export const MINI_LIB: Partial<Exercise>[] = [
   {

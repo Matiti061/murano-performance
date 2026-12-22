@@ -4,6 +4,7 @@
 import type { DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
 import { uid } from '../lib/util';
 import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
+import { BASE_EXTRAS } from './baseExtras';
 import { stageObjectives } from './objectives';
 
 // ---------------- Categorías del club ----------------
@@ -612,13 +613,13 @@ export function blankExercise(author = ''): Exercise {
   };
 }
 
-type B = [string, string, string, string, string, string, string, number, string, string, string, string?];
+type B = [string, string, string, string, string, string, string, number, string, string, string];
 const BASE_ROWS: B[] = [
-  ['Activación', 'Activación con balón en parejas', 'Subir la temperatura corporal y activar el contacto con el balón', 'Parejas frente a frente con un balón: toque de dedos, antebrazos y desplazamientos laterales entre contactos.', 'Básico', 'Parejas', '1 balón por pareja', 8, '3 series de 1 min', 'Baja', 'Contacto alto y estable; pies activos.', 'Alternar el pase con un paso atrás.'],
+  ['Activación', 'Activación con balón en parejas', 'Subir la temperatura corporal y activar el contacto con el balón', 'Parejas frente a frente con un balón: toque de dedos, antebrazos y desplazamientos laterales entre contactos.', 'Básico', 'Parejas', '1 balón por pareja', 8, '3 series de 1 min', 'Baja', 'Contacto alto y estable; pies activos.'],
   ['Activación', 'Juego de activación con desplazamientos', 'Activar la movilidad y la coordinación de forma lúdica', 'Persecución por zonas de la cancha con cambios de dirección y frenos controlados.', 'Básico', 'Todo el grupo', 'Conos', 8, '4 rondas de 1 min', 'Media', 'Frenar con control, rodillas flexionadas.'],
-  ['Saque', 'Saque flotante a zonas', 'Mejorar la precisión del saque flotante', 'Cada jugador saca desde detrás de la línea de fondo apuntando a zonas marcadas con conos; se registran aciertos.', 'Intermedio', '6 a 12', 'Balones, conos', 12, '20 saques por jugador', 'Media', 'Lanzamiento estable; golpe firme con la palma abierta.', 'Sacar tras una carrera corta.'],
+  ['Saque', 'Saque flotante a zonas', 'Mejorar la precisión del saque flotante', 'Cada jugador saca desde detrás de la línea de fondo apuntando a zonas marcadas con conos; se registran aciertos.', 'Intermedio', '6 a 12', 'Balones, conos', 12, '20 saques por jugador', 'Media', 'Lanzamiento estable; golpe firme con la palma abierta.'],
   ['Saque', 'Saque con objetivo y puntaje', 'Sacar con presión competitiva', 'Equipos se turnan sacando; puntos por zona 1, 5 y 6 y por ace.', 'Avanzado', '8 a 12', 'Balones, conos', 10, '3 rondas de 10 saques', 'Media', 'Respirar y rutina fija antes de sacar.'],
-  ['Recepción', 'Recepción en W', 'Mejorar la recepción de saque flotante', 'Tres receptores en W reciben saques desde el otro lado y dirigen el balón a la zona del armador.', 'Intermedio', '6 a 8', 'Balones, cesto', 12, '15 recepciones por jugador', 'Media', 'Plataforma estable, pies antes que brazos, mirar el balón hasta el contacto.', 'Saque más fuerte o con salto.'],
+  ['Recepción', 'Recepción en W', 'Mejorar la recepción de saque flotante', 'Cinco receptores en W (tres adelante y dos atrás) reciben saques desde el otro lado y dirigen el balón a la zona del armador, que espera en la red.', 'Intermedio', '7 a 12', 'Balones, cesto', 12, '15 recepciones por jugador', 'Media', 'Plataforma estable, pies antes que brazos, mirar el balón hasta el contacto.'],
   ['Recepción', 'Recepción y pase en parejas', 'Controlar la dirección del balón en la recepción', 'Un jugador lanza o saca, el otro recibe y pasa a un blanco marcado.', 'Básico', 'Parejas', 'Balones', 10, '3 series de 12 repeticiones', 'Baja', 'Brazos extendidos y rígidos; llevar el balón con el cuerpo.'],
   ['Armado', 'Armado a zona 4 y 2', 'Precisión y altura del pase del armador', 'El armador recibe de un pasador y arma alternando zona 4 y zona 2 sobre un objetivo.', 'Intermedio', '3 a 5', 'Balones', 12, '3 series de 10 armados', 'Media', 'Manos arriba antes de recibir; cuerpo orientado a donde envía.'],
   ['Armado', 'Armado con desplazamiento', 'Armar con balones imperfectos', 'El entrenador lanza el balón a distintos puntos y el armador debe llegar y armar a un objetivo.', 'Avanzado', 'Armadores', 'Balones', 12, '3 series de 8', 'Alta', 'Pies primero, luego manos; buscar siempre la mejor altura.'],
@@ -633,7 +634,7 @@ const BASE_ROWS: B[] = [
   ['Transición', 'Transición defensa-ataque', 'Pasar rápido de defender a atacar', 'Defensa de un ataque, levantada y contraataque con carrera de 3 pasos.', 'Intermedio', '6 a 8', 'Balones', 15, '3 series de 6', 'Alta', 'Levantar alto y ordenar la carrera de ataque.'],
   ['Transición', 'Transición bloqueo-ataque', 'Reorganizar tras el bloqueo', 'Después del bloqueo los jugadores se abren y atacan el balón levantado.', 'Avanzado', '6 a 8', 'Balones', 15, '3 series de 6', 'Alta', 'Abrirse a tiempo y mirar la red.'],
   ['Sistemas de juego', 'Rotaciones y posiciones', 'Dominar las rotaciones y las posiciones iniciales', 'Sin balón y luego con saque: rotar y verificar posiciones iniciales y superposiciones.', 'Básico', '6', 'Pizarra o conos', 12, '6 rotaciones completas', 'Baja', 'Revisar la posición de cada jugador antes de sacar.'],
-  ['Sistemas de juego', 'Sistema de recepción de 3 y 4 jugadores', 'Ajustar el sistema de recepción', 'Se practica la recepción en W y en línea con el armador penetrando.', 'Avanzado', '6 a 8', 'Balones', 15, '3 series de 8', 'Media', 'Cada jugador cubre su sector y comunica.'],
+  ['Sistemas de juego', 'Sistema de recepción de 3 y 4 jugadores', 'Ajustar el sistema de recepción', 'Se practica la recepción con 4 jugadores en semicírculo y con 3 en línea, con el armador penetrando desde atrás.', 'Avanzado', '6 a 8', 'Balones', 15, '3 series de 8', 'Media', 'Cada jugador cubre su sector y comunica.'],
   ['Ejercicios analíticos', 'Pase y toque repetido', 'Perfeccionar el gesto técnico base', 'Series de repeticiones del gesto elegido, con corrección individual del entrenador.', 'Básico', 'Parejas', 'Balones', 10, '4 series de 15', 'Baja', 'Gesto limpio antes de velocidad.'],
   ['Ejercicios analíticos', 'Circuito técnico por estaciones', 'Trabajar varios fundamentos con alto número de repeticiones', 'Cuatro estaciones (saque, recepción, armado, ataque) que rotan cada 3 minutos.', 'Intermedio', '8 a 16', 'Balones, conos', 16, '4 rondas de 3 min', 'Media', 'Concentración en cada estación.'],
   ['Ejercicios sintéticos', '3 contra 3 con restricciones', 'Combinar recepción, armado y ataque en espacio reducido', 'Se juega 3 vs 3 con regla: tres toques obligatorios y ataque desde zona 4.', 'Intermedio', '6', 'Balones, red', 15, '5 partidos a 15', 'Media', 'Respetar los tres toques y orientar el ataque.'],
@@ -664,7 +665,7 @@ const BASE_MAIN: Exercise[] = BASE_ROWS.map((b, i) => ({
   volume: b[8],
   intensity: b[9],
   cues: b[10],
-  variants: b[11] ?? '',
+  ...BASE_EXTRAS[b[1]],
   cats: ALSO_MINI.includes(b[1]) ? '' : FROM_U12,
 }));
 const BASE_MINI: Exercise[] = MINI_LIB.map((x, i) => ({

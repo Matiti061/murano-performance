@@ -6,6 +6,7 @@ import { CourtThumb } from '../../components/Court';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
 import { blankExercise, DEFAULT_CATEGORIES, fitsCategory, LIB_BASE, LIB_FUND, LIB_INT, LIB_LVL } from '../../data/club';
+import { DRAW_KEY } from '../../data/draw';
 import { isMini } from '../../data/mini';
 import type { Exercise } from '../../data/types';
 import { uid } from '../../lib/util';
@@ -126,6 +127,7 @@ export function ExerciseView({ x, onClose, footer }: { x: Exercise | null; onClo
           <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
         </div>
       ) : null}
+      {x.base && x.drawing && <p className="hint">{DRAW_KEY}</p>}
       <table className="ktab" style={{ marginTop: 8 }}>
         <tbody>
           {row('Objetivo', x.objective)}

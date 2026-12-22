@@ -35,7 +35,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         // Solo se guardan offline las tipografías latinas (español e inglés)
-        globIgnores: ['**/*cyrillic*', '**/*greek*', '**/*vietnamese*'],
+        // y se omiten partes de la librería de PDF que la app no usa
+        globIgnores: ['**/*cyrillic*', '**/*greek*', '**/*vietnamese*', '**/html2canvas*', '**/purify*', '**/index.es-*'],
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

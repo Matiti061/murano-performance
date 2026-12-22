@@ -36,7 +36,10 @@ export function ObjDialog({
       setOther('');
     }
   }, [open, selected]);
-  const list = [...base, ...sel.filter((x) => !base.includes(x))];
+  // Lo elegido antes que no está en la lista (objetivos propios o de otra categoría) se conserva
+  const known = base.flatMap((g) => g[1]);
+  const kept = [...new Set([...selected, ...sel])].filter((x) => !known.includes(x));
+  const groups: [string, string[]][] = kept.length ? [...base, ['Otros ya elegidos', kept]] : base;
   return (
     <Modal
       open={open}
@@ -59,15 +62,18 @@ export function ObjDialog({
         </>
       }
     >
-      <p className="hint">Elige los que corresponden. Después puedes seguir editando en cada nivel.</p>
-      <div className="ckgrid one">
-        {list.map((x) => (
-          <label key={x}>
-            <input type="checkbox" checked={sel.includes(x)} onChange={(e) => setSel((l) => (e.target.checked ? [...l, x] : l.filter((y) => y !== x)))} />
-            {x}
-          </label>
-        ))}
-      </div>
+      <p className="hint">Elige pocos: los más importantes. Después puedes seguir editando en cada nivel.</p>
+      {groups.map(([t, items]) => (
+        <div key={t} className="ckgrid one" role="group" aria-label={t || undefined}>
+          {t && <b className="ckh">{t}</b>}
+          {items.map((x) => (
+            <label key={x}>
+              <input type="checkbox" checked={sel.includes(x)} onChange={(e) => setSel((l) => (e.target.checked ? [...l, x] : l.filter((y) => y !== x)))} />
+              {t && x.startsWith(`${t}: `) ? cap(x.slice(t.length + 2)) : x}
+            </label>
+          ))}
+        </div>
+      ))}
       <label className="fld" style={{ marginTop: 10 }}>
         Otro objetivo
         <input value={other} maxLength={70} placeholder="Escribe uno propio" onChange={(e) => setOther(e.target.value)} />

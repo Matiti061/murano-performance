@@ -4,6 +4,7 @@
 import type { DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
 import { uid } from '../lib/util';
 import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
+import { stageObjectives } from './objectives';
 
 // ---------------- Categorías del club ----------------
 
@@ -322,8 +323,11 @@ export function planSections(list: Section[], category: string, inUse: (id: stri
   return list.map((s) => ({ ...s, r: s.r.filter((r) => !MINI_SKIP.includes(r[0]) || inUse(r[0])) }));
 }
 
-export const objectivesFor = (category: string, group: 'tec' | 'tac') =>
-  isMini(category) ? (group === 'tec' ? MINI_OBJ_TEC : MINI_OBJ_TAC) : group === 'tec' ? OBJ_TEC : OBJ_TAC;
+/** Objetivos sugeridos para la categoría, por grupos (título vacío = sin título). */
+export function objectivesFor(category: string, group: 'tec' | 'tac'): [string, string[]][] {
+  if (isMini(category)) return [['', group === 'tec' ? MINI_OBJ_TEC : MINI_OBJ_TAC]];
+  return stageObjectives(category, group) ?? [['', group === 'tec' ? OBJ_TEC : OBJ_TAC]];
+}
 
 export const OBJ_TEC = [
   'Saque',

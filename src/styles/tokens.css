@@ -1,0 +1,112 @@
+/* Tokens de diseño de Murano Performance: azul marino, celeste y naranjo. */
+:root {
+  color-scheme: light;
+
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --surface-2: #f7f9fc;
+  --surface-sunken: #eef2f7;
+  --border: #dbe3ec;
+  --border-strong: #c5d1de;
+  --text: #13202e;
+  --text-2: #3f5062;
+  --text-3: #5d6c7e;
+
+  --navy: #0b1f3a;
+  --navy-2: #0e2747;
+  --on-navy: #ffffff;
+  --head-bg: #0b1f3a;
+  --head-fg: #ffffff;
+  --sky: #009fe3;
+  --accent: #f26a21;
+  --accent-strong: #d9581a;
+  --accent-soft: #fde8db;
+  --on-accent: #ffffff;
+  --on-sec: #ffffff;
+  --yellow: #ffd23f;
+
+  /* Áreas de la planificación */
+  --s-tec: #0a6fb0;
+  --s-tac: #1d7a5a;
+  --s-fis: #c2561a;
+  --s-gru: #4f4aa0;
+  --s-com: #a8323a;
+  --s-kin: #0f8a9d;
+
+  --ok: #1b7a3a;
+  --ok-soft: #e3f4ea;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d6;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --info: #0a6fb0;
+  --info-soft: #d9ecfa;
+
+  /* Estados de asistencia */
+  --st-P: #1d7a5a;
+  --st-L: #d98a0b;
+  --st-A: #b3261e;
+  --st-E: #0a6fb0;
+  --st-I: #6f55c9;
+
+  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 3px rgba(11, 31, 58, 0.06);
+  --shadow-2: 0 8px 24px rgba(11, 31, 58, 0.18);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--sky) 45%, transparent);
+
+  --bottom-h: 76px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0c1622;
+  --surface: #152233;
+  --surface-2: #192a3e;
+  --surface-sunken: #101c2b;
+  --border: #2a3a4d;
+  --border-strong: #3a4e66;
+  --text: #e6edf5;
+  --text-2: #c3cfdc;
+  --text-3: #9aabbd;
+
+  --navy: #0b2a4d;
+  --navy-2: #0e2747;
+  --head-bg: #071426;
+  --head-fg: #e8eff7;
+  --sky: #38b6f0;
+  --accent: #ff8a4a;
+  --accent-strong: #ff9d66;
+  --accent-soft: #3a2418;
+  --on-accent: #1a0d03;
+  --on-sec: #0f1823;
+
+  --s-tec: #5aa0ee;
+  --s-tac: #4cbf95;
+  --s-fis: #d9a548;
+  --s-gru: #a98be3;
+  --s-com: #ec7771;
+  --s-kin: #4cc3d6;
+
+  --ok: #4cbf95;
+  --ok-soft: #133628;
+  --warn: #f0b14a;
+  --warn-soft: #362812;
+  --bad: #f07070;
+  --bad-soft: #3a1818;
+  --info: #5aa0ee;
+  --info-soft: #12405f;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
+}

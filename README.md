@@ -1,1 +1,111 @@
-# murano-performance
+# Murano Performance · Planificación de entrenamientos
+
+App del club Murano Performance (Puerto Montt) para planificar los entrenamientos de voleibol. Sigue el diseño y el orden de la app original del club: planificación anual, mensual, semanal y de cada sesión, con los colores por área, la biblioteca de ejercicios y la pizarra. Suma plantel, asistencia, wellness por link para las jugadoras, calendario y análisis. Se instala en el celular (PWA), funciona sin conexión y comparte los datos entre los entrenadores del club con Firebase.
+
+Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin tarjeta) para cuentas y datos compartidos.
+
+---
+
+## Qué tiene
+
+| Sección | Qué hace |
+|---|---|
+| **Inicio** | Semana actual del mes, estadísticas, próxima sesión (con acceso a asistencia) y wellness del día con alertas. Debajo, las carpetas: categoría → mes → semana → día. |
+| **Planificaciones** | Anual (objetivos por mes), mensual (una columna por semana), semanal (una columna por día) y sesión (bloques con minutos, ejercicio y dibujo, totales de cancha y del día, aviso si supera el horario). Objetivos técnicos y tácticos que se heredan del nivel de arriba, «Ayuda memoria», revisión por la dirección técnica, evaluación posterior a la sesión, plantillas, duplicar, exportar e importar (también desde la app anterior). |
+| **Biblioteca** | Ejercicios base del club y los que suben los entrenadores, con filtros, ficha completa y dibujo. Se insertan en la sesión con un toque. |
+| **Calendario** | Eventos del club o de cada categoría (campeonatos, amistosos, reuniones…) y las sesiones planificadas. |
+| **Plantel y asistencia** | Jugadores por categoría, asistencia por sesión con RPE opcional, planilla de 30/90 días y carga (sRPE). |
+| **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora elige su nombre del plantel y responde sueño, fatiga, estrés, dolor, recuperación y ganas. El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
+| **Estadística** | Importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
+| **Análisis** | Minutos planificados y ejecutados, carga interna, distribución de contenidos y cumplimiento de objetivos. |
+| **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (dirección técnica, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
+
+## Cómo se guardan los datos
+
+- **Modo local (sin cuenta):** todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
+- **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. Cada equipo tiene un **código de invitación**: quien lo tenga e inicie sesión se suma como entrenador y ve y edita lo mismo.
+- **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Al importarlo se crea un equipo nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
+- Si dos entrenadores editan **la misma sesión al mismo tiempo**, gana el último cambio guardado. La asistencia se guarda aparte de la sesión, así que tomar lista y editar el plan a la vez no se pisan.
+
+---
+
+## Desarrollo
+
+Requisitos: Node 20 o superior.
+
+```powershell
+npm install
+npm run dev
+```
+
+Abre `http://localhost:5173`. Sin archivo `.env` funciona en modo local.
+
+Otros comandos:
+
+```powershell
+npm run typecheck   # verificación de tipos
+npm run build       # genera la carpeta dist/ lista para publicar
+npm run preview     # sirve dist/ para probar el modo sin conexión
+```
+
+---
+
+## Activar la sincronización (Firebase, gratis)
+
+1. Entrá a <https://console.firebase.google.com> y creá un proyecto (podés desactivar Google Analytics).
+2. **Authentication → Comenzar → Correo electrónico/contraseña → Habilitar.**
+   - Recomendado: en *Authentication → Configuración → Acciones del usuario* dejá desactivada la verificación obligatoria de correo; el envío de correos del plan gratuito tiene un límite bajo por hora.
+3. **Firestore Database → Crear base de datos →** modo producción, ubicación cercana (por ejemplo `europe-west` o `me-central` para Qatar).
+4. **Configuración del proyecto → Tus apps → Web (`</>`)**, registrá la app y copiá los valores de `firebaseConfig`.
+5. Copiá `.env.example` como `.env` y completá los valores.
+6. Publica las reglas de seguridad (archivo `firestore.rules`). Cada vez que cambie ese archivo hay que volver a publicarlo:
+   - Opción simple: en *Firestore → Reglas*, pegá el contenido de `firestore.rules` y tocá *Publicar*.
+   - Opción por consola: ver "Publicar en Firebase Hosting" más abajo.
+7. `npm run build` y publicá la carpeta `dist/`.
+
+> Las claves de Firebase de una app web no son secretas: viajan al navegador de todas formas. La seguridad la dan las **reglas de Firestore**, que solo dejan ver un equipo a sus miembros y exigen el código vigente para unirse.
+
+## Publicar
+
+La app es estática (carpeta `dist/`) y usa rutas relativas, así que funciona en la raíz de un dominio o en una subcarpeta.
+
+### Opción A: Firebase Hosting (la que se usa)
+
+La app está publicada en **https://murano-voley.web.app** (mismo proyecto de Firebase, gratis, con HTTPS). Para subir una versión nueva:
+
+```powershell
+npm run deploy
+```
+
+Eso compila y sube solo la app (`firebase deploy --only hosting`). La herramienta de Firebase ya está instalada en el proyecto y apunta a `murano-voley` (archivo `.firebaserc`). La primera vez en otro computador hay que iniciar sesión con `npx firebase login`. Las reglas de Firestore se publican aparte, desde la consola o con `npx firebase deploy --only firestore:rules`.
+
+### Opción B: Netlify Drop (sin instalar nada)
+
+1. `npm run build`
+2. Arrastrá la carpeta `dist/` a <https://app.netlify.com/drop>.
+3. Si usás la nube, agregá el dominio de Netlify en *Firebase → Authentication → Dominios autorizados*.
+
+### Instalar en el celular
+
+- **Android (Chrome):** abrir la dirección → menú ⋮ → *Instalar aplicación*.
+- **iPhone (Safari):** abrir la dirección → botón Compartir → *Agregar a pantalla de inicio*. Instalada, Safari conserva mejor los datos locales.
+
+---
+
+## Estructura del código
+
+```
+src/
+  data/         modelo, backends (local IndexedDB / nube Firestore), estadísticas, respaldo, plantillas
+  components/   UI base, modal, avisos, cancha SVG, pizarra, navegación
+  screens/      una pantalla por sección (Inicio, Semana, Sesión, Plantel, …)
+  i18n/         textos en español e inglés
+  styles/       tokens de diseño, componentes, pantallas, pizarra, impresión
+firestore.rules reglas de seguridad de la base de datos
+```
+
+## Pendiente de probar
+
+- Celulares reales (iOS y Android): dibujo con el dedo, instalación y guardado.
+- Sincronización con un proyecto de Firebase real (el código de nube está escrito pero no se pudo probar sin un proyecto).
+- Impresión en distintos navegadores.

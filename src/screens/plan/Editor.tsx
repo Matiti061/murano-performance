@@ -1,0 +1,608 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Copy, Download, FileStack, Printer, Trash2 } from 'lucide-react';
+import { useApp, useTeam } from '../../data/store';
+import {
+  addDaysD,
+  DAYS7,
+  dShortDay,
+  emptyEval,
+  findSlot,
+  FUND_GUESS,
+  kindLabel,
+  monthLabel,
+  monthWeeks,
+  parentObj,
+  rowLabel,
+  weekRange,
+  MONTHLY,
+  WEEKLY,
+  cap,
+  MESES,
+} from '../../data/club';
+import type { DocKind, Exercise, PlanDoc } from '../../data/types';
+import { useEditableDoc } from '../../lib/hooks';
+import { navigate } from '../../lib/router';
+import { printWith } from '../../lib/print';
+import { Button, Spinner } from '../../components/ui';
+import { Board } from '../../components/Board';
+import { Modal } from '../../components/Modal';
+import { useFeedback } from '../../components/feedback';
+import { NotFound } from '../NotFound';
+import { AnnualGrid, MonthGrid, SessionGrid, WeekGrid, type GridApi } from './Grids';
+import { DuplicateDialog, ExportDialog, KineGuideDialog, KinePickDialog, ObjDialog } from './Dialogs';
+import { LOCKED, ReviewBar } from './Review';
+import { EvalBox } from './EvalBox';
+import { usePlanActions } from './actions';
+import { TemplateChooser } from './NewPlan';
+import { ExerciseDialog, LibraryPicker, blankExercise } from '../library/parts';
+import { AttendanceSheet } from '../session/AttendanceSheet';
+import { SessionWellness } from '../wellness/SessionWellness';
+
+const PRINT_TITLE: Record<DocKind, string> = { year: 'anual', month: 'mensual', week: 'semanal', session: 'de la sesión' };
+
+export function PlanEditor({ id, tab }: { id: string; tab?: string }) {
+  const { docs, loaded, save } = useTeam();
+  const doc = docs.find((p) => p.id === id);
+  const saveDoc = useCallback((d: PlanDoc) => save('docs', d), [save]);
+  const { draft, update } = useEditableDoc(doc, saveDoc, 500);
+  if (!doc && !loaded) return <Spinner />;
+  if (!doc || !draft) return <NotFound />;
+  return <EditorBody key={doc.id} doc={draft} update={update} tab={tab} />;
+}
+
+function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanDoc) => PlanDoc) => void; tab?: string }) {
+  const { docs, me, save, attendance, team } = useTeam();
+  const { backend } = useApp();
+  const { toast, confirm } = useFeedback();
+  const { openOrCreate, saveAsTemplate } = usePlanActions();
+  const cloud = backend?.kind === 'cloud';
+  const ro = cloud && LOCKED.includes(doc.status);
+  const lastFocus = useRef<string | null>(null);
+
+  const [objPick, setObjPick] = useState<{ g: 'tec' | 'tac'; m: number | 'plan' } | null>(null);
+  const [drawRow, setDrawRow] = useState<string | null>(null);
+  const [libRow, setLibRow] = useState<string | null>(null);
+  const [kineRow, setKineRow] = useState<string | null>(null);
+  const [kineGuide, setKineGuide] = useState(false);
+  const [exDraft, setExDraft] = useState<Exercise | null>(null);
+  const [dup, setDup] = useState(false);
+  const [exp, setExp] = useState(false);
+  const [more, setMore] = useState(false);
+  const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
+  const section = doc.kind === 'session' && tab === 'asistencia' ? 'asistencia' : 'plan';
+
+  const setCell = useCallback(
+    (k: string, v: string) =>
+      update((d) => {
+        const cells = { ...d.cells };
+        if (v === '') delete cells[k];
+        else cells[k] = v;
+        return { ...d, cells };
+      }),
+    [update],
+  );
+  const api: GridApi = useMemo(
+    () => ({
+      doc,
+      ro,
+      setCell,
+      focusCell: (k) => (lastFocus.current = k),
+      addRow: (g, rid) => update((d) => ({ ...d, rows: { ...d.rows, [g]: [...(d.rows[g] ?? []).filter((x) => x !== rid), rid] } })),
+      delRow: async (g, rid, prefix) => {
+        const filled = Object.entries(doc.cells).filter(([k, v]) => k.startsWith(prefix) && v.trim()).length + (doc.draw[rid]?.shapes.length ? 1 : 0);
+        if (
+          filled &&
+          !(await confirm({
+            title: `Quitar «${rowLabel(rid) !== rid ? rowLabel(rid) : [...MONTHLY, ...WEEKLY].flatMap((s) => s.r).find((r) => r[0] === rid)?.[1] ?? rid}»`,
+            text: 'Esta fila tiene texto, minutos o dibujos. Si la quitas, se borran. ¿Quieres continuar?',
+            confirmLabel: 'Quitar y borrar',
+            danger: true,
+          }))
+        )
+          return;
+        update((d) => {
+          const cells = Object.fromEntries(Object.entries(d.cells).filter(([k]) => !k.startsWith(prefix)));
+          const draw = { ...d.draw };
+          delete draw[rid];
+          return { ...d, cells, draw, rows: { ...d.rows, [g]: (d.rows[g] ?? []).filter((x) => x !== rid) } };
+        });
+      },
+    }),
+    [doc, ro, setCell, update, confirm],
+  );
+
+  const par = parentObj(docs, doc);
+  const wk = monthWeeks(doc.month)[doc.week - 1];
+  const att = attendance.find((a) => a.sessionId === doc.id);
+  const presentCount = att ? Object.values(att.records).filter((r) => ['P', 'L', 'I'].includes(r.status)).length : undefined;
+
+  const goHomeLevel = (level: number) => {
+    if (level === 0) navigate('');
+    else if (level === 1) navigate(`mes/${doc.month}`);
+    else navigate(`mes/${doc.month}/${doc.week}`);
+  };
+
+  const kid = (kind: DocKind, ym: string, w = 0, d = -1) => {
+    const r = openOrCreate(kind, ym, w, d);
+    if (r === 'tpl') setTplFor({ kind, ym, w, d });
+  };
+
+  const trash = async () => {
+    if (
+      await confirm({
+        title: 'Eliminar planificación',
+        text: `«${doc.name || 'Planificación'}» se mueve a la papelera. Puedes recuperarla cuando quieras desde la Papelera.`,
+        confirmLabel: 'Mover a la papelera',
+        danger: true,
+      })
+    ) {
+      save('docs', { ...doc, trash: Date.now() });
+      toast('Se movió a la papelera', 'info', { label: 'Deshacer', run: () => save('docs', { ...doc, trash: 0 }) });
+      navigate(doc.kind === 'year' || doc.kind === 'month' ? '' : `mes/${doc.month}${doc.kind === 'session' ? `/${doc.week}` : ''}`);
+    }
+  };
+
+  // ---- Inserción desde la biblioteca ----
+  const insertExercise = (x: Exercise) => {
+    const row = libRow;
+    if (!row) return;
+    update((d) => {
+      const t = [x.name, x.desc, x.cues && `Consignas: ${x.cues}`, x.volume && `Volumen: ${x.volume}`].filter(Boolean).join('\n');
+      const prev = (d.cells[`${row}|t`] ?? '').trim();
+      const cells = { ...d.cells, [`${row}|t`]: prev ? `${prev}\n\n${t}` : t };
+      if (!(cells[`${row}|m`] ?? '').trim() && x.minutes) cells[`${row}|m`] = String(x.minutes);
+      const draw = { ...d.draw };
+      if (x.drawing?.shapes.length && !draw[row]?.shapes.length) draw[row] = structuredClone(x.drawing);
+      return { ...d, cells, draw };
+    });
+    setLibRow(null);
+    toast('Ejercicio insertado en la sesión', 'success');
+  };
+
+  const saveToLibrary = (row: string) => {
+    const txt = (doc.cells[`${row}|t`] ?? '').trim();
+    const lines = txt.split('\n');
+    setExDraft({
+      ...blankExercise(me.name),
+      name: (lines[0] || rowLabel(row)).slice(0, 100),
+      desc: txt,
+      fundamento: FUND_GUESS[row] ?? '',
+      minutes: Number(doc.cells[`${row}|m`]) || undefined,
+      drawing: doc.draw[row] ? structuredClone(doc.draw[row]) : undefined,
+      cats: doc.category,
+    });
+  };
+
+  const fillKine = () =>
+    update((d) => {
+      const cells = { ...d.cells };
+      if (!cells['kmov|m']) cells['kmov|m'] = '5';
+      if (!cells['kfor|m']) cells['kfor|m'] = '10';
+      if (!cells['kest|m']) cells['kest|m'] = '5';
+      return { ...d, cells };
+    });
+
+  // ---- Ayuda memoria: lo escrito en el nivel de arriba ----
+  const ayuda = useMemo(() => {
+    if (doc.kind === 'week') {
+      const m = findSlot(docs, 'month', doc.category, doc.month);
+      if (!m) return null;
+      const j = doc.week - 1;
+      const items = [...MONTHLY.slice(0, 2), ...MONTHLY.slice(2)].flatMap((s) =>
+        s.r.map((r) => [r[1], (m.cells[`${r[0]}_${j}`] ?? '').trim()] as const).filter(([, v]) => v),
+      );
+      return { from: 'la mensual', items };
+    }
+    if (doc.kind === 'session') {
+      const w = findSlot(docs, 'week', doc.category, doc.month, doc.week);
+      if (!w) return null;
+      const items = WEEKLY.flatMap((s) => s.r.map((r) => [r[1], (w.cells[`${r[0]}_${doc.day}`] ?? '').trim()] as const).filter(([, v]) => v));
+      return { from: 'la semanal', items };
+    }
+    return null;
+  }, [doc, docs]);
+
+  const copyToFocused = (text: string) => {
+    const k = lastFocus.current;
+    if (!k || ro) {
+      toast('Toca primero la celda donde quieres copiarlo.', 'info');
+      return;
+    }
+    const prev = (doc.cells[k] ?? '').trim();
+    setCell(k, prev ? `${prev}\n${text}` : text);
+  };
+
+  return (
+    <div className={`editor kind-${doc.kind}`}>
+      {/* Ruta */}
+      <nav className="hcrumb ed-crumb no-print" aria-label="Ruta">
+        <button type="button" onClick={() => navigate('carpetas')}>
+          Inicio
+        </button>
+        <span>›</span>
+        <button type="button" onClick={() => goHomeLevel(0)}>
+          {doc.category || 'Sin categoría'}
+        </button>
+        <span>›</span>
+        {doc.kind === 'year' && <button aria-current="page">Plan anual {doc.year}</button>}
+        {doc.kind === 'month' && <button aria-current="page">{monthLabel(doc.month)}</button>}
+        {(doc.kind === 'week' || doc.kind === 'session') && (
+          <>
+            <button type="button" onClick={() => goHomeLevel(1)}>
+              {monthLabel(doc.month)}
+            </button>
+            <span>›</span>
+            {doc.kind === 'week' ? (
+              <button aria-current="page">Semana {doc.week}</button>
+            ) : (
+              <>
+                <button type="button" onClick={() => goHomeLevel(2)}>
+                  Semana {doc.week}
+                </button>
+                <span>›</span>
+                <button aria-current="page">{DAYS7[doc.day] ?? 'Sesión'}</button>
+              </>
+            )}
+          </>
+        )}
+      </nav>
+
+      <div className="print-head print-only">
+        <img src={`${import.meta.env.BASE_URL}brand/logo-full.png`} alt="" />
+        <div>
+          <b>{team.name}</b>
+          <span>Planificación {PRINT_TITLE[doc.kind]} · Voleibol</span>
+        </div>
+      </div>
+
+      {cloud && !doc.tpl && <ReviewBar doc={doc} onChange={update} />}
+
+      {doc.kind !== 'year' && !doc.tpl && (
+        <div className="objb no-print">
+          <div className="objh">
+            <b>Objetivos</b>
+            {!ro && (
+              <span>
+                <Button size="sm" onClick={() => setObjPick({ g: 'tec', m: 'plan' })}>
+                  Elegir técnicos
+                </Button>
+                <Button size="sm" onClick={() => setObjPick({ g: 'tac', m: 'plan' })}>
+                  Elegir tácticos
+                </Button>
+                {par && (
+                  <Button size="sm" onClick={() => update((d) => ({ ...d, obj: { tec: par.tec, tac: par.tac, text: par.text } }))}>
+                    Traer de {par.from}
+                  </Button>
+                )}
+              </span>
+            )}
+          </div>
+          <div className="objr">
+            <span>Técnicos</span>
+            <div className="chips">{doc.obj.tec.length ? doc.obj.tec.map((x) => <span key={x} className="chip">{x}</span>) : <span className="hint">Sin objetivos elegidos</span>}</div>
+          </div>
+          <div className="objr">
+            <span>Tácticos</span>
+            <div className="chips">{doc.obj.tac.length ? doc.obj.tac.map((x) => <span key={x} className="chip">{x}</span>) : <span className="hint">Sin objetivos elegidos</span>}</div>
+          </div>
+          <label className="objt">
+            Objetivo propio / notas
+            <textarea
+              rows={1}
+              readOnly={ro}
+              value={doc.obj.text}
+              placeholder="Opcional. Se puede editar sin tocar el nivel superior."
+              onChange={(e) => update((d) => ({ ...d, obj: { ...d.obj, text: e.target.value } }))}
+            />
+          </label>
+        </div>
+      )}
+
+      {/* Datos de la planificación */}
+      <section className="meta" aria-label="Datos de la planificación">
+        <label className="wide">
+          Nombre de la planificación
+          <input value={doc.name} readOnly={ro} autoComplete="off" onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
+        </label>
+        <label>
+          Categoría
+          <input value={doc.category} readOnly />
+        </label>
+        {doc.kind !== 'year' && (
+          <label>
+            {doc.kind === 'month' ? 'Mes' : doc.kind === 'week' ? 'Semana' : 'Semana del mes'}
+            <input
+              value={doc.kind === 'month' ? monthLabel(doc.month) : `Semana ${doc.week} · ${wk ? weekRange(wk) : monthLabel(doc.month)}`}
+              readOnly
+            />
+          </label>
+        )}
+        <label>
+          Entrenador
+          <input value={doc.coach} readOnly={ro} autoComplete="off" onChange={(e) => update((d) => ({ ...d, coach: e.target.value }))} />
+        </label>
+        <label>
+          Temporada
+          <input value={doc.season} readOnly={ro} autoComplete="off" onChange={(e) => update((d) => ({ ...d, season: e.target.value }))} />
+        </label>
+        {doc.kind === 'session' && (
+          <>
+            <label className="wide">
+              Fecha de la sesión
+              <input type="date" value={doc.date} readOnly={ro} onChange={(e) => update((d) => ({ ...d, date: e.target.value }))} />
+              <em className="dtxt">{doc.date ? new Date(`${doc.date}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</em>
+            </label>
+            <label>
+              Hora de inicio
+              <input type="time" value={doc.tStart} readOnly={ro} onChange={(e) => update((d) => ({ ...d, tStart: e.target.value }))} />
+            </label>
+            <label>
+              Hora de término
+              <input type="time" value={doc.tEnd} readOnly={ro} onChange={(e) => update((d) => ({ ...d, tEnd: e.target.value }))} />
+            </label>
+          </>
+        )}
+      </section>
+
+      {/* Pestañas y acciones */}
+      <div className="bar no-print">
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" className="tab" aria-selected={section === 'plan'} onClick={() => section !== 'plan' && navigate(`p/${doc.id}`, { replace: true })}>
+            {doc.kind === 'year' ? 'Anual' : doc.kind === 'month' ? 'Mensual' : doc.kind === 'week' ? 'Semanal' : 'Sesión'}
+          </button>
+          {doc.kind === 'session' && (
+            <button type="button" role="tab" className="tab" aria-selected={section === 'asistencia'} onClick={() => section !== 'asistencia' && navigate(`p/${doc.id}/asistencia`, { replace: true })}>
+              Asistencia y wellness
+            </button>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
+          {ro && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
+          <Button size="sm" icon={Printer} onClick={() => printWith(doc.kind === 'session' ? 'portrait' : 'landscape')}>
+            Imprimir
+          </Button>
+          <Button size="sm" onClick={() => setMore(true)} aria-haspopup="dialog">
+            Más <ChevronDown size={14} aria-hidden />
+          </Button>
+        </div>
+      </div>
+
+      {/* Accesos a semanas / sesiones / meses */}
+      {section === 'plan' && doc.kind === 'month' && (
+        <div className="kids no-print">
+          <h3>Semanas de {monthLabel(doc.month)}</h3>
+          <p className="hint">Cada semana tiene su planificación semanal. Desde ella llegas a las sesiones.</p>
+          <div className="kgrid">
+            {monthWeeks(doc.month).map((w) => {
+              const f = findSlot(docs, 'week', doc.category, doc.month, w.n);
+              return (
+                <button key={w.n} type="button" className={`kbtn ${f ? 'has' : ''}`} onClick={() => kid('week', doc.month, w.n)}>
+                  <b>Semana {w.n}</b>
+                  <span>{weekRange(w)}</span>
+                  <em>{f ? 'Abrir semanal' : '+ Crear semanal'}</em>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {section === 'plan' && doc.kind === 'week' && (
+        <div className="kids no-print">
+          <h3>Sesiones de la semana {doc.week}</h3>
+          <p className="hint">Una sesión por día. Toca un día para abrirla o crearla.</p>
+          <div className="kgrid">
+            {DAYS7.map((dn, d) => {
+              const f = findSlot(docs, 'session', doc.category, doc.month, doc.week, d);
+              return (
+                <button key={d} type="button" className={`kbtn ${f ? 'has' : ''}`} onClick={() => kid('session', doc.month, doc.week, d)}>
+                  <b>{dn}</b>
+                  <span>{wk ? dShortDay(addDaysD(wk.mon, d)) : ''}</span>
+                  <em>{f ? 'Abrir sesión' : '+ Crear sesión'}</em>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {section === 'plan' && doc.kind === 'year' && (
+        <div className="kids no-print">
+          <h3>Meses de {doc.year}</h3>
+          <p className="hint">Cada mes tiene su planificación mensual y recibe los objetivos de este plan.</p>
+          <div className="kgrid">
+            {Array.from({ length: 12 }, (_, i) => i).map((i) => {
+              const ymx = `${doc.year}-${String(i + 1).padStart(2, '0')}`;
+              const f = findSlot(docs, 'month', doc.category, ymx);
+              return (
+                <button key={i} type="button" className={`kbtn ${f ? 'has' : ''}`} onClick={() => kid('month', ymx)}>
+                  <b>{cap(MESES[i])}</b>
+                  <span>{doc.year}</span>
+                  <em>{f ? 'Abrir mensual' : '+ Crear mensual'}</em>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {section === 'plan' && (
+        <>
+          {doc.kind === 'month' && !ro && (
+            <details className="ayb no-print" open>
+              <summary>Ayuda memoria</summary>
+              <p>Empieza por una semana: escribe el énfasis de cada fundamento en una frase corta.</p>
+              <p>Recuerda: si una semana trabajas pelota alta, el bloqueo de esa semana va en lectura.</p>
+            </details>
+          )}
+          {ayuda && !ro && (
+            <details className="ayb no-print" open>
+              <summary>Ayuda memoria · lo que dice {ayuda.from}</summary>
+              {ayuda.items.length ? (
+                <>
+                  <p>Toca un recuadro para copiarlo a la celda que estás editando.</p>
+                  <div className="chips" style={{ marginTop: 6 }}>
+                    {ayuda.items.map(([l, v], i) => (
+                      <button key={i} type="button" className="ayc" onClick={() => copyToFocused(v)} title={`${l}: ${v}`}>
+                        <b>{l}:</b> {v.length > 60 ? `${v.slice(0, 60)}…` : v}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p>{ayuda.from === 'la mensual' ? 'La mensual todavía no tiene nada escrito para esta semana.' : 'La semanal todavía no tiene nada escrito para este día.'}</p>
+              )}
+            </details>
+          )}
+          {doc.kind === 'session' && (
+            <div className="ktools no-print">
+              <span>
+                <b>Kinesiología</b> · 20 min al finalizar la sesión
+              </span>
+              <Button size="sm" onClick={() => setKineGuide(true)}>
+                Ver protocolo
+              </Button>
+              {!ro && (
+                <Button size="sm" variant="accent" onClick={fillKine}>
+                  Agregar 20 min de kinesiología
+                </Button>
+              )}
+            </div>
+          )}
+          {doc.kind === 'month' && <MonthGrid api={api} />}
+          {doc.kind === 'week' && <WeekGrid api={api} days={me.days} />}
+          {doc.kind === 'session' && (
+            <SessionGrid
+              api={api}
+              act={{
+                draw: setDrawRow,
+                libPick: setLibRow,
+                libSave: saveToLibrary,
+                kinePick: setKineRow,
+              }}
+            />
+          )}
+          {doc.kind === 'year' && <AnnualGrid api={api} onPick={(m, g) => setObjPick({ g, m })} />}
+          {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} onChange={update} presentCount={presentCount} />}
+        </>
+      )}
+
+      {section === 'asistencia' && (
+        <div className="stack">
+          <SessionWellness session={doc} />
+          <AttendanceSheet session={doc} />
+        </div>
+      )}
+
+      <p className="foot no-print">
+        Los cambios se guardan solos{cloud ? ' y se sincronizan con el resto del cuerpo técnico' : ' en este dispositivo'}. Para imprimir o guardar en PDF usa
+        «Imprimir»: la mensual y la semanal salen en hoja horizontal.
+      </p>
+
+      {/* Diálogos */}
+      <Modal open={more} onClose={() => setMore(false)} title={kindLabel(doc)} size="sm">
+        <div className="bsh sm">
+          <button
+            type="button"
+            onClick={() => {
+              setMore(false);
+              setDup(true);
+            }}
+          >
+            <Copy size={24} aria-hidden />
+            <div>
+              <b>Duplicar</b>
+              <span>Copiar a otro mes, semana, día o categoría</span>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMore(false);
+              saveAsTemplate(doc);
+              toast('Plantilla guardada. Aparece al crear una planificación de este tipo.', 'success');
+            }}
+          >
+            <FileStack size={24} aria-hidden />
+            <div>
+              <b>Guardar como plantilla</b>
+              <span>Para empezar otras desde esta</span>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMore(false);
+              setExp(true);
+            }}
+          >
+            <Download size={24} aria-hidden />
+            <div>
+              <b>Exportar</b>
+              <span>Texto para pasarla a un colega</span>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMore(false);
+              void trash();
+            }}
+          >
+            <Trash2 size={24} aria-hidden style={{ color: 'var(--bad)' }} />
+            <div>
+              <b style={{ color: 'var(--bad)' }}>Eliminar</b>
+              <span>Se mueve a la papelera</span>
+            </div>
+          </button>
+        </div>
+      </Modal>
+
+      <ObjDialog
+        open={Boolean(objPick)}
+        title={objPick ? `${objPick.g === 'tec' ? 'Objetivos técnicos' : 'Objetivos tácticos'}${objPick.m !== 'plan' ? ` · ${cap(MESES[objPick.m])}` : ''}` : ''}
+        group={objPick?.g ?? 'tec'}
+        selected={objPick ? (objPick.m === 'plan' ? doc.obj[objPick.g] : (doc.annualObj?.[objPick.m]?.[objPick.g] ?? [])) : []}
+        onClose={() => setObjPick(null)}
+        onSave={(list) => {
+          if (!objPick) return;
+          const { g, m } = objPick;
+          if (m === 'plan') update((d) => ({ ...d, obj: { ...d.obj, [g]: list } }));
+          else
+            update((d) => {
+              const ao = (d.annualObj ?? Array.from({ length: 12 }, () => ({ tec: [], tac: [] }))).map((x, i) => (i === m ? { ...x, [g]: list } : x));
+              return { ...d, annualObj: ao };
+            });
+        }}
+      />
+      <Board
+        open={drawRow !== null}
+        initial={drawRow ? doc.draw[drawRow] : undefined}
+        title={drawRow ? `${rowLabel(drawRow)} · ${DAYS7[doc.day] ?? ''}` : ''}
+        onClose={(d) => {
+          const row = drawRow;
+          setDrawRow(null);
+          if (!row) return;
+          update((x) => {
+            const draw = { ...x.draw };
+            if (d && d.shapes.length) draw[row] = d;
+            else delete draw[row];
+            return { ...x, draw };
+          });
+        }}
+      />
+      <LibraryPicker
+        open={libRow !== null}
+        title={libRow ? `Elige uno para insertarlo en «${rowLabel(libRow)}».` : ''}
+        onPick={insertExercise}
+        onClose={() => setLibRow(null)}
+      />
+      <ExerciseDialog draft={exDraft} onClose={() => setExDraft(null)} />
+      <KinePickDialog row={kineRow} text={kineRow ? (doc.cells[`${kineRow}|t`] ?? '') : ''} onSave={(t) => kineRow && setCell(`${kineRow}|t`, t)} onClose={() => setKineRow(null)} />
+      <KineGuideDialog open={kineGuide} onClose={() => setKineGuide(false)} />
+      <DuplicateDialog doc={dup ? doc : null} onClose={() => setDup(false)} />
+      <ExportDialog doc={exp ? doc : null} onClose={() => setExp(false)} />
+      <TemplateChooser target={tplFor} onClose={() => setTplFor(null)} />
+    </div>
+  );
+}
+
+export { emptyEval };

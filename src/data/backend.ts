@@ -1,0 +1,77 @@
+import type { CollectionMap, CollectionName, ID, Member, Survey, Team, WellnessResponse } from './types';
+
+export type Unsub = () => void;
+
+export interface TeamInput {
+  name: string;
+  categories: string[];
+  season?: string;
+}
+
+/** Datos públicos de una encuesta de wellness (los que ve la jugadora). */
+export interface PublicSurvey {
+  teamId: ID;
+  teamName: string;
+  category: string;
+  title: string;
+  date: string;
+  kinds: Survey['kinds'];
+  open: boolean;
+  players: { id: ID; name: string; number?: number }[];
+}
+
+/**
+ * Contrato común para el almacenamiento. Hay dos implementaciones:
+ * - LocalBackend: IndexedDB en el dispositivo, sin cuenta.
+ * - CloudBackend: Firestore (Firebase), compartido entre entrenadores, con caché offline.
+ * Toda lectura es reactiva (watch*), y las escrituras se reflejan al instante en los watchers.
+ */
+export interface Backend {
+  readonly kind: 'local' | 'cloud';
+
+  watchTeams(cb: (teams: Team[]) => void, onError?: (e: Error) => void): Unsub;
+  createTeam(input: TeamInput): Promise<Team>;
+  updateTeam(id: ID, patch: Partial<Pick<Team, 'name' | 'categories' | 'season'>>): Promise<void>;
+  /** Borra el club y todos sus datos. En la nube solo puede hacerlo quien lo creó. */
+  deleteTeam(id: ID): Promise<void>;
+
+  /** Observa una colección; con `category` solo trae los documentos de esa categoría. */
+  watch<K extends CollectionName>(
+    teamId: ID,
+    coll: K,
+    cb: (docs: CollectionMap[K][]) => void,
+    onError?: (e: Error) => void,
+    category?: string,
+  ): Unsub;
+  put<K extends CollectionName>(teamId: ID, coll: K, doc: CollectionMap[K]): Promise<void>;
+  putMany<K extends CollectionName>(teamId: ID, coll: K, docs: CollectionMap[K][]): Promise<void>;
+  remove<K extends CollectionName>(teamId: ID, coll: K, id: ID): Promise<void>;
+
+  // Solo nube
+  joinTeam?(code: string): Promise<ID>;
+  leaveTeam?(teamId: ID): Promise<void>;
+  regenerateInvite?(teamId: ID): Promise<void>;
+  watchMembers?(teamId: ID, cb: (members: Member[]) => void): Unsub;
+  updateMember?(teamId: ID, uid: string, patch: Partial<Pick<Member, 'role' | 'categories' | 'name'>>): Promise<void>;
+  removeMember?(teamId: ID, uid: string): Promise<void>;
+  /** Publica (o actualiza) los datos públicos de una encuesta. */
+  publishSurvey?(token: string, data: PublicSurvey): Promise<void>;
+  setSurveyOpen?(token: string, open: boolean): Promise<void>;
+  deleteSurvey?(token: string): Promise<void>;
+  watchResponses?(token: string, cb: (list: WellnessResponse[]) => void, onError?: (e: Error) => void): Unsub;
+}
+
+export interface Account {
+  uid: string;
+  email?: string;
+  name?: string;
+}
+
+export class AppError extends Error {
+  constructor(
+    public code: string,
+    message?: string,
+  ) {
+    super(message || code);
+  }
+}

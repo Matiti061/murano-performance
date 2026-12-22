@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { Modal } from '../../components/Modal';
+import { Button } from '../../components/ui';
+import { useFeedback } from '../../components/feedback';
+import { useApp, useTeam } from '../../data/store';
+import { SV_KIND } from '../../data/club';
+import type { WellnessKind } from '../../data/types';
+import { navigate } from '../../lib/router';
+import { todayISO } from '../../lib/util';
+import { HomeFrame } from '../HomeFrame';
+import { shareSurvey, useCreateSurvey } from './api';
+import { SurveyResults } from './Results';
+
+/** Encuestas por link (wellness, autoevaluación y opinión del entrenamiento). */
+export function WellnessScreen({ token }: { token?: string }) {
+  const { backend } = useApp();
+  const { surveys, category } = useTeam();
+  const [creating, setCreating] = useState(false);
+  const list = [...surveys].sort((a, b) => b.createdAt - a.createdAt);
+  const sel = list.find((s) => s.id === token);
+
+  return (
+    <HomeFrame section="wellness">
+      {backend?.kind !== 'cloud' ? (
+        <p className="mwarn">Las encuestas por link necesitan una cuenta: la app está en modo «sin cuenta». Inicia sesión desde Ajustes para usarlas.</p>
+      ) : (
+        <>
+          <div className="calbar">
+            <b className="caltit">Wellness y encuestas · {category}</b>
+            <Button variant="accent" style={{ marginLeft: 'auto' }} onClick={() => setCreating(true)} disabled={!category}>
+              + Nuevo link
+            </Button>
+          </div>
+          {!list.length ? (
+            <p className="hint">
+              Aún no hay encuestas. Crea un link y compártelo por WhatsApp con tu categoría antes del entrenamiento. También puedes crearlo desde cada sesión, en
+              «Asistencia y wellness».
+            </p>
+          ) : (
+            <div className="svl" role="list">
+              {list.map((s) => (
+                <button key={s.id} type="button" role="listitem" className={`svi ${s.id === token ? 'on' : ''}`} onClick={() => navigate(`wellness/${s.id}`, { replace: Boolean(token) })}>
+                  <b>{s.title}</b>
+                  <small>
+                    {s.date ? new Date(`${s.date}T00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : ''} · {s.open ? 'abierta' : 'cerrada'}
+                  </small>
+                </button>
+              ))}
+            </div>
+          )}
+          {sel ? <SurveyResults survey={sel} onDeleted={() => navigate('wellness', { replace: true })} /> : list.length > 0 && <p className="hint">Elige una encuesta para ver sus resultados.</p>}
+        </>
+      )}
+      <NewSurveyDialog open={creating} onClose={() => setCreating(false)} />
+    </HomeFrame>
+  );
+}
+
+function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { category, players } = useTeam();
+  const { toast } = useFeedback();
+  const create = useCreateSurvey();
+  const [title, setTitle] = useState('Wellness antes del entrenamiento');
+  const [date, setDate] = useState(todayISO());
+  const [kinds, setKinds] = useState<WellnessKind[]>(['wellness']);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const ok = async () => {
+    if (!title.trim()) return setErr('Escribe un título.');
+    if (!kinds.length) return setErr('Elige al menos un tipo de pregunta.');
+    if (!players.some((p) => p.active)) return setErr('Primero carga el plantel de la categoría: cada jugadora elige su nombre de esa lista.');
+    setBusy(true);
+    try {
+      const s = await create({ title: title.trim(), date, kinds });
+      onClose();
+      navigate(`wellness/${s.id}`);
+      shareSurvey(s, category);
+    } catch {
+      setErr('No se pudo crear. Revisa tu conexión.');
+      toast('No se pudo crear el link', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Nuevo link de encuesta"
+      size="sm"
+      footer={
+        <>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="accent" onClick={ok} disabled={busy}>
+            Crear link
+          </Button>
+        </>
+      }
+    >
+      <div className="stack">
+        <label className="fld">
+          Título
+          <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Encuesta de la semana" />
+        </label>
+        <label className="fld">
+          Fecha
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <fieldset className="fld" style={{ border: 0, padding: 0 }}>
+          <legend style={{ marginBottom: 4 }}>Preguntas</legend>
+          {SV_KIND.map(([k, label]) => (
+            <label key={k} className="ckone">
+              <input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds((l) => (e.target.checked ? [...l, k] : l.filter((x) => x !== k)))} /> {label}
+            </label>
+          ))}
+        </fieldset>
+        <p className="hint">Las jugadoras eligen su nombre de la lista del plantel de {category}. El link no pide contraseña.</p>
+        {err && (
+          <p className="form-error" role="alert">
+            {err}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}

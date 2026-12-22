@@ -1,0 +1,410 @@
+import { useMemo, useRef, useState } from 'react';
+import { CloudUpload, Copy, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserMinus, UserRound } from 'lucide-react';
+import { Button, Field, PageHeader, Section, Segmented } from '../components/ui';
+import { useFeedback } from '../components/feedback';
+import { useApp, useTeam } from '../data/store';
+import { buildBackup, importAsNewTeam, parseBackup } from '../data/backup';
+import type { Member, Role, Team } from '../data/types';
+import { readAll } from '../data/readAll';
+import { DEFAULT_CATEGORIES } from '../data/club';
+import { MyDataDialog } from './MyData';
+import { useI18n } from '../lib/i18n';
+import { useEditableDoc, useTheme } from '../lib/hooks';
+import { errorKey } from '../lib/errors';
+import { navigate } from '../lib/router';
+import { downloadText, slug, todayISO } from '../lib/util';
+
+export function SettingsScreen() {
+  const { t } = useI18n();
+  const app = useApp();
+  const team = useTeam();
+  const { toast, confirm } = useFeedback();
+  const [theme, setTheme] = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [meOpen, setMeOpen] = useState(false);
+  const [newCat, setNewCat] = useState('');
+  const canAdmin = team.role === 'owner' || team.role === 'admin';
+  const fileRef = useRef<HTMLInputElement>(null);
+  const backend = app.backend!;
+  const isCloud = backend.kind === 'cloud';
+  const isOwner = !isCloud || team.team.ownerUid === app.account?.uid;
+
+  const { draft, update } = useEditableDoc<Team>(team.team, (d) =>
+    backend.updateTeam(d.id, { name: d.name.trim() || team.team.name, season: d.season, categories: d.categories }).catch((e) => toast(t(errorKey(e)), 'error')),
+  );
+
+  const members = useMemo(() => [...team.members].sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.name.localeCompare(b.name))), [team.members]);
+
+  const exportTeam = async () => {
+    let data;
+    try {
+      data = await readAll(backend, team.team.id);
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+      return;
+    }
+    const backup = buildBackup(team.team, data);
+    downloadText(`murano-${slug(team.team.name)}-${todayISO()}.json`, JSON.stringify(backup, null, 1));
+    toast(t('backup.exported'));
+  };
+
+  const importFile = async (file: File) => {
+    setBusy(true);
+    try {
+      const backup = parseBackup(await file.text());
+      const id = await importAsNewTeam(backend, backup);
+      app.selectTeam(id);
+      toast(t('backup.imported', { name: backup.team.name }));
+      navigate('', { replace: true });
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyCode = async () => {
+    if (!team.team.inviteCode) return;
+    try {
+      await navigator.clipboard.writeText(team.team.inviteCode);
+      toast(t('share.copied'));
+    } catch {
+      toast(team.team.inviteCode, 'info');
+    }
+  };
+
+  const shareCode = async () => {
+    const code = team.team.inviteCode;
+    if (!code) return;
+    const text = t('share.message', { team: team.team.name, code, url: window.location.origin + window.location.pathname });
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Murano Performance', text });
+      } catch {
+        /* cancelado */
+      }
+    } else {
+      await navigator.clipboard?.writeText(text);
+      toast(t('share.copied'));
+    }
+  };
+
+  const regenerate = async () => {
+    if (!backend.regenerateInvite) return;
+    if (!(await confirm({ title: t('share.regenTitle'), text: t('share.regenText'), confirmLabel: t('share.regen') }))) return;
+    try {
+      await backend.regenerateInvite(team.team.id);
+      toast(t('share.regenDone'));
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+    }
+  };
+
+  const deleteTeam = async () => {
+    const ok = await confirm({
+      title: t('team.deleteTitle', { name: team.team.name }),
+      text: isCloud ? t('team.deleteTextCloud') : t('team.deleteText'),
+      confirmLabel: t('common.delete'),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await backend.deleteTeam(team.team.id);
+      app.selectTeam(null);
+      toast(t('team.deleted'));
+      navigate('', { replace: true });
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const leaveTeam = async () => {
+    if (!backend.leaveTeam) return;
+    if (!(await confirm({ title: t('team.leaveTitle', { name: team.team.name }), text: t('team.leaveText'), confirmLabel: t('team.leave'), danger: true }))) return;
+    try {
+      await backend.leaveTeam(team.team.id);
+      app.selectTeam(null);
+      navigate('', { replace: true });
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+    }
+  };
+
+  return (
+    <div className="page settings">
+      <PageHeader title={t('settings.title')} />
+
+      <div className="settings-grid">
+        <Section title={t('settings.team')}>
+          {draft && (
+            <div className="stack">
+              <Field label={t('team.name')} htmlFor="tm-name">
+                <input id="tm-name" className="input" value={draft.name} maxLength={60} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
+              </Field>
+              <div className="row-2">
+                <Field label={t('team.season')} htmlFor="tm-season">
+                  <input id="tm-season" className="input" value={draft.season ?? ''} maxLength={20} onChange={(e) => update((d) => ({ ...d, season: e.target.value }))} />
+                </Field>
+              </div>
+              <div>
+                <p className="field-label">Categorías del club ({draft.categories.length})</p>
+                <div className="chips" style={{ margin: '6px 0' }}>
+                  {draft.categories.map((c) => (
+                    <span key={c} className="chip">
+                      {c}
+                      {canAdmin && (
+                        <button type="button" className="rowx" style={{ float: 'none', fontSize: 15 }} aria-label={`Quitar ${c}`} onClick={() => update((d) => ({ ...d, categories: d.categories.filter((x) => x !== c) }))}>
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {canAdmin && (
+                  <div className="row-actions">
+                    <input className="input" style={{ flex: '1 1 180px', width: 'auto' }} value={newCat} maxLength={40} placeholder="Nueva categoría, ej. U13 Mixto" onChange={(e) => setNewCat(e.target.value)} />
+                    <Button
+                      onClick={() => {
+                        const c = newCat.trim();
+                        if (c && !draft.categories.includes(c)) update((d) => ({ ...d, categories: [...d.categories, c] }));
+                        setNewCat('');
+                      }}
+                    >
+                      Agregar
+                    </Button>
+                    {draft.categories.join() !== DEFAULT_CATEGORIES.join() && (
+                      <Button variant="ghost" onClick={() => update((d) => ({ ...d, categories: DEFAULT_CATEGORIES }))}>
+                        Usar las del club
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <Button icon={UserRound} onClick={() => setMeOpen(true)}>
+                Mis datos (nombre y días de entrenamiento)
+              </Button>
+            </div>
+          )}
+          <MyDataDialog open={meOpen} onClose={() => setMeOpen(false)} />
+        </Section>
+
+        <Section title={t('settings.share')}>
+          {isCloud ? (
+            <div className="stack">
+              <p className="muted small">{t('share.text')}</p>
+              <div className="invite-code" aria-label={t('team.code')}>
+                {team.team.inviteCode ?? '—'}
+              </div>
+              <div className="row-actions">
+                <Button icon={Copy} onClick={copyCode}>
+                  {t('share.copy')}
+                </Button>
+                <Button icon={Share2} variant="primary" onClick={shareCode}>
+                  {t('share.share')}
+                </Button>
+                {isOwner && (
+                  <Button icon={RefreshCw} variant="ghost" onClick={regenerate}>
+                    {t('share.regen')}
+                  </Button>
+                )}
+              </div>
+              <h3 className="subhead">{t('share.members', { n: members.length })}</h3>
+              <ul className="member-list">
+                {members.map((m) => (
+                  <MemberRow key={m.uid} m={m} me={m.uid === app.account?.uid} canAdmin={canAdmin} categories={team.team.categories} />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="stack">
+              <p className="muted small">{t('share.localText')}</p>
+              {app.cloudAvailable ? (
+                <Button icon={LogIn} variant="primary" onClick={app.switchToCloud}>
+                  {t('settings.connectCloud')}
+                </Button>
+              ) : (
+                <p className="notice">{t('share.notConfigured')}</p>
+              )}
+            </div>
+          )}
+        </Section>
+
+        <Section title={t('settings.preferences')}>
+          <div className="stack">
+            <Field label={t('settings.theme')}>
+              <Segmented
+                label={t('settings.theme')}
+                value={theme}
+                onChange={setTheme}
+                options={[
+                  { value: 'auto', label: t('settings.themeAuto') },
+                  { value: 'light', label: t('settings.themeLight') },
+                  { value: 'dark', label: t('settings.themeDark') },
+                ]}
+              />
+            </Field>
+          </div>
+        </Section>
+
+        <Section title={t('settings.data')}>
+          <div className="stack">
+            <p className="muted small">{t('backup.text')}</p>
+            <div className="row-actions">
+              <Button icon={Download} onClick={exportTeam}>
+                {t('backup.exportBtn')}
+              </Button>
+              <Button icon={FileUp} variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
+                {t('backup.importBtn')}
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void importFile(f);
+                }}
+              />
+            </div>
+            {!isCloud && (
+              <p className={`storage-status ${app.persisted ? 'ok' : ''}`}>
+                <ShieldCheck size={16} aria-hidden /> {app.persisted ? t('settings.persisted') : t('settings.notPersisted')}
+              </p>
+            )}
+          </div>
+        </Section>
+
+        <Section title={t('settings.account')}>
+          {isCloud ? (
+            <div className="stack">
+              <p>
+                {t('settings.signedAs')} <strong>{app.account?.email}</strong>
+              </p>
+              <div className="row-actions">
+                <Button icon={CloudUpload} variant="ghost" onClick={() => navigate('equipos')}>
+                  {t('team.addOrJoin')}
+                </Button>
+                <Button icon={LogOut} onClick={app.signOut}>
+                  {t('settings.signOut')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="stack">
+              <p className="muted small">
+                <Smartphone size={16} aria-hidden /> {t('settings.localMode')}
+              </p>
+            </div>
+          )}
+        </Section>
+
+        <Section title={t('settings.danger')}>
+          <div className="row-actions">
+            {isOwner ? (
+              <Button variant="danger" icon={Trash2} onClick={deleteTeam} disabled={busy}>
+                {t('team.delete')}
+              </Button>
+            ) : (
+              <Button variant="danger" icon={UserMinus} onClick={leaveTeam}>
+                {t('team.leave')}
+              </Button>
+            )}
+          </div>
+        </Section>
+
+        <Section title={t('settings.about')} className="span-2">
+          <p className="muted small">{t('settings.aboutText', { v: __APP_VERSION__ })}</p>
+          <p className="muted small">{isCloud ? t('settings.privacyCloud') : t('settings.privacyLocal')}</p>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+const ROLES: [Role, string][] = [
+  ['coach', 'Entrenador'],
+  ['admin', 'Dirección técnica'],
+  ['kine', 'Kinesiólogo'],
+];
+
+/** Un entrenador del club: rol y categorías asignadas (las edita la dirección técnica). */
+function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; canAdmin: boolean; categories: string[] }) {
+  const app = useApp();
+  const { team } = useTeam();
+  const { toast, confirm } = useFeedback();
+  const [open, setOpen] = useState(false);
+  const editable = canAdmin && m.role !== 'owner';
+  const cats = m.categories ?? [];
+  const upd = (patch: Partial<Pick<Member, 'role' | 'categories'>>) =>
+    app.backend?.updateMember?.(team.id, m.uid, patch).catch(() => toast('No se pudo guardar. Revisa tu conexión.', 'error'));
+  const roleLabel = m.role === 'owner' ? 'Administrador (creó el club)' : (ROLES.find((r) => r[0] === m.role)?.[1] ?? 'Entrenador');
+  const seesAll = m.role !== 'coach';
+  return (
+    <li style={{ flexWrap: 'wrap' }}>
+      <span className="team-avatar" aria-hidden>
+        {(m.name || '?').slice(0, 2).toUpperCase()}
+      </span>
+      <span className="menu-item-text" style={{ flex: 1 }}>
+        <strong>
+          {m.name}
+          {me ? ' (tú)' : ''}
+        </strong>
+        <small>
+          {roleLabel} · {seesAll ? 'todas las categorías' : cats.length ? cats.join(', ') : 'sin categorías asignadas'}
+        </small>
+      </span>
+      {editable && (
+        <Button size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? 'Listo' : 'Editar'}
+        </Button>
+      )}
+      {open && editable && (
+        <div style={{ flexBasis: '100%', padding: '8px 0 4px' }} className="stack">
+          <label className="fld">
+            Rol
+            <select value={m.role} onChange={(e) => upd({ role: e.target.value as Role })}>
+              {ROLES.map(([r, l]) => (
+                <option key={r} value={r}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          {m.role === 'coach' && (
+            <div>
+              <p className="field-label">Categorías asignadas</p>
+              <div className="ckgrid">
+                {categories.map((c) => (
+                  <label key={c}>
+                    <input
+                      type="checkbox"
+                      checked={cats.includes(c)}
+                      onChange={(e) => upd({ categories: e.target.checked ? [...cats, c] : cats.filter((x) => x !== c) })}
+                    />
+                    {c}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <Button
+            variant="danger"
+            size="sm"
+            icon={UserMinus}
+            onClick={async () => {
+              if (await confirm({ title: `¿Quitar a ${m.name} del club?`, text: 'Deja de ver las planificaciones del club. Puede volver a unirse con el código de invitación.', confirmLabel: 'Quitar', danger: true }))
+                app.backend?.removeMember?.(team.id, m.uid).catch(() => toast('No se pudo quitar. Revisa tu conexión.', 'error'));
+            }}
+          >
+            Quitar del club
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}

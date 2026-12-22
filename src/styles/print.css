@@ -1,0 +1,228 @@
+/* Impresión: se oculta la interfaz y se muestran hojas pensadas para papel. */
+@media print {
+  :root {
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #fff;
+    --text: #000;
+  }
+  body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+  .no-print,
+  .sidebar,
+  .topbar,
+  .bottom-nav,
+  .toasts,
+  .page-actions,
+  .page-back,
+  .offline-banner,
+  .modal-backdrop {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .page {
+    padding: 0 !important;
+    max-width: none;
+  }
+  .section,
+  .card,
+  .session-card,
+  .day-col {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* --- Sesión --- */
+  .session-editor .page-header {
+    display: none !important;
+  }
+  .session-print {
+    font-size: 10pt;
+  }
+  .sp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 3px solid #0f2137;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .sp-team {
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: #d24f1b;
+  }
+  .sp-head h1 {
+    font-size: 22pt;
+  }
+  .sp-meta {
+    text-transform: capitalize;
+  }
+  .sp-totals {
+    display: flex;
+    gap: 14px;
+    text-align: right;
+  }
+  .sp-totals div {
+    display: flex;
+    flex-direction: column;
+  }
+  .sp-totals strong {
+    font-family: var(--font-display);
+    font-size: 16pt;
+  }
+  .sp-totals span {
+    font-size: 8pt;
+    color: #555;
+  }
+  .sp-objective,
+  .sp-notes {
+    margin: 6px 0 10px;
+  }
+  .sp-blocks {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .sp-blocks th {
+    text-align: left;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #555;
+    border-bottom: 1.5px solid #0f2137;
+    padding: 4px 6px;
+  }
+  .sp-blocks td {
+    border-bottom: 1px solid #ccc;
+    padding: 6px;
+    vertical-align: top;
+  }
+  .sp-blocks tr {
+    break-inside: avoid;
+  }
+  .sp-time,
+  .sp-min {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .sp-type {
+    display: block;
+    font-size: 8pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--block);
+  }
+  .sp-desc {
+    white-space: pre-wrap;
+    width: 45%;
+  }
+  .sp-drawing {
+    width: 34mm;
+  }
+  .court-print {
+    width: 34mm;
+    border-radius: 2mm;
+  }
+  .sp-roster {
+    margin-top: 12px;
+    break-inside: avoid;
+  }
+  .sp-roster h2 {
+    font-size: 10pt;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .sp-roster ul {
+    columns: 3;
+    font-size: 9.5pt;
+  }
+  .sp-roster li {
+    padding: 2px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sp-box {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1px solid #000;
+  }
+  html[data-print='portrait'] .session-editor > :not(.session-print) {
+    display: none !important;
+  }
+
+  /* --- Planificación --- */
+  .plan-editor .page-header,
+  .plan-editor .plan-legend {
+    display: none !important;
+  }
+  .plan-print-head h1 {
+    font-size: 18pt;
+    margin-bottom: 8px;
+  }
+  .plan-scroll {
+    overflow: visible !important;
+    border: 0 !important;
+    margin: 0 !important;
+  }
+  .plan-grid {
+    width: 100% !important;
+    font-size: 8pt;
+  }
+  .plan-grid td {
+    min-width: 0 !important;
+    height: 22px;
+  }
+  .plan-grid .sticky-col {
+    position: static !important;
+    min-width: 0;
+    padding: 3px 6px;
+  }
+  .level-cell,
+  .scale-cell,
+  .info-cell {
+    height: 22px;
+    min-height: 0;
+  }
+
+  /* --- Semana --- */
+  .week .week-days {
+    display: grid !important;
+    grid-template-columns: repeat(7, 1fr) !important;
+    gap: 4px !important;
+  }
+  .week .day-col {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+  }
+  .week .day-add {
+    display: none !important;
+  }
+  .week .session-card {
+    padding: 4px 6px;
+    font-size: 8pt;
+  }
+  .week .week-side {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    margin-top: 8px;
+  }
+}

@@ -1,0 +1,83 @@
+import { useCallback } from 'react';
+import { useTeam } from '../../data/store';
+import { findSlot, findYear, newDoc, newYearDoc } from '../../data/club';
+import type { DocKind, PlanDoc } from '../../data/types';
+import { navigate } from '../../lib/router';
+import { deepClone, uid } from '../../lib/util';
+import { useApp } from '../../data/store';
+
+/** Copia el contenido de una planificación a otra (sin fechas ni evaluación). */
+export function copyContent(src: PlanDoc, dst: PlanDoc): PlanDoc {
+  return {
+    ...dst,
+    cells: deepClone(src.cells),
+    rows: deepClone(src.rows),
+    draw: deepClone(src.draw),
+    obj: deepClone(src.obj),
+    annualObj: src.annualObj ? deepClone(src.annualObj) : dst.annualObj,
+    tStart: src.tStart || dst.tStart,
+    tEnd: src.tEnd || dst.tEnd,
+    coach: src.coach || dst.coach,
+  };
+}
+
+/** Acciones comunes: abrir o crear una planificación en su lugar de la jerarquía. */
+export function usePlanActions() {
+  const { docs, category, save, me } = useTeam();
+  const { account } = useApp();
+  const coach = me.name || account?.name || '';
+
+  const templates = useCallback((kind: DocKind) => docs.filter((p) => p.tpl && !p.trash && p.kind === kind), [docs]);
+
+  const create = useCallback(
+    (kind: DocKind, ym: string, w = 0, d = -1, tplId?: string) => {
+      let p = kind === 'year' ? newYearDoc(category, ym.slice(0, 4), coach) : newDoc(docs, kind, category, ym, w, d, coach);
+      const tpl = tplId ? docs.find((x) => x.id === tplId) : undefined;
+      if (tpl) p = copyContent(tpl, p);
+      p.createdBy = account?.uid;
+      save('docs', p);
+      navigate(`p/${p.id}`);
+      return p;
+    },
+    [docs, category, coach, save, account?.uid],
+  );
+
+  /** Si ya existe, la abre; si no, la crea. Devuelve 'tpl' si hay plantillas para elegir. */
+  const openOrCreate = useCallback(
+    (kind: DocKind, ym: string, w = 0, d = -1): 'opened' | 'created' | 'tpl' => {
+      const found = kind === 'year' ? findYear(docs, category, ym.slice(0, 4)) : findSlot(docs, kind, category, ym, w, d);
+      if (found) {
+        navigate(`p/${found.id}`);
+        return 'opened';
+      }
+      if (templates(kind).length) return 'tpl';
+      create(kind, ym, w, d);
+      return 'created';
+    },
+    [docs, category, templates, create],
+  );
+
+  const saveAsTemplate = useCallback(
+    (p: PlanDoc) => {
+      const c: PlanDoc = {
+        ...deepClone(p),
+        id: uid(),
+        tpl: true,
+        name: `Plantilla · ${p.name || 'Planificación'}`,
+        month: '',
+        week: 0,
+        day: -1,
+        date: '',
+        status: 'borrador',
+        comments: [],
+        eval: undefined,
+        trash: 0,
+      };
+      save('docs', c);
+      return c;
+    },
+    [save],
+  );
+
+  return { create, openOrCreate, templates, saveAsTemplate };
+}

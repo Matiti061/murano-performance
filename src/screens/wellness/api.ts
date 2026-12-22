@@ -1,0 +1,76 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useApp, useTeam } from '../../data/store';
+import type { Survey, WellnessKind, WellnessResponse } from '../../data/types';
+import { uid } from '../../lib/util';
+
+/** Link público de la encuesta (lo que se comparte por WhatsApp). */
+export function surveyUrl(token: string) {
+  return `${location.origin}${location.pathname}#/encuesta/${token}`;
+}
+
+/** Respuestas de una encuesta, en vivo. */
+export function useResponses(token: string | undefined) {
+  const { backend } = useApp();
+  const [state, setState] = useState<{ list: WellnessResponse[] | null; error: boolean }>({ list: null, error: false });
+  useEffect(() => {
+    if (!token || !backend?.watchResponses) {
+      setState({ list: token ? [] : null, error: false });
+      return;
+    }
+    setState({ list: null, error: false });
+    return backend.watchResponses(
+      token,
+      (list) => setState({ list: [...list].sort((a, b) => a.at - b.at), error: false }),
+      () => setState({ list: [], error: true }),
+    );
+  }, [token, backend]);
+  return state;
+}
+
+/** Crear una encuesta: se guarda en el club y se publica el link. */
+export function useCreateSurvey() {
+  const { backend, account } = useApp();
+  const { team, category, players, save } = useTeam();
+  return useCallback(
+    async (opts: { title: string; date: string; kinds: WellnessKind[]; sessionId?: string }): Promise<Survey> => {
+      if (!backend?.publishSurvey) throw new Error('local');
+      const token = uid(20);
+      const now = Date.now();
+      const s: Survey = {
+        id: token,
+        category,
+        title: opts.title,
+        date: opts.date,
+        sessionId: opts.sessionId,
+        kinds: opts.kinds,
+        open: true,
+        createdAt: now,
+        createdBy: account?.uid,
+        updatedAt: now,
+      };
+      const roster = players
+        .filter((p) => p.active)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((p) => ({ id: p.id, name: p.name, ...(p.number !== undefined ? { number: p.number } : {}) }));
+      await backend.publishSurvey(token, {
+        teamId: team.id,
+        teamName: team.name,
+        category,
+        title: opts.title,
+        date: opts.date,
+        kinds: opts.kinds,
+        open: true,
+        players: roster,
+      });
+      save('surveys', s);
+      return s;
+    },
+    [backend, account?.uid, team.id, team.name, category, players, save],
+  );
+}
+
+/** Compartir por WhatsApp (o con la hoja del sistema si existe). */
+export function shareSurvey(s: Pick<Survey, 'title' | 'id'>, category: string) {
+  const text = `${s.title} · ${category}\nResponde antes del entrenamiento (1 minuto):\n${surveyUrl(s.id)}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}

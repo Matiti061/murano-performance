@@ -1,0 +1,105 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para Murano Performance.
+// - Cada usuario solo ve los clubes de los que es miembro.
+// - Para unirse a un club hay que conocer su código de invitación.
+// - Quien creó el club y la dirección técnica (admin) asignan roles y categorías.
+// - Las encuestas de wellness se responden sin cuenta, solo con el link.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function teamPath(teamId) {
+      return /databases/$(database)/documents/teams/$(teamId);
+    }
+
+    function memberPath(teamId) {
+      return /databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid);
+    }
+
+    function isMember(teamId) {
+      return signedIn() && exists(memberPath(teamId));
+    }
+
+    function isOwner(teamId) {
+      return signedIn() && get(teamPath(teamId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isAdmin(teamId) {
+      return isMember(teamId) && get(memberPath(teamId)).data.role in ['owner', 'admin'];
+    }
+
+    // Lista de clubes de cada usuario
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Códigos de invitación: se pueden leer de a uno (no listar)
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && getAfter(teamPath(request.resource.data.teamId)).data.ownerUid == request.auth.uid
+        && getAfter(teamPath(request.resource.data.teamId)).data.inviteCode == code;
+      allow delete: if isOwner(resource.data.teamId);
+    }
+
+    match /teams/{teamId} {
+      allow get: if isMember(teamId);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isMember(teamId)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.resource.data.inviteCode == resource.data.inviteCode || isOwner(teamId));
+      allow delete: if isOwner(teamId);
+
+      match /members/{userId} {
+        allow read: if isMember(teamId);
+        // Alta propia: hay que presentar el código vigente del club
+        allow create: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.code == getAfter(teamPath(teamId)).data.inviteCode
+          && (request.resource.data.role == 'coach'
+              || getAfter(teamPath(teamId)).data.ownerUid == request.auth.uid);
+        // Cada uno cambia sus datos; rol y categorías solo los cambia la dirección técnica
+        allow update: if signedIn()
+          && ((request.auth.uid == userId
+                && request.resource.data.role == resource.data.role
+                && request.resource.data.get('categories', []) == resource.data.get('categories', []))
+              || (isAdmin(teamId) && resource.data.role != 'owner'));
+        allow delete: if signedIn()
+          && (request.auth.uid == userId || (isAdmin(teamId) && resource.data.role != 'owner'));
+      }
+
+      match /{coll}/{docId} {
+        allow read, write: if isMember(teamId)
+          && coll in ['players', 'docs', 'attendance', 'exercises', 'events', 'surveys', 'matches'];
+      }
+    }
+
+    // Encuestas de wellness: datos públicos para responder por link
+    match /wellness/{token} {
+      allow get: if true;
+      allow create: if isMember(request.resource.data.teamId);
+      allow update: if isMember(resource.data.teamId)
+        && request.resource.data.teamId == resource.data.teamId;
+      allow delete: if isMember(resource.data.teamId);
+
+      // Una respuesta por jugadora (id = jugadora); no se puede modificar
+      match /responses/{playerId} {
+        allow create: if get(/databases/$(database)/documents/wellness/$(token)).data.open == true
+          && request.resource.data.keys().hasOnly(['playerId', 'name', 'answers', 'comment', 'at'])
+          && request.resource.data.playerId == playerId
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.answers is map
+          && request.resource.data.answers.size() <= 12
+          && (!('comment' in request.resource.data)
+              || (request.resource.data.comment is string && request.resource.data.comment.size() <= 500))
+          && request.resource.data.at == request.time;
+        allow read, delete: if isMember(get(/databases/$(database)/documents/wellness/$(token)).data.teamId);
+      }
+    }
+  }
+}

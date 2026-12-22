@@ -1,0 +1,210 @@
+/* Pizarra a pantalla completa */
+.board {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  background: #0b1a2c;
+  color: #fff;
+  padding-top: var(--safe-t);
+  padding-bottom: var(--safe-b);
+  animation: fade 0.15s ease-out;
+}
+.board .icon-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+.board .icon-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.board .icon-btn-danger {
+  background: rgba(214, 69, 69, 0.2);
+  color: #ff8f8f;
+}
+.board .icon-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.board-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  flex-wrap: wrap;
+}
+.board-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 120px;
+}
+.board-title .eyebrow {
+  color: var(--yellow);
+  margin: 0;
+  font-size: 10px;
+}
+.board-title strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.board .segmented {
+  background: rgba(255, 255, 255, 0.1);
+}
+.board .segmented button {
+  color: rgba(255, 255, 255, 0.7);
+}
+.board .segmented button.is-active {
+  background: #fff;
+  color: var(--navy);
+}
+.board-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.board-top-actions .btn {
+  margin-left: 6px;
+}
+.board-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.board-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+}
+.board-stage .court {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.board-tools {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(255, 255, 255, 0.04);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.board-tools::-webkit-scrollbar {
+  display: none;
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 58px;
+  height: 56px;
+  padding: 0 6px;
+  border-radius: var(--r-md);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px;
+  font-weight: 650;
+  flex: none;
+}
+.tool:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.tool.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+.tool-playerA svg {
+  color: inherit;
+}
+.board-props {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.board-hint {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
+}
+.board-selection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-selection .input {
+  width: 140px;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+.swatch.is-active {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+@media (min-width: 900px) {
+  .board-main {
+    flex-direction: row;
+  }
+  .board-tools {
+    flex-direction: column;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px;
+  }
+  .tool {
+    width: 72px;
+    height: 58px;
+  }
+  .board-stage {
+    padding: 14px;
+  }
+}
+
+/* Celulares en horizontal: herramientas al costado para aprovechar la altura */
+@media (max-height: 520px) and (orientation: landscape) {
+  .board-main {
+    flex-direction: row;
+  }
+  .board-tools {
+    flex-direction: column;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .tool {
+    height: 44px;
+    min-width: 54px;
+  }
+  .tool span {
+    display: none;
+  }
+  .board-props {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+}

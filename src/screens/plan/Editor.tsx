@@ -20,6 +20,7 @@ import {
   cap,
   MESES,
 } from '../../data/club';
+import { isMini } from '../../data/mini';
 import type { DocKind, Exercise, PlanDoc } from '../../data/types';
 import { useEditableDoc, useMedia } from '../../lib/hooks';
 import { navigate } from '../../lib/router';
@@ -239,15 +240,16 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
     setCell(k, prev ? `${prev}\n${text}` : text);
   };
 
+  const mini = isMini(doc.category);
   const kineTools = (
     <div className="ktools no-print">
       <span>
-        <b>Kinesiología</b> · 20 min al finalizar la sesión
+        <b>{mini ? 'Prevención de lesiones' : 'Kinesiología'}</b> · {mini ? 'pocos minutos y como juego' : '20 min al finalizar la sesión'}
       </span>
       <Button size="sm" onClick={() => setKineGuide(true)}>
         Ver protocolo
       </Button>
-      {!ro && (
+      {!ro && !mini && (
         <Button size="sm" variant="accent" onClick={fillKine}>
           Agregar 20 min de kinesiología
         </Button>
@@ -624,6 +626,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
         open={Boolean(objPick)}
         title={objPick ? `${objPick.g === 'tec' ? 'Objetivos técnicos' : 'Objetivos tácticos'}${objPick.m !== 'plan' ? ` · ${cap(MESES[objPick.m])}` : ''}` : ''}
         group={objPick?.g ?? 'tec'}
+        category={doc.category}
         selected={objPick ? (objPick.m === 'plan' ? doc.obj[objPick.g] : (doc.annualObj?.[objPick.m]?.[objPick.g] ?? [])) : []}
         onClose={() => setObjPick(null)}
         onSave={(list) => {
@@ -656,6 +659,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       <LibraryPicker
         open={libRow !== null}
         title={libRow ? `Elige uno para insertarlo en «${rowLabel(libRow)}».` : ''}
+        category={doc.category}
         onPick={insertExercise}
         onClose={() => setLibRow(null)}
       />

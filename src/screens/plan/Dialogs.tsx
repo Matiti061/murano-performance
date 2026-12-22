@@ -3,7 +3,7 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useTeam } from '../../data/store';
-import { DAYS7, findSlot, KX, monthLabel, newDoc, OBJ_TAC, OBJ_TEC, ymAdd, ymNow, monthWeeks, weekRange, cap, MESES, monthNum } from '../../data/club';
+import { DAYS7, findSlot, KX, monthLabel, newDoc, objectivesFor, ymAdd, ymNow, monthWeeks, weekRange, cap, MESES, monthNum } from '../../data/club';
 import type { PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { copyContent } from './actions';
@@ -14,6 +14,7 @@ export function ObjDialog({
   open,
   title,
   group,
+  category,
   selected,
   onSave,
   onClose,
@@ -21,11 +22,12 @@ export function ObjDialog({
   open: boolean;
   title: string;
   group: 'tec' | 'tac';
+  category: string;
   selected: string[];
   onSave: (list: string[]) => void;
   onClose: () => void;
 }) {
-  const base = group === 'tec' ? OBJ_TEC : OBJ_TAC;
+  const base = objectivesFor(category, group);
   const [sel, setSel] = useState<string[]>(selected);
   const [other, setOther] = useState('');
   useEffect(() => {
@@ -221,6 +223,7 @@ export function KineGuideDialog({ open, onClose }: { open: boolean; onClose: () 
             ['Intensidad', 'Baja a moderada (esfuerzo 3 a 5 de 10)'],
             ['Organización', 'Todo el equipo a la vez, con corrección postural permanente'],
             ['Progresión', 'Control, estabilidad y dificultad técnica'],
+            ['Minivóley', 'Como juego y sin cargas: equilibrio, saltar y caer suave, gatear. Pocos minutos'],
             ['U12', 'Ejercicios simples, énfasis en coordinación y equilibrio'],
             ['U14', 'Introducción al control excéntrico y trabajo unipodal'],
             ['U16', 'Mayor exigencia de estabilidad y control corporal'],

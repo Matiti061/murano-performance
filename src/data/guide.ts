@@ -192,6 +192,56 @@ export const GUIDE: GuideTab[] = [
     ]
   },
   {
+    "id": "mini",
+    "t": "Minivóley",
+    "intro": "Minivóley tiene su propia hoja de sesión: en vez de 6 contra 6 se juega con pocos niños y en canchas chicas, para que todos toquen más el balón.",
+    "cols": [
+      "Bloque",
+      "Qué es",
+      "Ejemplo"
+    ],
+    "rows": [
+      [
+        "Juego de activación",
+        "Un juego corto para entrar en calor.",
+        "8 min · «relevo del balón»"
+      ],
+      [
+        "Juego con balón y Técnica jugada",
+        "Lanzar, atrapar y aprender un gesto, siempre con un desafío o un blanco.",
+        "10 min · «dedos a la canasta»"
+      ],
+      [
+        "1 contra 1 y 2 contra 2",
+        "Mucho contacto con el balón: buscar el espacio libre y ayudar al compañero.",
+        "10 min · «los dos deben tocar el balón»"
+      ],
+      [
+        "3 contra 3",
+        "Aparecen los tres toques. Cancha de 12 × 4,5 m y red a 2,10 m.",
+        "10 min · «tres toques valen doble»"
+      ],
+      [
+        "4 contra 4",
+        "El paso antes del vóley de 6. Cancha de 12 × 6 m y red a 1,80 m (hasta 9 años) o 2,00 m (9 a 12).",
+        "12 min · «salimos en rombo»"
+      ],
+      [
+        "Juego final y Vuelta a la calma",
+        "Cerrar jugando y conversar sobre lo aprendido.",
+        "5 min · «¿qué nos salió mejor hoy?»"
+      ]
+    ],
+    "tips": [
+      "No hace falta usar todos los juegos: elige uno o dos por sesión.",
+      "Con menos niños por equipo hay más toques para cada uno. Si se arman filas, abre otra cancha.",
+      "Cancha larga y angosta: se mueven adelante y atrás. Cancha corta y ancha: se mueven hacia los lados.",
+      "Red más alta: el balón va más lento y el juego dura más. Red más baja: el juego es más rápido.",
+      "Haz que los niños arbitren y anoten por turnos. Se explica la falta antes de cobrarla.",
+      "Usa balones suaves y livianos, y premia lo que quieres enseñar: por ejemplo, el punto vale doble con tres toques."
+    ]
+  },
+  {
     "id": "eva",
     "t": "Evaluación",
     "intro": "Se llena al terminar la práctica. Toma 2 minutos y ayuda a planificar la siguiente.",

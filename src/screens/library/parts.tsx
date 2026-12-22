@@ -5,7 +5,8 @@ import { Board } from '../../components/Board';
 import { CourtThumb } from '../../components/Court';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
-import { blankExercise, DEFAULT_CATEGORIES, LIB_BASE, LIB_FUND, LIB_INT, LIB_LVL } from '../../data/club';
+import { blankExercise, DEFAULT_CATEGORIES, fitsCategory, LIB_BASE, LIB_FUND, LIB_INT, LIB_LVL } from '../../data/club';
+import { isMini } from '../../data/mini';
 import type { Exercise } from '../../data/types';
 import { uid } from '../../lib/util';
 
@@ -35,7 +36,7 @@ export function filterLib(list: Exercise[], f: LibFilter, myUid?: string) {
   return list.filter((x) => {
     if (f.fund && x.fundamento !== f.fund) return false;
     if (f.lvl && x.level !== f.lvl) return false;
-    if (f.cat && x.cats && !/todas/i.test(x.cats) && !x.cats.toLowerCase().includes(f.cat.toLowerCase())) return false;
+    if (!fitsCategory(x.cats, f.cat)) return false;
     if (f.mine && (x.base || x.ownerUid !== myUid)) return false;
     if (q && !`${x.name} ${x.objective} ${x.desc} ${x.fundamento} ${x.author} ${x.materials}`.toLowerCase().includes(q)) return false;
     return true;
@@ -326,17 +327,28 @@ export function ExerciseDialog({ draft, onClose, onSaved }: { draft: Exercise | 
 }
 
 /** Elegir un ejercicio de la biblioteca para insertarlo en una sesión. */
-export function LibraryPicker({ open, title, onPick, onClose }: { open: boolean; title: string; onPick: (x: Exercise) => void; onClose: () => void }) {
+export function LibraryPicker({ open, title, category, onPick, onClose }: { open: boolean; title: string; category: string; onPick: (x: Exercise) => void; onClose: () => void }) {
   const all = useLibrary();
   const [f, setF] = useState(emptyFilter);
   const [view, setView] = useState<Exercise | null>(null);
-  const list = filterLib(all, f);
+  // En Minivóley parte mostrando solo lo recomendado para esa edad
+  const [fit, setFit] = useState(isMini(category));
+  const list = filterLib(all, { ...f, cat: fit ? category : '' });
   return (
     <>
       <Modal open={open && !view} onClose={onClose} title="Ejercicios de la biblioteca" size="lg" footer={<Button onClick={onClose}>Cerrar</Button>}>
         <p className="hint">{title} Se agrega al texto del bloque, copia el dibujo y completa la duración si está vacía.</p>
         <div style={{ marginTop: 10 }}>
-          <LibBar f={f} set={setF} compact />
+          <LibBar
+            f={f}
+            set={setF}
+            compact
+            extra={
+              <label className="ckone">
+                <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} /> Solo recomendados para {category}
+              </label>
+            }
+          />
         </div>
         {!list.length ? (
           <p className="hint">No hay ejercicios con esos filtros.</p>

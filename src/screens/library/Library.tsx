@@ -4,6 +4,7 @@ import type { Exercise } from '../../data/types';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { uid } from '../../lib/util';
+import { FROM_U12 } from '../../data/club';
 import { HomeFrame } from '../HomeFrame';
 import { blankExercise, emptyFilter, ExCard, ExerciseDialog, ExerciseView, filterLib, LibBar, useLibrary } from './parts';
 
@@ -20,7 +21,7 @@ export function LibraryScreen() {
   const canEdit = (x: Exercise) => !x.base && (!x.ownerUid || x.ownerUid === account?.uid || role === 'owner' || role === 'admin');
 
   const dup = (x: Exercise) =>
-    setEdit({ ...structuredClone(x), id: uid(), base: undefined, updatedAt: 0, ownerUid: account?.uid, name: `${x.name} (copia)`, author: me.name || account?.email || '' });
+    setEdit({ ...structuredClone(x), id: uid(), base: undefined, updatedAt: 0, ownerUid: account?.uid, name: `${x.name} (copia)`, cats: x.cats === FROM_U12 ? '' : x.cats, author: me.name || account?.email || '' });
 
   return (
     <HomeFrame section="biblioteca">

@@ -14,9 +14,8 @@ import {
   MESES,
   MONTHLY,
   monthWeeks,
-  S_EXTRA,
-  S_GLOBAL,
-  S_TOP,
+  planSections,
+  sessionSections,
   weekInfo,
   weekRange,
   WEEKLY,
@@ -24,6 +23,7 @@ import {
   dShortDay,
   type Section,
 } from '../../data/club';
+import { isMini, MINI_HINT, MINI_SPEC } from '../../data/mini';
 import type { Drawing, PlanDoc } from '../../data/types';
 import { CourtThumb } from '../../components/Court';
 import { useMedia } from '../../lib/hooks';
@@ -211,6 +211,7 @@ export function MonthGrid({ api }: { api: GridApi }) {
   const span = cols.length + 1;
   const val = (k: string) => doc.cells[k] ?? '';
   const hasText = (id: string) => cols.some((j) => val(`${id}_${j}`).trim());
+  const inUse = (id: string) => hasText(id) || Object.values(doc.rows).some((l) => l.includes(id));
   const tdCls = (j: number) => `${j === nowCol ? 'now ' : ''}${j === sel ? 'dsel' : ''}`;
 
   return (
@@ -240,7 +241,7 @@ export function MonthGrid({ api }: { api: GridApi }) {
                 </td>
               ))}
             </tr>
-            {MONTHLY.map((s) => {
+            {planSections(MONTHLY, doc.category, inUse).map((s) => {
               const ids = shownRows(doc, s, s.g ?? '', hasText);
               const collapsed = col.is(s.t);
               return (
@@ -306,6 +307,7 @@ export function WeekGrid({ api, days }: { api: GridApi; days: number[] | null })
   const mobile = useMedia('(max-width: 760px)');
   const span = shown.length + 1;
   const hasText = (id: string) => [0, 1, 2, 3, 4, 5, 6].some((d) => val(`${id}_${d}`).trim());
+  const inUse = (id: string) => hasText(id) || Object.values(doc.rows).some((l) => l.includes(id));
   const tdCls = (d: number) => `${d === todayCol ? 'now ' : ''}${d === sel ? 'dsel' : ''}`;
 
   return (
@@ -331,7 +333,7 @@ export function WeekGrid({ api, days }: { api: GridApi; days: number[] | null })
             </tr>
           </thead>
           <tbody>
-            {WEEKLY.map((s) => {
+            {planSections(WEEKLY, doc.category, inUse).map((s) => {
               const ids = shownRows(doc, s, s.g ?? '', hasText);
               const collapsed = col.is(s.t);
               return (
@@ -402,11 +404,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
   const m = dayMins(doc.cells);
   const av = availMin(doc);
   const span = 3;
-  const SECS = [
-    { k: 'a', t: 'Técnica, activación y sintéticos', c: 'sec-tec', rows: S_TOP, add: 'ejercicio o bloque' },
-    { k: 'b', t: 'Global 6 vs 6', c: 'sec-tac', rows: S_GLOBAL, add: 'bloque de juego' },
-    { k: 'c', t: 'Técnica extra y GYM', c: 'sec-fis', rows: S_EXTRA, add: 'técnica extra o GYM' },
-  ] as const;
+  const SECS = sessionSections(doc.category, (id) => has(id) || Object.values(doc.rows).some((l) => l.includes(id)));
 
   const row = (r: [string, string], cls: string, removable: string | null) => {
     const kine = Boolean(KX[r[0]]);
@@ -435,7 +433,8 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
           />
         </td>
         <td className="t dsel" data-d={0}>
-          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} placeholder={kine ? 'Escribe o elige los ejercicios' : 'Escribe aquí el ejercicio'} onChange={setCell} onFocus={focusCell} rows={2} />
+          {MINI_SPEC[r[0]] && <p className="gspec">{MINI_SPEC[r[0]]}</p>}
+          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} placeholder={kine ? 'Escribe o elige los ejercicios' : (MINI_HINT[r[0]] ?? 'Escribe aquí el ejercicio')} onChange={setCell} onFocus={focusCell} rows={2} />
           {!ro && (
             <div className="cellx no-print">
               {kine ? (
@@ -510,8 +509,8 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
   };
 
   const keys = [...SECS.map((s) => s.t), 'kin'];
-  // En el celular, kinesiología parte plegada mientras no tenga nada
-  const kinFold = mobile && !KINE.some((k) => has(k[0]));
+  // En el celular y en Minivóley, kinesiología parte plegada mientras no tenga nada
+  const kinFold = (mobile || isMini(doc.category)) && !KINE.some((k) => has(k[0]));
   return (
     <>
       {!mobile && <SecBar onAll={(v) => col.all(keys, v)} />}
@@ -540,9 +539,12 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
               </td>
             </tr>
             <SecRow s={SECS[2]} span={span} collapsed={col.is(SECS[2].t)} onToggle={() => col.toggle(SECS[2].t)} />
-            {!col.is(SECS[2].t) && groupRows('c', S_EXTRA, 'sec-tec', SECS[2].add)}
+            {!col.is(SECS[2].t) && groupRows('c', SECS[2].rows, 'sec-tec', SECS[2].add)}
             <SecRow
-              s={{ t: 'Kinesiología · prevención de lesiones (20 min al finalizar la sesión)', c: 'sec-kin' }}
+              s={{
+                t: isMini(doc.category) ? 'Prevención de lesiones, como juego (opcional)' : 'Kinesiología · prevención de lesiones (20 min al finalizar la sesión)',
+                c: 'sec-kin',
+              }}
               span={span}
               collapsed={col.is('kin', kinFold)}
               onToggle={() => col.toggle('kin', kinFold)}

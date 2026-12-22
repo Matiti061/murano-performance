@@ -1590,6 +1590,11 @@ table.grid tr.addrow td {
 .ckgrid.one {
   grid-template-columns: 1fr;
 }
+.ckh {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text);
+}
 .ckgrid label,
 .ckone {
   display: flex;

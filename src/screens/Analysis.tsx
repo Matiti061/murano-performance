@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTeam } from '../data/store';
 import { monthLabel, ymNow } from '../data/club';
 import type { PlanDoc } from '../data/types';
+import { fundOf } from '../data/objectives';
 import { HomeFrame } from './HomeFrame';
 
 const AN_CLS: [string, string[], string][] = [
@@ -106,7 +107,7 @@ export function AnalysisScreen() {
         o.presN++;
       }
       if (r.cancha > 0) {
-        const list = r.obj.length ? r.obj : ['Sin fundamento definido'];
+        const list = r.obj.length ? [...new Set(r.obj.map(fundOf))] : ['Sin fundamento definido'];
         list.forEach((x) => (o.fund[x] = (o.fund[x] ?? 0) + r.cancha / list.length));
       }
     }
@@ -211,7 +212,7 @@ export function AnalysisScreen() {
                       <em>{Math.round(v)}</em>
                     </div>
                   ))}
-                  <p className="hint">Reparte los minutos de cancha entre los objetivos técnicos de cada sesión.</p>
+                  <p className="hint">Reparte los minutos de cancha entre los fundamentos de los objetivos técnicos de cada sesión.</p>
                 </>
               ) : (
                 <p className="hint">Sin minutos de cancha registrados.</p>

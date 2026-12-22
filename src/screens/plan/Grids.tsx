@@ -27,6 +27,7 @@ import {
 import type { Drawing, PlanDoc } from '../../data/types';
 import { CourtThumb } from '../../components/Court';
 import { useMedia } from '../../lib/hooks';
+import { onGridKeyDown } from '../../lib/gridKeys';
 
 void CAT_GROUPS;
 
@@ -49,6 +50,7 @@ export const Cell = memo(function Cell({
   onChange,
   onFocus,
   rows = 1,
+  placeholder,
 }: {
   k: string;
   value: string;
@@ -57,6 +59,7 @@ export const Cell = memo(function Cell({
   onChange: (k: string, v: string) => void;
   onFocus?: (k: string) => void;
   rows?: number;
+  placeholder?: string;
 }) {
   return (
     <textarea
@@ -65,6 +68,7 @@ export const Cell = memo(function Cell({
       readOnly={ro}
       aria-label={label}
       data-k={k}
+      placeholder={ro ? undefined : placeholder}
       onFocus={() => onFocus?.(k)}
       onChange={(e) => onChange(k, e.target.value)}
     />
@@ -214,7 +218,7 @@ export function MonthGrid({ api }: { api: GridApi }) {
       <SecBar onAll={(v) => col.all(MONTHLY.map((s) => s.t), v)} />
       <DayBar label="Semana" sel={sel} onSel={setSel} items={cols.map((j) => ({ d: j, b: `S${j + 1}`, s: weeks[j] ? dShortDay(weeks[j].mon) : '' }))} />
       <div className={`wrap tall ${mobile ? 'cards' : ''}`}>
-        <table className="grid m">
+        <table className="grid m" onKeyDown={onGridKeyDown}>
           <thead>
             <tr>
               <th className="lab">Semana del mes</th>
@@ -257,7 +261,7 @@ export function MonthGrid({ api }: { api: GridApi }) {
                           </th>
                           {cols.map((j) => (
                             <td key={j} data-d={j} className={tdCls(j)}>
-                              <Cell k={`${r[0]}_${j}`} value={val(`${r[0]}_${j}`)} ro={ro} label={`${r[1]} · semana ${j + 1}`} onChange={setCell} onFocus={focusCell} />
+                              <Cell k={`${r[0]}_${j}`} value={val(`${r[0]}_${j}`)} ro={ro} label={`${r[1]} · semana ${j + 1}`} placeholder={mobile ? 'Escribe aquí' : undefined} onChange={setCell} onFocus={focusCell} />
                             </td>
                           ))}
                         </tr>
@@ -314,7 +318,7 @@ export function WeekGrid({ api, days }: { api: GridApi; days: number[] | null })
         items={shown.map((d) => ({ d, b: DAYS7[d].slice(0, 3), s: wk ? String(addDaysD(wk.mon, d).getDate()) : '', has: dayHas(d) }))}
       />
       <div className={`wrap tall ${mobile ? 'cards' : ''}`}>
-        <table className="grid w">
+        <table className="grid w" onKeyDown={onGridKeyDown}>
           <thead>
             <tr>
               <th className="lab">Día</th>
@@ -348,7 +352,7 @@ export function WeekGrid({ api, days }: { api: GridApi; days: number[] | null })
                           </th>
                           {shown.map((d) => (
                             <td key={d} data-d={d} className={tdCls(d)}>
-                              <Cell k={`${r[0]}_${d}`} value={val(`${r[0]}_${d}`)} ro={ro} label={`${r[1]} · ${DAYS7[d]}`} onChange={setCell} onFocus={focusCell} />
+                              <Cell k={`${r[0]}_${d}`} value={val(`${r[0]}_${d}`)} ro={ro} label={`${r[1]} · ${DAYS7[d]}`} placeholder={mobile ? 'Escribe aquí' : undefined} onChange={setCell} onFocus={focusCell} />
                             </td>
                           ))}
                         </tr>
@@ -431,7 +435,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
           />
         </td>
         <td className="t dsel" data-d={0}>
-          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} onChange={setCell} onFocus={focusCell} rows={2} />
+          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} placeholder={kine ? 'Escribe o elige los ejercicios' : 'Escribe aquí el ejercicio'} onChange={setCell} onFocus={focusCell} rows={2} />
           {!ro && (
             <div className="cellx no-print">
               {kine ? (
@@ -510,7 +514,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
     <>
       <SecBar onAll={(v) => col.all(keys, v)} />
       <div className={`wrap ${mobile ? 'cards' : ''}`}>
-        <table className="grid s">
+        <table className="grid s" onKeyDown={onGridKeyDown}>
           <thead>
             <tr>
               <th className="lab">Bloque</th>
@@ -563,7 +567,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
                 Recuperación
               </th>
               <td colSpan={2} className="dsel" data-d={0}>
-                <Cell k="rec|t" value={val('rec|t')} ro={ro} label="Recuperación" onChange={setCell} onFocus={focusCell} />
+                <Cell k="rec|t" value={val('rec|t')} ro={ro} label="Recuperación" placeholder="Escribe aquí" onChange={setCell} onFocus={focusCell} />
               </td>
             </tr>
           </tbody>
@@ -600,7 +604,7 @@ export function AnnualGrid({ api, onPick }: { api: GridApi; onPick: (month: numb
     <>
       <DayBar label="Mes" sel={sel} onSel={setSel} items={months.map((m) => ({ d: m, b: cap(MESES[m]).slice(0, 3) }))} />
       <div className={`wrap tall ${mobile ? 'cards' : ''}`}>
-        <table className="grid a">
+        <table className="grid a" onKeyDown={onGridKeyDown}>
           <thead>
             <tr>
               <th className="lab">Año {doc.year}</th>
@@ -641,7 +645,7 @@ export function AnnualGrid({ api, onPick }: { api: GridApi; onPick: (month: numb
                           )}
                         </div>
                       ) : (
-                        <Cell k={`${id}_${m}`} value={val(`${id}_${m}`)} ro={ro} label={`${label} · ${MESES[m]}`} onChange={setCell} onFocus={focusCell} />
+                        <Cell k={`${id}_${m}`} value={val(`${id}_${m}`)} ro={ro} label={`${label} · ${MESES[m]}`} placeholder={mobile ? 'Escribe aquí' : undefined} onChange={setCell} onFocus={focusCell} />
                       )}
                     </td>
                   ))}

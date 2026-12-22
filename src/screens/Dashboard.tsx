@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ClipboardCheck, HeartPulse, Link2, PlayCircle } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { dayMins, fmtMin, hasContent, svAlerts, todayLabel } from '../data/club';
+import { dayMins, fmtMin, hasContent, svAlerts, todayLabel, weekInfo } from '../data/club';
 import { teamAttendancePct } from '../data/stats';
 import { addDays, todayISO } from '../lib/util';
 import { navigate } from '../lib/router';
@@ -88,19 +88,21 @@ export function Dashboard() {
 
 function NextSession({ next, fmtDate }: { next?: PlanDoc; fmtDate: (iso: string, o?: Intl.DateTimeFormatOptions) => string }) {
   const { attendance, players } = useTeam();
-  if (!next)
+  if (!next) {
+    const now = weekInfo(new Date());
     return (
       <div className="dcard now">
         <h3>Próxima sesión</h3>
         <p className="dtitle">No hay sesiones planificadas</p>
         <p className="dmeta">Crea la semanal y, desde ella, las sesiones de cada día. Así el equipo sabe qué viene.</p>
         <div className="dbtns">
-          <Button variant="accent" onClick={() => navigate('')}>
-            Ir a las planificaciones
+          <Button variant="accent" onClick={() => navigate(`mes/${now.ym}/${now.n}`)}>
+            Planificar esta semana
           </Button>
         </div>
       </div>
     );
+  }
   const isToday = next.date === todayISO();
   const m = dayMins(next.cells);
   const a = attendance.find((x) => x.sessionId === next.id);

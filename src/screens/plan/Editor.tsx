@@ -11,6 +11,7 @@ import {
   kindLabel,
   monthLabel,
   monthWeeks,
+  moveSession,
   parentObj,
   rowLabel,
   weekRange,
@@ -115,6 +116,19 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
   const wk = monthWeeks(doc.month)[doc.week - 1];
   const att = attendance.find((a) => a.sessionId === doc.id);
   const presentCount = att ? Object.values(att.records).filter((r) => ['P', 'L', 'I'].includes(r.status)).length : undefined;
+
+  const changeDate = (date: string) => {
+    const moved = moveSession(doc, date);
+    update((d) => moveSession(d, date));
+    if (moved.month === doc.month && moved.week === doc.week && moved.day === doc.day) return;
+    // La asistencia guarda su propia copia de la fecha
+    if (att) save('attendance', { ...att, date });
+    const other = docs.some(
+      (p) => p.id !== doc.id && p.kind === 'session' && !p.trash && !p.tpl && p.category === doc.category && p.month === moved.month && p.week === moved.week && p.day === moved.day,
+    );
+    const where = `${DAYS7[moved.day]} de la semana ${moved.week} de ${monthLabel(moved.month)}`.toLowerCase();
+    toast(other ? `La sesión se movió al ${where}. Ese día ya tenía otra sesión: quedaron las dos.` : `La sesión se movió al ${where}`, 'info');
+  };
 
   const goHomeLevel = (level: number) => {
     if (level === 0) navigate('');
@@ -329,7 +343,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           <>
             <label className="wide">
               Fecha de la sesión
-              <input type="date" value={doc.date} readOnly={ro} onChange={(e) => update((d) => ({ ...d, date: e.target.value }))} />
+              <input type="date" value={doc.date} readOnly={ro} onChange={(e) => changeDate(e.target.value)} />
               <em className="dtxt">{doc.date ? new Date(`${doc.date}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</em>
             </label>
             <label>

@@ -1086,6 +1086,72 @@ button.hstat:hover {
   color: #f0b14a;
 }
 
+/* Sesión en el celular: volver y datos plegados */
+.bar .btn {
+  white-space: nowrap;
+  flex: none;
+}
+.hcrumb[hidden] {
+  display: none;
+}
+.sback {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px 0 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sdata {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--sky);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sdata > span {
+  flex: 1;
+  min-width: 0;
+}
+.sdata b,
+.sdata small {
+  display: block;
+}
+.sdata small {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.sdata em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--info);
+}
+.sdata svg {
+  flex: none;
+}
+.sdata[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@media screen {
+  .folded {
+    display: none !important;
+  }
+}
+
 /* Tablas de planificación */
 .wrap {
   overflow-x: auto;
@@ -2292,6 +2358,37 @@ table.grid tr.addrow td {
   .cards table.grid td input {
     font-size: 16px;
     min-height: 44px;
+  }
+  .cards .rowx {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -11px -12px -11px 0;
+    padding: 0;
+    font-size: 24px;
+  }
+  .cards .cellx {
+    padding: 8px 0;
+    gap: 8px;
+  }
+  .cards .dbtn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    border-style: solid;
+    border-radius: 8px;
+    color: var(--text-2);
+  }
+  .cards .addrow .btn {
+    height: 44px;
+    font-size: 14px;
+  }
+  .cards .rowmenu {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 0;
   }
   .cards table.grid.s td.n {
     width: 100%;

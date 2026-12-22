@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Copy, Download, FileStack, Printer, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, Printer, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import {
   addDaysD,
@@ -25,6 +25,7 @@ import type { DocKind, Exercise, PlanDoc } from '../../data/types';
 import { useEditableDoc, useMedia } from '../../lib/hooks';
 import { navigate } from '../../lib/router';
 import { printWith } from '../../lib/print';
+import { downloadPlans, withChildren } from '../../lib/downloadPlan';
 import { Button, Spinner } from '../../components/ui';
 import { Board } from '../../components/Board';
 import { Modal } from '../../components/Modal';
@@ -153,6 +154,22 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
   const kid = (kind: DocKind, ym: string, w = 0, d = -1) => {
     const r = openOrCreate(kind, ym, w, d);
     if (r === 'tpl') setTplFor({ kind, ym, w, d });
+  };
+
+  // ---- Descarga en PDF ----
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const family = doc.tpl || (doc.kind !== 'month' && doc.kind !== 'week') ? [] : withChildren(doc, docs);
+  const savePdf = async (complete = false) => {
+    if (pdfBusy) return;
+    setMore(false);
+    setPdfBusy(true);
+    try {
+      await downloadPlans(complete ? family : [doc], team.name, complete);
+    } catch {
+      toast('No se pudo crear el PDF. Recarga la página e inténtalo de nuevo.', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const trash = async () => {
@@ -420,6 +437,11 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
           {ro && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
           {!compact && (
+            <Button size="sm" icon={FileDown} disabled={pdfBusy} onClick={() => void savePdf()}>
+              {pdfBusy ? 'Creando PDF…' : 'Descargar PDF'}
+            </Button>
+          )}
+          {!compact && (
             <Button size="sm" icon={Printer} onClick={() => printWith(doc.kind === 'session' ? 'portrait' : 'landscape')}>
               Imprimir
             </Button>
@@ -543,13 +565,31 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       )}
 
       <p className="foot no-print">
-        Los cambios se guardan solos{cloud ? ' y se sincronizan con el resto del cuerpo técnico' : ' en este dispositivo'}. Para imprimir o guardar en PDF usa
-        «Imprimir»: la mensual y la semanal salen en hoja horizontal.
+        Los cambios se guardan solos{cloud ? ' y se sincronizan con el resto del cuerpo técnico' : ' en este dispositivo'}. Con
+        «Descargar PDF» guardas esta planificación como archivo.
       </p>
 
       {/* Diálogos */}
       <Modal open={more} onClose={() => setMore(false)} title={kindLabel(doc)} size="sm">
         <div className="bsh sm">
+          {compact && (
+            <button type="button" disabled={pdfBusy} onClick={() => void savePdf()}>
+              <FileDown size={24} aria-hidden />
+              <div>
+                <b>Descargar PDF</b>
+                <span>Para guardarla o enviarla</span>
+              </div>
+            </button>
+          )}
+          {family.length > 1 && (
+            <button type="button" disabled={pdfBusy} onClick={() => void savePdf(true)}>
+              <Files size={24} aria-hidden />
+              <div>
+                <b>{doc.kind === 'month' ? 'PDF del mes completo' : 'PDF de la semana completa'}</b>
+                <span>{doc.kind === 'month' ? 'Con sus semanas y sesiones, en un solo archivo' : 'Con sus sesiones, en un solo archivo'}</span>
+              </div>
+            </button>
+          )}
           {compact && (
             <button
               type="button"
@@ -562,7 +602,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
               <Printer size={24} aria-hidden />
               <div>
                 <b>Imprimir</b>
-                <span>O guardar en PDF</span>
+                <span>En papel</span>
               </div>
             </button>
           )}

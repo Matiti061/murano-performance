@@ -112,6 +112,8 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
     </nav>
   );
 
+  const chooser = <TemplateChooser target={tplFor} onClose={() => setTplFor(null)} />;
+
   // ---- Raíz: una carpeta por categoría ----
   if (atRoot) {
     const order = CAT_GROUPS.flatMap((g) => g[1]);
@@ -204,6 +206,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
             ))}
           </div>
         )}
+        {chooser}
       </>
     );
   }
@@ -251,6 +254,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
             );
           })}
         </div>
+        {chooser}
       </>
     );
   }
@@ -277,7 +281,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
           return <AddCard key={d} label={`Crear sesión · ${dn}${wk ? ` ${dShortDay(addDaysD(wk.mon, d))}` : ''}`} onClick={() => create('session', ym, week, d)} />;
         })}
       </div>
-      <TemplateChooser target={tplFor} onClose={() => setTplFor(null)} />
+      {chooser}
     </>
   );
 }

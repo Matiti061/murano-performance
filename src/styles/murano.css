@@ -333,7 +333,7 @@ h3 {
 .gbanner b {
   display: block;
 }
-.gbanner span {
+.gbanner b + span {
   font-size: 13.5px;
   color: var(--text-3);
 }
@@ -2280,6 +2280,14 @@ table.grid tr.addrow td {
   .cards table.grid td textarea {
     min-height: 64px;
     font-size: 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+  }
+  .cards table.grid td textarea:focus {
+    border-color: var(--sky);
+  }
+  .cards table.grid td textarea:read-only {
+    border-color: transparent;
   }
   .cards table.grid td input {
     font-size: 16px;
@@ -2611,7 +2619,12 @@ table.grid tr.addrow td {
     font-size: 9px;
     padding: 2px 8px;
   }
+  table.grid td textarea::placeholder,
+  table.grid td input::placeholder {
+    color: transparent;
+  }
   table.grid td textarea {
+    border: 0;
     font-size: 9px;
     padding: 2px 4px;
     min-height: 0;

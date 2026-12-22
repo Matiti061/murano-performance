@@ -106,6 +106,34 @@ export function rango(w: { mon: Date; sun: Date }) {
 
 export const todayLabel = (d: Date) => `${DIAS_JS[d.getDay()]} ${d.getDate()}`;
 
+/** Nombre automático de una sesión: "Martes 22 dic · Semana 4". */
+export function sessionName(ym: string, week: number, day: number) {
+  const dd = dateOf(ym, week, day);
+  return `${DAYS7[day]}${dd ? ` ${dShortDay(dd)}` : ''} · Semana ${week}`;
+}
+
+/**
+ * Cambia la fecha de una sesión y la mueve al mes, semana y día que le corresponden.
+ * El nombre se actualiza solo si era el automático. Con una fecha vacía o a medio
+ * escribir (año incompleto) la sesión se queda donde está.
+ */
+export function moveSession(p: PlanDoc, date: string): PlanDoc {
+  const m = /^(2\d{3})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m || p.tpl) return { ...p, date };
+  const w = weekInfo(new Date(+m[1], +m[2] - 1, +m[3]));
+  const year = w.ym.slice(0, 4);
+  return {
+    ...p,
+    date,
+    month: w.ym,
+    week: w.n,
+    day: w.weekday,
+    year,
+    season: p.season === p.year ? year : p.season,
+    name: p.name === sessionName(p.month, p.week, p.day) ? sessionName(w.ym, w.n, w.weekday) : p.name,
+  };
+}
+
 /** Fecha de un día (0 = lunes) de la semana n de un mes. */
 export function dateOf(ym: string, week: number, day: number): Date | null {
   const w = monthWeeks(ym)[week - 1];
@@ -392,7 +420,7 @@ export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, 
   else if (kind === 'week') p.name = `Semana ${w} · ${monthLabel(ym)}`;
   else if (kind === 'session') {
     const dd = dateOf(ym, w, d);
-    p.name = `${DAYS7[d]}${dd ? ` ${dShortDay(dd)}` : ''} · Semana ${w}`;
+    p.name = sessionName(ym, w, d);
     if (dd) p.date = isoDate(dd);
     const wk = findSlot(docs, 'week', cat, ym, w);
     const ses = live(docs).find((x) => x.kind === 'session' && x.category === cat && x.tStart);

@@ -52,7 +52,7 @@ const STATUSES = ['P', 'L', 'A', 'E', 'I'] as const;
 const KINDS: DocKind[] = ['year', 'month', 'week', 'session'];
 const PSTATUS: PlanStatus[] = ['borrador', 'enviada', 'en_revision', 'requiere_modificaciones', 'aprobada', 'ejecutada'];
 const EVTYPES: EventType[] = ['entrenamiento', 'campeonato', 'amistoso', 'concentracion', 'evaluacion', 'reunion', 'clinica', 'club'];
-const WKINDS: WellnessKind[] = ['wellness', 'auto', 'opinion'];
+const WKINDS: WellnessKind[] = ['club', 'wellness', 'auto', 'opinion'];
 
 function cleanShape(v: unknown): Shape | null {
   if (!isObj(v)) return null;
@@ -74,6 +74,7 @@ function cleanShape(v: unknown): Shape | null {
         y1: num(v.y1, -5, 25) ?? 0,
         x2: num(v.x2, -5, 25) ?? 0,
         y2: num(v.y2, -5, 25) ?? 0,
+        ...(typeof v.qx === 'number' && typeof v.qy === 'number' ? { qx: num(v.qx, -5, 25), qy: num(v.qy, -5, 25) } : {}),
         kind: v.kind === 'ball' ? 'ball' : 'move',
       };
     case 'pen': {

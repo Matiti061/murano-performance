@@ -2089,6 +2089,45 @@ table.grid tr.addrow td {
   color: var(--bad);
   font-weight: 700;
 }
+.svdists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 16px 28px;
+}
+.svdists h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+}
+.svdist {
+  display: grid;
+  grid-template-columns: minmax(0, 170px) minmax(40px, 1fr) 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 4px 0;
+}
+.svdist i {
+  height: 12px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.svdist i b {
+  display: block;
+  height: 100%;
+  background: var(--s-tec);
+}
+.svdist i b.lv1 {
+  background: #e0a02d;
+}
+.svdist i b.lv2 {
+  background: #d83a3a;
+}
+.svdist em {
+  font-style: normal;
+  color: var(--text-3);
+  text-align: right;
+}
 .alerts {
   display: flex;
   flex-direction: column;
@@ -2175,6 +2214,7 @@ table.grid tr.addrow td {
   min-width: 0;
 }
 .svq legend {
+  white-space: pre-line;
   font-weight: 600;
   margin-bottom: 6px;
   padding: 0;
@@ -2206,10 +2246,20 @@ table.grid tr.addrow td {
   font-size: 18px;
   cursor: pointer;
 }
+/* Alternativas con texto: una debajo de la otra */
+.svcol {
+  flex-direction: column;
+  gap: 6px;
+}
+.svcol span {
+  justify-content: flex-start;
+  padding: 8px 14px;
+  font-size: 16px;
+}
 .svs input:checked + span {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
 }
 .svs input:focus-visible + span {
@@ -3044,4 +3094,56 @@ svg.flow .lbl {
   .mteam.r {
     text-align: center;
   }
+}
+
+/* ---- Carga de datos de la app anterior ---- */
+.oldapp h3 {
+  font-size: 14px;
+  margin: 0 0 4px;
+}
+.oldapp ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.oldapp .oldapp-files {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.oldapp-files li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.oldapp-map {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.oldapp-map legend {
+  font-weight: 700;
+  font-size: 14px;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.oldapp-map label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.oldapp-sum {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  font-size: 14px;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CloudUpload, Copy, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserCheck, UserMinus, UserRound } from 'lucide-react';
+import { CloudUpload, Copy, DatabaseBackup, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserCheck, UserMinus, UserRound } from 'lucide-react';
 import { Button, Field, PageHeader, Section, Segmented } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { useApp, useTeam } from '../data/store';
@@ -9,6 +9,7 @@ import { readAll } from '../data/readAll';
 import { DEFAULT_CATEGORIES } from '../data/club';
 import { MyDataDialog } from './MyData';
 import { EditorsDialog } from './plan/Permissions';
+import { OldAppDialog } from './OldAppDialog';
 import { useI18n } from '../lib/i18n';
 import { useEditableDoc, useTheme } from '../lib/hooks';
 import { errorKey } from '../lib/errors';
@@ -24,6 +25,7 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   const [editorsOpen, setEditorsOpen] = useState(false);
+  const [oldOpen, setOldOpen] = useState(false);
   const [newCat, setNewCat] = useState('');
   const canAdmin = team.role === 'owner' || team.role === 'admin';
   const fileRef = useRef<HTMLInputElement>(null);
@@ -277,6 +279,17 @@ export function SettingsScreen() {
                 }}
               />
             </div>
+            {canAdmin && (
+              <>
+                <p className="muted small">¿Tienes planificaciones en la app anterior de Murano? Tráelas con los archivos exportados desde Supabase.</p>
+                <div className="row-actions">
+                  <Button icon={DatabaseBackup} onClick={() => setOldOpen(true)}>
+                    Cargar datos de la app anterior
+                  </Button>
+                </div>
+                <OldAppDialog open={oldOpen} onClose={() => setOldOpen(false)} />
+              </>
+            )}
             {!isCloud && (
               <p className={`storage-status ${app.persisted ? 'ok' : ''}`}>
                 <ShieldCheck size={16} aria-hidden /> {app.persisted ? t('settings.persisted') : t('settings.notPersisted')}

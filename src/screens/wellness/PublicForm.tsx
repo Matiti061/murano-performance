@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { SV_KIND, svQuestions } from '../../data/club';
+import { SV_COMMENT, SV_KIND, svQuestions } from '../../data/club';
 import { plain, suggest, writtenId } from '../../data/surveyNames';
 import type { PublicSurvey } from '../../data/backend';
+import type { WellnessResponse } from '../../data/types';
 import { cloudAvailable } from '../../data/firebaseConfig';
 
 const BASE = import.meta.env.BASE_URL;
@@ -13,7 +14,7 @@ export function PublicSurveyPage({ token }: { token: string }) {
   const [name, setName] = useState('');
   // Jugador elegido de las sugerencias ('' = solo escribió su nombre)
   const [pid, setPid] = useState('');
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<WellnessResponse['answers']>({});
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,13 +42,15 @@ export function PublicSurveyPage({ token }: { token: string }) {
     if (!s) return;
     if (!pid && plain(name).replace(/ /g, '').length < 2) return setErr('Escribe tu nombre.');
     if (!pid && options.length) return setErr('Toca tu nombre en la lista. Si no estás, escribe tu nombre y apellido completos.');
-    const miss = qs.filter((q) => !answers[q[0]]).length;
-    if (miss) return setErr(`Faltan ${miss} pregunta${miss > 1 ? 's' : ''} por responder.`);
+    const miss = qs.filter((q) => !q.free && !answers[q.id]).length;
+    if (miss) return setErr(miss > 1 ? `Faltan ${miss} preguntas por responder.` : 'Falta 1 pregunta por responder.');
+    // Las respuestas escritas son opcionales: si quedaron vacías, no se envían
+    const sent = Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v !== ''));
     setErr('');
     setBusy(true);
     try {
       const { submitWellness } = await import('../../data/cloud');
-      const r = await submitWellness(token, { playerId: pid || writtenId(name), name: pid ? s.roster[pid] : name.trim().replace(/\s+/g, ' '), answers, comment: comment.trim() || undefined });
+      const r = await submitWellness(token, { playerId: pid || writtenId(name), name: pid ? s.roster[pid] : name.trim().replace(/\s+/g, ' '), answers: sent, comment: comment.trim() || undefined });
       if (r === 'ok') setState('sent');
       else setErr(r === 'cerrada' ? 'La encuesta se cerró.' : 'Ya enviaste tus respuestas para esta encuesta.');
     } catch {
@@ -135,29 +138,52 @@ export function PublicSurveyPage({ token }: { token: string }) {
             )
           )}
           {qs.map((q) => {
-            const head = q[1] !== lastKind ? SV_KIND.find((k) => k[0] === q[1])?.[1] : null;
-            lastKind = q[1];
+            const head = s.kinds.length > 1 && q.kind !== lastKind ? SV_KIND[q.kind] : null;
+            lastKind = q.kind;
             return (
-              <div key={q[0]}>
+              <div key={q.id}>
                 {head && <h2>{head}</h2>}
-                <fieldset className="svq">
-                  <legend>{q[2]}</legend>
-                  <div className="svs" role="radiogroup">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <label key={n}>
-                        <input type="radio" name={`q-${q[0]}`} value={n} checked={answers[q[0]] === n} onChange={() => setAnswers((a) => ({ ...a, [q[0]]: n }))} />
-                        <span>{n}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <small>{q[3]}</small>
-                </fieldset>
+                {q.free ? (
+                  <>
+                    <label className="svq" htmlFor={`sv-${q.id}`}>
+                      <b>{q.text}</b>
+                      <small style={{ display: 'block' }}>Opcional</small>
+                    </label>
+                    <input
+                      id={`sv-${q.id}`}
+                      className="svname"
+                      value={String(answers[q.id] ?? '')}
+                      maxLength={120}
+                      autoComplete="off"
+                      onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+                    />
+                  </>
+                ) : (
+                  <fieldset className="svq">
+                    <legend>{q.text}</legend>
+                    <div className={`svs ${q.opts ? 'svcol' : ''}`}>
+                      {(q.opts ?? ['1', '2', '3', '4', '5']).map((label, i) => (
+                        <label key={label}>
+                          <input
+                            type="radio"
+                            name={`q-${q.id}`}
+                            value={i + 1}
+                            checked={answers[q.id] === i + 1}
+                            onChange={() => setAnswers((a) => ({ ...a, [q.id]: i + 1 }))}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {q.scale && <small>{q.scale}</small>}
+                  </fieldset>
+                )}
               </div>
             );
           })}
           <label className="svq" htmlFor="sv-com">
-            <b>Comentario (opcional)</b>
-            <small style={{ display: 'block' }}>Si tienes alguna molestia o lesión, cuéntanos dónde.</small>
+            <b>{s.kinds.includes('club') ? SV_COMMENT : 'Comentario'}</b>
+            <small style={{ display: 'block' }}>{s.kinds.includes('club') ? 'Opcional' : 'Opcional. Si tienes alguna molestia o lesión, cuéntanos dónde.'}</small>
           </label>
           <textarea id="sv-com" rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
           <p className="sverr" role="alert">

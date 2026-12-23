@@ -3,7 +3,7 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
-import { SV_KIND } from '../../data/club';
+import { SV_KIND, SV_NEW } from '../../data/club';
 import type { WellnessKind } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { todayISO } from '../../lib/util';
@@ -62,7 +62,7 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
   const create = useCreateSurvey();
   const [title, setTitle] = useState('Wellness antes del entrenamiento');
   const [date, setDate] = useState(todayISO());
-  const [kinds, setKinds] = useState<WellnessKind[]>(['wellness']);
+  const [kinds, setKinds] = useState<WellnessKind[]>(['club']);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -87,7 +87,7 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
     <Modal
       open={open}
       onClose={onClose}
-      title="Nuevo link de encuesta"
+      title={`Nuevo link · ${category}`}
       size="sm"
       footer={
         <>
@@ -109,9 +109,9 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
         </label>
         <fieldset className="fld" style={{ border: 0, padding: 0 }}>
           <legend style={{ marginBottom: 4 }}>Preguntas</legend>
-          {SV_KIND.map(([k, label]) => (
+          {SV_NEW.map((k) => (
             <label key={k} className="ckone">
-              <input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds((l) => (e.target.checked ? [...l, k] : l.filter((x) => x !== k)))} /> {label}
+              <input type="checkbox" checked={kinds.includes(k)} onChange={(e) => setKinds((l) => (e.target.checked ? [...l, k] : l.filter((x) => x !== k)))} /> {SV_KIND[k]}
             </label>
           ))}
         </fieldset>

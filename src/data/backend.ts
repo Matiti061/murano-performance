@@ -49,6 +49,8 @@ export interface Backend {
   remove<K extends CollectionName>(teamId: ID, coll: K, id: ID): Promise<void>;
 
   // Solo nube
+  /** Lee una colección completa desde el servidor, sin usar la copia guardada en el dispositivo. Falla sin conexión. */
+  list?<K extends CollectionName>(teamId: ID, coll: K): Promise<CollectionMap[K][]>;
   joinTeam?(code: string): Promise<ID>;
   leaveTeam?(teamId: ID): Promise<void>;
   regenerateInvite?(teamId: ID): Promise<void>;

@@ -199,7 +199,8 @@ export interface ClubEvent extends BaseDoc {
 
 // ---- Wellness (encuestas por link) ----
 
-export type WellnessKind = 'wellness' | 'auto' | 'opinion';
+/** 'club' = formulario de wellness del club; 'wellness' = preguntas anteriores (solo encuestas ya enviadas). */
+export type WellnessKind = 'club' | 'wellness' | 'auto' | 'opinion';
 
 /** Metadatos de una encuesta (id = token del link). */
 export interface Survey extends BaseDoc {
@@ -219,7 +220,8 @@ export interface WellnessResponse {
   id: ID;
   playerId: ID;
   name: string;
-  answers: Record<string, number>;
+  /** Id de la pregunta → posición de la alternativa, valor de la escala o texto escrito. */
+  answers: Record<string, number | string>;
   comment?: string;
   at: number;
 }
@@ -249,7 +251,8 @@ export type Shape =
   | { t: 'player'; id: ID; x: number; y: number; team: 'A' | 'B'; label: string }
   | { t: 'ball'; id: ID; x: number; y: number }
   | { t: 'cone'; id: ID; x: number; y: number }
-  | { t: 'arrow'; id: ID; x1: number; y1: number; x2: number; y2: number; kind: 'move' | 'ball' }
+  /** Con `qx` y `qy` (punto de control) la flecha es curva. */
+  | { t: 'arrow'; id: ID; x1: number; y1: number; x2: number; y2: number; qx?: number; qy?: number; kind: 'move' | 'ball' }
   | { t: 'pen'; id: ID; pts: number[]; color: string }
   | { t: 'text'; id: ID; x: number; y: number; text: string; color: string };
 

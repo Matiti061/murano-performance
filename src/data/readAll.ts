@@ -1,8 +1,22 @@
 import type { Backend } from './backend';
 import { COLLECTIONS, type CollectionMap, type CollectionName, type ID } from './types';
 
-/** Lee todas las colecciones del club (todas las categorías) una sola vez. */
-export function readAll(backend: Backend, teamId: ID): Promise<{ [K in CollectionName]: CollectionMap[K][] }> {
+type All = { [K in CollectionName]: CollectionMap[K][] };
+
+/**
+ * Lee todas las colecciones del club (todas las categorías) una sola vez.
+ * En la nube las pide al servidor, porque la copia del dispositivo puede tener solo
+ * las categorías que se abrieron; sin conexión usa esa copia.
+ */
+export async function readAll(backend: Backend, teamId: ID): Promise<All> {
+  if (backend.list) {
+    try {
+      const lists = await Promise.all(COLLECTIONS.map((coll) => backend.list!(teamId, coll)));
+      return Object.fromEntries(COLLECTIONS.map((coll, i) => [coll, lists[i]])) as unknown as All;
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'unavailable') throw e;
+    }
+  }
   return Promise.all(
     COLLECTIONS.map(
       (coll) =>
@@ -25,5 +39,5 @@ export function readAll(backend: Backend, teamId: ID): Promise<{ [K in Collectio
           if (done) unsub();
         }),
     ),
-  ).then((pairs) => Object.fromEntries(pairs) as { [K in CollectionName]: CollectionMap[K][] });
+  ).then((pairs) => Object.fromEntries(pairs) as All);
 }

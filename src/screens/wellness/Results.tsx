@@ -1,7 +1,7 @@
 import { Copy, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { surveyRoster } from '../../data/surveyNames';
-import { svAlerts, svAvg, svQuestions, svShort, svSummary } from '../../data/club';
+import { SV_COMMENT, svAlerts, svAnswer, svAvg, svLevel, svQuestions, svSummary } from '../../data/club';
 import type { Survey } from '../../data/types';
 import { Button, Spinner } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
@@ -15,6 +15,9 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
   const { toast, confirm } = useFeedback();
   const { list, error } = useResponses(survey.id);
   const qs = svQuestions(survey.kinds);
+  const club = survey.kinds.includes('club');
+  const scales = qs.filter((q) => q.scale);
+  const choices = qs.filter((q) => q.opts);
   const roster = players.filter((p) => p.active);
   const answered = new Set((list ?? []).map((r) => r.playerId));
   const missing = roster.filter((p) => !answered.has(p.id));
@@ -40,8 +43,8 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
     onDeleted?.();
   };
   const csv = () => {
-    const head = ['Nombre', 'Fecha', ...qs.map((q) => svShort(q)), 'Comentario'];
-    const rows = (list ?? []).map((r) => [r.name, new Date(r.at).toLocaleString('es-CL'), ...qs.map((q) => String(r.answers[q[0]] ?? '')), r.comment ?? '']);
+    const head = ['Nombre', 'Fecha', ...qs.map((q) => q.text.replace(/\s+/g, ' ')), club ? SV_COMMENT : 'Comentario'];
+    const rows = (list ?? []).map((r) => [r.name, new Date(r.at).toLocaleString('es-CL'), ...qs.map((q) => svAnswer(q, r.answers[q.id])), r.comment ?? '']);
     const text = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
     downloadText(`wellness-${survey.date || 'encuesta'}.csv`, `\ufeff${text}`, 'text/csv');
   };
@@ -101,11 +104,17 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
                 {roster.length ? `${list.length}/${roster.length}` : list.length}
               </b>
             </div>
-            {qs.slice(0, 3).map((q) => {
-              const a = svAvg(list, q[0]);
+            {club && (
+              <div>
+                <small>Con molestia o lesión</small>
+                <b>{list.filter((r) => Number(r.answers.molestia) > 1).length}</b>
+              </div>
+            )}
+            {scales.slice(0, 3).map((q) => {
+              const a = svAvg(list, q.id);
               return (
-                <div key={q[0]}>
-                  <small>{svShort(q)}</small>
+                <div key={q.id}>
+                  <small>{q.short}</small>
                   <b>{a === null ? '–' : a}</b>
                 </div>
               );
@@ -147,15 +156,15 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
                 <p className="hint">{roster.length ? 'Respondieron todas.' : 'El plantel está vacío.'}</p>
               )}
             </div>
-            {!compact && list.length > 0 && (
+            {!compact && list.length > 0 && scales.length > 0 && (
               <div className="anc">
                 <h3>Promedios (1 a 5)</h3>
-                {qs.map((q) => {
-                  const a = svAvg(list, q[0]) ?? 0;
-                  const bad = q[4] < 0 ? a >= 3.5 : a <= 2.5;
+                {scales.map((q) => {
+                  const a = svAvg(list, q.id) ?? 0;
+                  const bad = q.highIsBad ? a >= 3.5 : a <= 2.5;
                   return (
-                    <div key={q[0]} className="anr">
-                      <span title={q[2]}>{svShort(q)}</span>
+                    <div key={q.id} className="anr">
+                      <span title={q.text}>{q.short}</span>
                       <i style={{ width: `${Math.round((a / 5) * 52)}%`, background: bad ? 'var(--s-com)' : 'var(--s-tec)' }} />
                       <em>{a}</em>
                     </div>
@@ -171,6 +180,31 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
             )}
           </div>
 
+          {!compact && list.length > 0 && choices.length > 0 && (
+            <div className="anc">
+              <h3>Respuestas por pregunta</h3>
+              <div className="svdists">
+                {choices.map((q) => (
+                  <div key={q.id}>
+                    <h4>{q.text.split('\n')[0]}</h4>
+                    {q.opts!.map((label, i) => {
+                      const n = list.filter((r) => Number(r.answers[q.id]) === i + 1).length;
+                      return (
+                        <div key={label} className="svdist">
+                          <span>{label}</span>
+                          <i>
+                            <b className={`lv${svLevel(q, i + 1)}`} style={{ width: `${(n / list.length) * 100}%` }} />
+                          </i>
+                          <em>{n}</em>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {list.length > 0 && (
             <div className="anc" style={{ overflow: 'auto' }}>
               <h3>Respuestas</h3>
@@ -180,8 +214,8 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
                     <th>Nombre</th>
                     <th>Hora</th>
                     {qs.map((q) => (
-                      <th key={q[0]} title={q[2]}>
-                        {svShort(q).split(' ').slice(-1)[0]}
+                      <th key={q.id} title={q.text}>
+                        {q.short}
                       </th>
                     ))}
                   </tr>
@@ -191,22 +225,18 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
                     <tr key={r.id}>
                       <td>{r.name}</td>
                       <td>{new Date(r.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</td>
-                      {qs.map((q) => {
-                        const v = Number(r.answers[q[0]]);
-                        const hi = q[4] < 0 ? v >= 4 : v > 0 && v <= 2;
-                        return (
-                          <td key={q[0]} className={hi ? 'hi' : ''}>
-                            {v || ''}
-                          </td>
-                        );
-                      })}
+                      {qs.map((q) => (
+                        <td key={q.id} className={svLevel(q, r.answers[q.id]) ? 'hi' : ''}>
+                          {svAnswer(q, r.answers[q.id])}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
               {list.some((r) => r.comment) && (
                 <>
-                  <h3>Comentarios</h3>
+                  <h3>{club ? 'Mensajes para el entrenador' : 'Comentarios'}</h3>
                   {list
                     .filter((r) => r.comment)
                     .map((r) => (

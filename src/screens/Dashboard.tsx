@@ -155,7 +155,7 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
         title: next ? `Wellness · ${next.name}` : `Wellness · ${todayLabel(new Date())}`,
         date: next?.date ?? todayISO(),
         sessionId: next?.id,
-        kinds: ['wellness'],
+        kinds: ['club'],
       });
       toast('Link de wellness creado', 'success');
       shareSurvey(s, category);
@@ -172,8 +172,8 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dtitle">{next ? 'Sin encuesta para la próxima sesión' : 'Sin encuesta para hoy'}</p>
         <p className="dmeta">
-          Crea un link y compártelo por WhatsApp: cada jugadora escribe o elige su nombre y responde 6 preguntas de sueño, fatiga, estrés, dolor, recuperación y
-          ganas de entrenar.
+          Crea un link y compártelo por WhatsApp: cada jugadora escribe o elige su nombre y responde el wellness del club (sueño, fatiga, dolor, estrés, ánimo,
+          molestias y preparación).
         </p>
         <div className="dbtns">
           <Button variant="accent" icon={Link2} onClick={create} disabled={busy}>

@@ -146,14 +146,13 @@ function ShapeView({ shape: s, uid, selected, interactive }: { shape: Shape; uid
       );
     case 'arrow': {
       const ball = s.kind === 'ball';
+      const d = s.qx !== undefined && s.qy !== undefined ? `M${s.x1},${s.y1} Q${s.qx},${s.qy} ${s.x2},${s.y2}` : `M${s.x1},${s.y1} L${s.x2},${s.y2}`;
       return (
         <g {...common}>
-          {interactive && <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="transparent" strokeWidth={0.7} />}
-          <line
-            x1={s.x1}
-            y1={s.y1}
-            x2={s.x2}
-            y2={s.y2}
+          {interactive && <path d={d} fill="none" stroke="transparent" strokeWidth={0.7} />}
+          <path
+            d={d}
+            fill="none"
             stroke={ball ? COURT_COLORS.ball : COURT_COLORS.move}
             strokeWidth={ball ? 0.08 : 0.1}
             strokeDasharray={ball ? '0.28 0.2' : undefined}

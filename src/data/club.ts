@@ -673,26 +673,132 @@ export const LIB_BASE: Exercise[] = [...BASE_MAIN, ...BASE_MINI];
 
 // ---------------- Wellness ----------------
 
-/** id, tipo, pregunta, escala, sentido (1 = alto es bueno, -1 = alto es malo) */
-export const SV_Q: [string, WellnessKind, string, string, 1 | -1][] = [
-  ['sue', 'wellness', '¿Cómo dormiste?', '1 muy mal · 5 muy bien', 1],
-  ['fat', 'wellness', '¿Cuánta fatiga sientes?', '1 nada · 5 mucha', -1],
-  ['est', 'wellness', '¿Cuánto estrés sientes?', '1 nada · 5 mucho', -1],
-  ['dol', 'wellness', '¿Cuánto dolor muscular tienes?', '1 nada · 5 mucho', -1],
-  ['rec', 'wellness', '¿Cómo sientes tu recuperación?', '1 mala · 5 muy buena', 1],
-  ['gan', 'wellness', '¿Qué ganas tienes de entrenar?', '1 pocas · 5 muchas', 1],
-  ['tec', 'auto', '¿Cómo ves tu técnica?', '1 baja · 5 muy buena', 1],
-  ['tac', 'auto', '¿Cómo ves tu táctica (lectura de juego)?', '1 baja · 5 muy buena', 1],
-  ['fis', 'auto', '¿Cómo ves tu estado físico?', '1 bajo · 5 muy bueno', 1],
-  ['ses', 'opinion', '¿Cómo te fue en el entrenamiento?', '1 mal · 5 muy bien', 1],
+export interface SvQuestion {
+  id: string;
+  kind: WellnessKind;
+  /** Pregunta, tal como la lee quien responde. */
+  text: string;
+  /** Nombre corto para alertas, planillas y gráficos. */
+  short: string;
+  /** Alternativas. Se guarda la posición (1 = la primera): no cambiar el orden ni quitar opciones. */
+  opts?: string[];
+  /** Cuánta atención pide cada alternativa: 0 nada, 1 atención, 2 alta. */
+  warn?: (0 | 1 | 2)[];
+  /** Escala de 1 a 5, en las preguntas sin alternativas. */
+  scale?: string;
+  /** En la escala, un valor alto es malo (fatiga, estrés, dolor). */
+  highIsBad?: boolean;
+  /** Respuesta escrita, opcional. */
+  free?: boolean;
+}
+
+export const SV_Q: SvQuestion[] = [
+  // Formulario de wellness del club (Google Forms). Los textos van tal cual, también donde faltan tildes.
+  {
+    id: 'horas',
+    kind: 'club',
+    text: '¿Cuánto dormiste anoche?',
+    short: 'Horas de sueño',
+    opts: ['Menos de 5 Horas', 'Entre 5 y 6 Horas', 'Entre 6 y 7 Horas', 'Entre 7 y 8 horas', 'Mas de 8 horas'],
+    warn: [2, 1, 0, 0, 0],
+  },
+  {
+    id: 'calidad',
+    kind: 'club',
+    text: '¿Cómo fue la calidad de sueño?',
+    short: 'Calidad de sueño',
+    opts: ['Muy mala', 'Mala', 'Regular', 'Buena', 'Excelente'],
+    warn: [2, 1, 0, 0, 0],
+  },
+  {
+    id: 'cansancio',
+    kind: 'club',
+    text: '¿Qué nivel de fatiga o cansancio físico sientes hoy?',
+    short: 'Fatiga',
+    opts: ['Mucho cansancio', 'Cansancio moderado', 'Poco cansancio', 'Nada de cansancio'],
+    warn: [2, 0, 0, 0],
+  },
+  {
+    id: 'dolor',
+    kind: 'club',
+    text: '¿Qué nivel de dolor muscular sientes hoy?',
+    short: 'Dolor muscular',
+    opts: ['Sin dolor muscular', 'Dolor leve', 'Dolor moderado', 'Dolor intenso'],
+    warn: [0, 0, 1, 2],
+  },
+  {
+    id: 'estres',
+    kind: 'club',
+    text: '¿Cómo está tu nivel de estrés hoy?\n(Considera la universidad, las pruebas, las preocupaciones personales y otras situaciones.)',
+    short: 'Estrés',
+    opts: ['Mucho estres', 'Estres moderado', 'Poco estres', 'Nada de estres'],
+    warn: [2, 0, 0, 0],
+  },
+  {
+    id: 'animo',
+    kind: 'club',
+    text: '¿Cómo está tu estado de ánimo hoy?',
+    short: 'Ánimo',
+    opts: ['Muy desanimado', 'Desanimado', 'Normal', 'Animado', 'Muy animado'],
+    warn: [2, 1, 0, 0, 0],
+  },
+  {
+    id: 'molestia',
+    kind: 'club',
+    text: '¿Tienes alguna molestia física o lesión que pueda afectar tu entrenamiento?',
+    short: 'Molestia o lesión',
+    opts: ['No, Ninguna', 'Si, Molestia leve', 'Si, Molestia Moderada', 'Si, Molestia significativa'],
+    warn: [0, 1, 2, 2],
+  },
+  { id: 'zona', kind: 'club', text: 'Si tienes alguna molestia, ¿en qué parte del cuerpo?', short: 'Parte del cuerpo', free: true },
+  {
+    id: 'preparado',
+    kind: 'club',
+    text: '¿Qué tan preparado te sientes para entrenar hoy?',
+    short: 'Preparación',
+    opts: ['Nada preparado', 'Poco preparado', 'Medianamente preparado', 'Bien preparado', 'Excelente preparado'],
+    warn: [2, 1, 0, 0, 0],
+  },
+  // Preguntas anteriores (escala de 1 a 5): solo para ver las encuestas que ya se enviaron con ellas.
+  { id: 'sue', kind: 'wellness', text: '¿Cómo dormiste?', short: 'Sueño', scale: '1 muy mal · 5 muy bien' },
+  { id: 'fat', kind: 'wellness', text: '¿Cuánta fatiga sientes?', short: 'Fatiga', scale: '1 nada · 5 mucha', highIsBad: true },
+  { id: 'est', kind: 'wellness', text: '¿Cuánto estrés sientes?', short: 'Estrés', scale: '1 nada · 5 mucho', highIsBad: true },
+  { id: 'dol', kind: 'wellness', text: '¿Cuánto dolor muscular tienes?', short: 'Dolor muscular', scale: '1 nada · 5 mucho', highIsBad: true },
+  { id: 'rec', kind: 'wellness', text: '¿Cómo sientes tu recuperación?', short: 'Recuperación', scale: '1 mala · 5 muy buena' },
+  { id: 'gan', kind: 'wellness', text: '¿Qué ganas tienes de entrenar?', short: 'Ganas de entrenar', scale: '1 pocas · 5 muchas' },
+  { id: 'tec', kind: 'auto', text: '¿Cómo ves tu técnica?', short: 'Técnica', scale: '1 baja · 5 muy buena' },
+  { id: 'tac', kind: 'auto', text: '¿Cómo ves tu táctica (lectura de juego)?', short: 'Táctica', scale: '1 baja · 5 muy buena' },
+  { id: 'fis', kind: 'auto', text: '¿Cómo ves tu estado físico?', short: 'Físico', scale: '1 bajo · 5 muy bueno' },
+  { id: 'ses', kind: 'opinion', text: '¿Cómo te fue en el entrenamiento?', short: 'Entrenamiento', scale: '1 mal · 5 muy bien' },
 ];
-export const SV_KIND: [WellnessKind, string][] = [
-  ['wellness', 'Bienestar'],
-  ['auto', 'Autoevaluación'],
-  ['opinion', 'Opinión del entrenamiento'],
-];
-export const svQuestions = (kinds: WellnessKind[]) => SV_Q.filter((q) => kinds.includes(q[1]));
-export const svShort = (q: (typeof SV_Q)[number]) => q[2].replace(/[¿?]/g, '');
+/** Última pregunta del formulario del club. La respuesta se guarda en `comment`. */
+export const SV_COMMENT = '¿Hay algo que quieras comunicarle a tu entrenador antes de comenzar?';
+export const SV_KIND: Record<WellnessKind, string> = {
+  club: 'Wellness del club',
+  wellness: 'Bienestar',
+  auto: 'Autoevaluación',
+  opinion: 'Opinión del entrenamiento',
+};
+/** Tipos de pregunta que se pueden elegir al crear un link. */
+export const SV_NEW: WellnessKind[] = ['club', 'auto', 'opinion'];
+export const svQuestions = (kinds: WellnessKind[]) => SV_Q.filter((q) => kinds.includes(q.kind));
+
+/** Lo que respondió, en palabras (o el número, en las preguntas de escala). */
+export function svAnswer(q: SvQuestion, value: unknown): string {
+  if (q.free) return typeof value === 'string' ? value : '';
+  const v = Number(value);
+  if (!v) return '';
+  return q.opts ? (q.opts[v - 1] ?? '') : String(v);
+}
+
+/** Cuánta atención pide una respuesta: 0 nada, 1 atención, 2 alta. */
+export function svLevel(q: SvQuestion, value: unknown): 0 | 1 | 2 {
+  const v = Number(value);
+  if (q.free || !v) return 0;
+  if (q.opts) return q.warn?.[v - 1] ?? 0;
+  const bad = q.highIsBad ? v : 6 - v;
+  return bad >= 5 ? 2 : bad >= 4 ? 1 : 0;
+}
 
 export function svAvg(list: WellnessResponse[], k: string): number | null {
   let s = 0;
@@ -707,31 +813,21 @@ export function svAvg(list: WellnessResponse[], k: string): number | null {
   return n ? Math.round((s / n) * 10) / 10 : null;
 }
 
-/** Respuestas que piden atención (fatiga, estrés o dolor altos; sueño, recuperación o ganas bajos). */
+/** Respuestas que piden atención, con el motivo. Con una respuesta alta o tres motivos, la alerta es roja. */
 export function svAlerts(list: WellnessResponse[]) {
   const out: { name: string; playerId: string; w: string[]; level: 'red' | 'amber' }[] = [];
+  const zona = SV_Q.find((q) => q.id === 'zona')!;
   for (const r of list) {
     const a = r.answers || {};
     const w: string[] = [];
     let red = false;
-    const hi = (k: string, label: string) => {
-      if (Number(a[k]) >= 4) {
-        w.push(`${label} ${a[k]}`);
-        if (Number(a[k]) === 5) red = true;
-      }
-    };
-    const lo = (k: string, label: string) => {
-      if (a[k] && Number(a[k]) <= 2) {
-        w.push(`${label} ${a[k]}`);
-        if (Number(a[k]) === 1) red = true;
-      }
-    };
-    hi('fat', 'fatiga');
-    hi('est', 'estrés');
-    hi('dol', 'dolor muscular');
-    lo('sue', 'sueño');
-    lo('rec', 'recuperación');
-    lo('gan', 'pocas ganas');
+    for (const q of svQuestions(['club', 'wellness'])) {
+      const level = svLevel(q, a[q.id]);
+      if (!level) continue;
+      if (level === 2) red = true;
+      const where = q.id === 'molestia' ? svAnswer(zona, a.zona) : '';
+      w.push(q.opts ? `${q.short}: ${svAnswer(q, a[q.id])}${where ? ` (${where})` : ''}` : `${q.short.toLowerCase()} ${a[q.id]}`);
+    }
     if (w.length) out.push({ name: r.name, playerId: r.playerId, w, level: red || w.length >= 3 ? 'red' : 'amber' });
   }
   return out;
@@ -741,6 +837,14 @@ export function svSummary(s: Pick<Survey, 'kinds'>, list: WellnessResponse[]) {
   if (!list.length) return '';
   const t: string[] = [];
   const av = (k: string) => svAvg(list, k);
+  if (s.kinds.includes('club')) {
+    const count = (k: string, ...opts: number[]) => list.filter((r) => opts.includes(Number(r.answers?.[k]))).length;
+    t.push(`De ${list.length} respuesta${list.length > 1 ? 's' : ''}:`);
+    t.push(`${count('horas', 1, 2)} con menos de 6 horas de sueño,`);
+    t.push(`${count('cansancio', 1)} con mucho cansancio,`);
+    t.push(`${count('dolor', 3, 4)} con dolor muscular moderado o intenso`);
+    t.push(`y ${count('molestia', 2, 3, 4)} con alguna molestia o lesión.`);
+  }
   if (s.kinds.includes('wellness')) {
     const f = av('fat');
     const so = av('sue');
@@ -764,7 +868,7 @@ export function svSummary(s: Pick<Survey, 'kinds'>, list: WellnessResponse[]) {
   const al = svAlerts(list);
   t.push(
     al.length
-      ? `${al.length} de ${list.length} respuestas piden atención (valores altos de fatiga, estrés o dolor, o bajos de sueño, recuperación o ganas). Es una guía para conversar con la jugadora, no un diagnóstico.`
+      ? `${al.length} de ${list.length} respuestas piden atención. Es una guía para conversar con cada jugadora, no un diagnóstico.`
       : 'Ninguna respuesta tiene valores que pidan atención.',
   );
   return t.join(' ');

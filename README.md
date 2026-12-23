@@ -15,7 +15,7 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 | **Biblioteca** | Ejercicios base del club y los que suben los entrenadores, con filtros, ficha completa y dibujo. Se insertan en la sesión con un toque. |
 | **Calendario** | Eventos del club o de cada categoría (campeonatos, amistosos, reuniones…) y las sesiones planificadas. |
 | **Plantel y asistencia** | Jugadores por categoría, asistencia por sesión con RPE opcional, planilla de 30/90 días y carga (sRPE). |
-| **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora escribe su nombre (o lo elige si está en el plantel) y responde sueño, fatiga, estrés, dolor, recuperación y ganas. El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
+| **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora escribe su nombre (o lo elige si está en el plantel) y responde el formulario de wellness del club (horas y calidad de sueño, fatiga, dolor, estrés, ánimo, molestias y preparación). El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
 | **Estadística** | Importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
 | **Análisis** | Minutos planificados y ejecutados, carga interna, distribución de contenidos y cumplimiento de objetivos. |
 | **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (supervisor, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
@@ -25,6 +25,7 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 - **Modo local (sin cuenta):** todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
 - **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. Cada equipo tiene un **código de invitación**: quien lo tenga e inicie sesión se suma como entrenador. Cada uno edita sus planificaciones; las de otro, solo si ese entrenador lo autoriza. Solo el supervisor (o quien creó el club) aprueba.
 - **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Al importarlo se crea un equipo nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
+- **Datos de la app anterior (Supabase):** en Ajustes, el supervisor los carga desde los archivos exportados. Los pasos están en [docs/traer-datos-de-supabase.md](docs/traer-datos-de-supabase.md).
 - Si dos entrenadores editan **la misma sesión al mismo tiempo**, gana el último cambio guardado. La asistencia se guarda aparte de la sesión, así que tomar lista y editar el plan a la vez no se pisan.
 
 ---

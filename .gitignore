@@ -6,3 +6,7 @@ dev-dist
 *.log
 .firebase
 .claude
+
+# Datos exportados del club: traen correos y este repositorio es público
+*upabase*.csv
+*upabase*.json

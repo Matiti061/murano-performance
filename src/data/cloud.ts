@@ -32,6 +32,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   query,
   serverTimestamp,
   where,
@@ -370,6 +371,11 @@ export class CloudBackend implements Backend {
     );
   }
 
+  async list<K extends CollectionName>(teamId: ID, coll: K): Promise<CollectionMap[K][]> {
+    const snap = await getDocsFromServer(collection(this.db, 'teams', teamId, coll));
+    return snap.docs.map((d) => ({ ...(d.data() as CollectionMap[K]), id: d.id }));
+  }
+
   async put<K extends CollectionName>(teamId: ID, coll: K, data: CollectionMap[K]) {
     await setDoc(doc(this.db, 'teams', teamId, coll, data.id), data);
   }
@@ -432,7 +438,7 @@ export class CloudBackend implements Backend {
               id: d.id,
               playerId: String(v.playerId ?? d.id),
               name: String(v.name ?? ''),
-              answers: (v.answers ?? {}) as Record<string, number>,
+              answers: (v.answers ?? {}) as WellnessResponse['answers'],
               comment: typeof v.comment === 'string' ? v.comment : undefined,
               at: typeof at === 'number' ? at : (at?.toMillis?.() ?? Date.now()),
             };
@@ -455,7 +461,7 @@ export async function getPublicSurvey(token: string): Promise<PublicSurvey | nul
 /** Envía la respuesta de una jugadora. Devuelve 'ok' o 'repetida' si ya había respondido. */
 export async function submitWellness(
   token: string,
-  r: { playerId: string; name: string; answers: Record<string, number>; comment?: string },
+  r: { playerId: string; name: string; answers: WellnessResponse['answers']; comment?: string },
 ): Promise<'ok' | 'repetida' | 'cerrada'> {
   const ref = doc(init().db, 'wellness', token, 'responses', r.playerId);
   try {

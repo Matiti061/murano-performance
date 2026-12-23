@@ -105,7 +105,14 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 function translate(s: Shape, dx: number, dy: number): Shape {
   switch (s.t) {
     case 'arrow':
-      return { ...s, x1: r2(s.x1 + dx), y1: r2(s.y1 + dy), x2: r2(s.x2 + dx), y2: r2(s.y2 + dy) };
+      return {
+        ...s,
+        x1: r2(s.x1 + dx),
+        y1: r2(s.y1 + dy),
+        x2: r2(s.x2 + dx),
+        y2: r2(s.y2 + dy),
+        ...(s.qx !== undefined && s.qy !== undefined ? { qx: r2(s.qx + dx), qy: r2(s.qy + dy) } : {}),
+      };
     case 'pen':
       return { ...s, pts: s.pts.map((p, i) => r2(p + (i % 2 ? dy : dx))) };
     default:

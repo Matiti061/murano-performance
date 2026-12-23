@@ -29,8 +29,8 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
       <div className="dcard well">
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dmeta">
-          Crea el link de esta sesión y compártelo por WhatsApp. Cada jugadora escribe su nombre, o lo elige si está en el plantel, y responde 6 preguntas (sueño,
-          fatiga, estrés, dolor muscular, recuperación y ganas de entrenar). No necesita cuenta.
+          Crea el link de esta sesión y compártelo por WhatsApp. Cada jugadora escribe su nombre, o lo elige si está en el plantel, y responde el wellness del
+          club (sueño, fatiga, dolor, estrés, ánimo, molestias y preparación). No necesita cuenta.
         </p>
         <div className="dbtns">
           <Button
@@ -40,7 +40,7 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
             onClick={async () => {
               setBusy(true);
               try {
-                const s = await create({ title: `Wellness · ${session.name}`, date: session.date, sessionId: session.id, kinds: ['wellness'] });
+                const s = await create({ title: `Wellness · ${session.name}`, date: session.date, sessionId: session.id, kinds: ['club'] });
                 toast('Link de wellness creado', 'success');
                 shareSurvey(s, category);
               } catch {

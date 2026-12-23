@@ -13,7 +13,7 @@ export const GUIDE: GuideTab[] = [
   {
     "id": "res",
     "t": "Resumen",
-    "intro": "La planificación tiene tres niveles, de lo general a lo específico. Lo que escribes abajo tiene que tener lógica con lo de arriba.",
+    "intro": "La planificación tiene dos niveles: el mes y la sesión. Lo que haces en cada práctica tiene que tener lógica con lo que dice el mes.",
     "cols": [
       "Nivel",
       "Para qué sirve",
@@ -26,11 +26,6 @@ export const GUIDE: GuideTab[] = [
         "Una vez al mes"
       ],
       [
-        "Semanal",
-        "Reparte esos objetivos en los días de práctica.",
-        "Un rato el fin de semana, para la semana que viene"
-      ],
-      [
         "Sesión",
         "Dice qué se hace en cada práctica y cuántos minutos dura cada bloque.",
         "Antes de cada práctica"
@@ -40,7 +35,7 @@ export const GUIDE: GuideTab[] = [
       "Regla de oro: si el mes dice «pelota alta», en la sesión no tiene sentido entrenar el bloqueo de opción.",
       "No hace falta escribir lo que se hace todos los días. Escribe el énfasis: lo que quieres que se note esa semana.",
       "Si una fila no se trabaja, déjala en blanco.",
-      "La caja amarilla «Ayuda memoria» te recuerda lo que escribiste en el nivel de arriba: en la semanal ves el mensual, y en la sesión ves la semanal. Toca un recuadro para copiarlo a la celda que estás editando.",
+      "La caja amarilla «Ayuda memoria» de la sesión te recuerda lo que escribiste en la mensual para esa semana. Toca un recuadro para copiarlo a la celda que estás editando.",
       "Cuando termines, usa «Enviar a revisión» para que la dirección técnica la vea.",
       "En el computador puedes moverte entre celdas con las flechas del teclado."
     ]
@@ -88,54 +83,9 @@ export const GUIDE: GuideTab[] = [
     ],
     "tips": [
       "Léelo también de arriba hacia abajo: si una semana trabajas pelota alta, el bloqueo de esa semana va en lectura.",
-      "Cambia el énfasis cada semana. Así el mes avanza y no repite lo mismo."
-    ]
-  },
-  {
-    "id": "sem",
-    "t": "Semanal",
-    "intro": "Una columna por día de práctica. Aquí repartes lo del mes: no todo va todos los días.",
-    "cols": [
-      "Fila",
-      "Qué escribir",
-      "Ejemplo"
-    ],
-    "rows": [
-      [
-        "Objetivos técnicos",
-        "Qué fundamento se trabaja cada día y con qué foco.",
-        "Martes, Saque: «saque designado, muchas repeticiones»"
-      ],
-      [
-        "Táctica grupal",
-        "Qué situación de equipo se entrena ese día.",
-        "Miércoles, Defensa: «defensa de diagonal»"
-      ],
-      [
-        "Prep. física y Kinesiología (20 min)",
-        "Qué se hace ese día en lo físico y en la prevención.",
-        "«Pesas de piernas» y «protocolo de tobillo»"
-      ],
-      [
-        "Horas del día",
-        "Cuánto dura la práctica ese día.",
-        "«1 h 30»"
-      ],
-      [
-        "Grupales",
-        "La charla o actividad de equipo del día.",
-        "«Charla de objetivos»"
-      ],
-      [
-        "Competencia",
-        "El partido o amistoso del día.",
-        "«Amistoso 18:00»"
-      ]
-    ],
-    "tips": [
-      "Reparte los objetivos del mes entre tus días. Si tienes pocos días, elige lo más importante.",
-      "Al terminar, revisa que ningún fundamento haya quedado sin trabajar en la semana.",
-      "Un día más liviano ayuda a que el equipo no llegue muy cansado al final de la semana."
+      "Cambia el énfasis cada semana. Así el mes avanza y no repite lo mismo.",
+      "Arriba de la tabla están los días de cada semana: toca uno para abrir su sesión o crearla.",
+      "Al terminar la semana, revisa que ningún fundamento haya quedado sin trabajar en las sesiones."
     ]
   },
   {
@@ -301,20 +251,20 @@ export const GUIDE: GuideTab[] = [
 
 export const TOUR: { t: string; x: string }[] = [
   {
-    "t": "Tres niveles",
-    "x": "Mensual, Semanal y Sesión. Del mes bajas a la semana y de la semana a cada práctica. Lo que escribes abajo debe tener lógica con lo de arriba."
+    "t": "Dos niveles",
+    "x": "Mensual y Sesión. Del mes pasas directo a cada práctica. Lo que haces en la sesión debe tener lógica con lo que dice el mes."
   },
   {
     "t": "Crea una planificación",
-    "x": "Con el botón de nueva planificación eliges Mensual, Semanal o Sesión. Empieza por la mensual."
+    "x": "Con el botón de nueva planificación eliges Mensual o Sesión. Empieza por la mensual."
   },
   {
     "t": "Mensual: el énfasis",
     "x": "Una columna por semana. En cada fila escribe el foco de esa semana, en una frase corta. Si una fila no se trabaja, déjala en blanco."
   },
   {
-    "t": "Semanal: reparte por día",
-    "x": "Aquí repartes lo del mes entre tus días de práctica. No todo va todos los días. Revisa que ningún fundamento quede sin trabajar."
+    "t": "Del mes a la sesión",
+    "x": "En la mensual, toca un día para crear su sesión. No todo va todos los días: reparte los focos de la semana entre tus prácticas."
   },
   {
     "t": "Sesión: bloques y minutos",

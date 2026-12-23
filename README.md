@@ -1,6 +1,6 @@
 # Murano Performance · Planificación de entrenamientos
 
-App del club Murano Performance (Puerto Montt) para planificar los entrenamientos de voleibol. Sigue el diseño y el orden de la app original del club: planificación anual, mensual, semanal y de cada sesión, con los colores por área, la biblioteca de ejercicios y la pizarra. Suma plantel, asistencia, wellness por link para las jugadoras, calendario y análisis. Se instala en el celular (PWA), funciona sin conexión y comparte los datos entre los entrenadores del club con Firebase.
+App del club Murano Performance (Puerto Montt) para planificar los entrenamientos de voleibol. Sigue el diseño y el orden de la app original del club: planificación mensual y de cada sesión, con los colores por área, la biblioteca de ejercicios y la pizarra. Suma plantel, asistencia, wellness por link para las jugadoras, calendario y análisis. Se instala en el celular (PWA), funciona sin conexión y comparte los datos entre los entrenadores del club con Firebase.
 
 Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin tarjeta) para cuentas y datos compartidos.
 
@@ -11,7 +11,7 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 | Sección | Qué hace |
 |---|---|
 | **Inicio** | Semana actual del mes, estadísticas, próxima sesión (con acceso a asistencia) y wellness del día con alertas. Debajo, las carpetas: categoría → mes → semana → día. |
-| **Planificaciones** | Anual (objetivos por mes), mensual (una columna por semana), semanal (una columna por día) y sesión (bloques con minutos, ejercicio y dibujo, totales de cancha y del día, aviso si supera el horario). Objetivos técnicos y tácticos que se heredan del nivel de arriba, «Ayuda memoria», revisión por la dirección técnica, evaluación posterior a la sesión, plantillas, duplicar, exportar e importar (también desde la app anterior). |
+| **Planificaciones** | Mensual (una columna por semana y acceso directo a cada día) y sesión (bloques con minutos, ejercicio y dibujo, totales de cancha y del día, aviso si supera el horario). Objetivos técnicos y tácticos que la sesión hereda de la mensual, «Ayuda memoria», revisión por la dirección técnica, evaluación posterior a la sesión, plantillas, duplicar, exportar e importar (también desde la app anterior). |
 | **Biblioteca** | Ejercicios base del club y los que suben los entrenadores, con filtros, ficha completa y dibujo. Se insertan en la sesión con un toque. |
 | **Calendario** | Eventos del club o de cada categoría (campeonatos, amistosos, reuniones…) y las sesiones planificadas. |
 | **Plantel y asistencia** | Jugadores por categoría, asistencia por sesión con RPE opcional, planilla de 30/90 días y carga (sRPE). |

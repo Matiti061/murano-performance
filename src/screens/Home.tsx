@@ -7,8 +7,8 @@ import {
   DAYS7,
   dShort,
   dShortDay,
-  findYear,
   hasContent,
+  inUse,
   kindLabel,
   monthLabel,
   monthWeeks,
@@ -29,14 +29,12 @@ const FOLDER = (
   </svg>
 );
 
-/** "2 mensuales · 4 semanales · 9 sesiones" */
+/** "1 mensual · 9 sesiones" */
 function countLabel(rows: Pick<PlanDoc, 'kind'>[]) {
   const c = { month: 0, week: 0, session: 0, year: 0 };
   rows.forEach((r) => c[r.kind]++);
   const out: string[] = [];
-  if (c.year) out.push(`${c.year} ${c.year === 1 ? 'anual' : 'anuales'}`);
   if (c.month) out.push(`${c.month} ${c.month === 1 ? 'mensual' : 'mensuales'}`);
-  if (c.week) out.push(`${c.week} ${c.week === 1 ? 'semanal' : 'semanales'}`);
   if (c.session) out.push(`${c.session} ${c.session === 1 ? 'sesión' : 'sesiones'}`);
   return out.join(' · ') || 'Vacía';
 }
@@ -62,7 +60,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
   const { toast, confirm } = useFeedback();
   const { openOrCreate } = usePlanActions();
   const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
-  const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl), [docs]);
+  const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl && inUse(p)), [docs]);
   void teams;
 
   const toTrash = (ids: string[], label: string) => {
@@ -127,7 +125,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
           <div className="hgrid">
             {cats.map((c) => {
               const cur = c === category;
-              const months = new Set(live.filter((r) => r.kind !== 'year').map((r) => r.month));
+              const months = new Set(live.map((r) => r.month));
               const sub = cur ? (live.length ? `${months.size} ${months.size === 1 ? 'mes' : 'meses'} · ${live.length} ${live.length === 1 ? 'planificación' : 'planificaciones'}` : 'Vacía') : 'Abrir categoría';
               return (
                 <button
@@ -159,23 +157,14 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
     </>
   );
 
-  // ---- Categoría: plan anual y meses ----
+  // ---- Categoría: meses ----
   if (ym === null) {
-    const years = live.filter((r) => r.kind === 'year').sort((a, b) => b.year.localeCompare(a.year));
-    const yn = String(new Date().getFullYear());
     const months = new Map<string, PlanDoc[]>();
-    live.filter((r) => r.kind !== 'year').forEach((r) => months.set(r.month, [...(months.get(r.month) ?? []), r]));
+    live.forEach((r) => months.set(r.month, [...(months.get(r.month) ?? []), r]));
     const keys = [...months.keys()].sort((a, b) => (!a ? 1 : !b ? -1 : b.localeCompare(a)));
     return (
       <>
         {crumb}
-        <h3 className="hsec">Planificación anual</h3>
-        <div className="hgrid">
-          {years.map((r) => (
-            <DocCard key={r.id} r={r} onDelete={() => toTrash([r.id], `«${r.name}»`)} />
-          ))}
-          {!findYear(live, category, yn) && <AddCard label={`Crear plan anual ${yn}`} onClick={() => create('year', `${yn}-01`)} />}
-        </div>
         <h3 className="hsec">Meses</h3>
         {!keys.length ? (
           <p className="hint hempty">Esta categoría todavía no tiene planificaciones mensuales. Crea la primera con el botón naranjo.</p>
@@ -211,7 +200,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
     );
   }
 
-  const inMonth = live.filter((r) => r.kind !== 'year' && r.month === ym);
+  const inMonth = live.filter((r) => r.month === ym);
 
   // ---- Mes: mensual y semanas ----
   if (week === null) {
@@ -259,21 +248,13 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
     );
   }
 
-  // ---- Semana: semanal y sesiones ----
+  // ---- Semana: sesiones ----
   const inWeek = inMonth.filter((r) => r.week === week);
   const wk = monthWeeks(ym)[week - 1];
-  const wd = inWeek.filter((r) => r.kind === 'week');
   return (
     <>
       {crumb}
-      <h3 className="hsec">Planificación semanal</h3>
-      <div className="hgrid">
-        {wd.map((r) => (
-          <DocCard key={r.id} r={r} onDelete={() => toTrash([r.id], `«${r.name}»`)} />
-        ))}
-        {!wd.length && <AddCard label={`Crear semanal · Semana ${week}`} onClick={() => create('week', ym, week)} />}
-      </div>
-      <h3 className="hsec">Sesiones diarias</h3>
+      <h3 className="hsec">Sesiones de la semana{wk ? ` · ${weekRange(wk)}` : ''}</h3>
       <div className="hgrid">
         {DAYS7.map((dn, d) => {
           const ss = inWeek.filter((r) => r.kind === 'session' && r.day === d);

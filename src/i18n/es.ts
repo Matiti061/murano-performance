@@ -87,7 +87,7 @@ export const es = {
 
   'auth.resetSent': 'Te enviamos un correo para restablecer la contraseña.',
   'auth.heroTitle': 'Planificación de entrenamientos del club, en el bolsillo.',
-  'auth.heroText': 'Planificación mensual, semanal y de cada sesión, biblioteca de ejercicios, asistencia y wellness de las jugadoras. Compartido con todo el cuerpo técnico y disponible sin conexión.',
+  'auth.heroText': 'Planificación mensual y de cada sesión, biblioteca de ejercicios, asistencia y wellness de las jugadoras. Compartido con todo el cuerpo técnico y disponible sin conexión.',
   'auth.mode': 'Acceso',
   'auth.signin': 'Ingresar',
   'auth.signup': 'Crear cuenta',

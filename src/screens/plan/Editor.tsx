@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, Printer, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, Printer, Trash2, UserCheck } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import {
   addDaysD,
@@ -10,6 +10,7 @@ import {
   FUND_GUESS,
   isoDate,
   kindLabel,
+  LOCKED,
   monthLabel,
   monthWeeks,
   moveSession,
@@ -34,7 +35,8 @@ import { useFeedback } from '../../components/feedback';
 import { NotFound } from '../NotFound';
 import { AnnualGrid, MonthGrid, SessionGrid, WeekGrid, type GridApi } from './Grids';
 import { DuplicateDialog, ExportDialog, KineGuideDialog, KinePickDialog, ObjDialog } from './Dialogs';
-import { LOCKED, ReviewBar } from './Review';
+import { ReviewBar } from './Review';
+import { AuthorNote, EditorsDialog } from './Permissions';
 import { EvalBox } from './EvalBox';
 import { usePlanActions } from './actions';
 import { TemplateChooser } from './NewPlan';
@@ -55,12 +57,14 @@ export function PlanEditor({ id, tab }: { id: string; tab?: string }) {
 }
 
 function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanDoc) => PlanDoc) => void; tab?: string }) {
-  const { docs, me, save, attendance, team } = useTeam();
+  const { docs, me, save, attendance, team, canEdit, canRemove, isMine } = useTeam();
   const { backend } = useApp();
   const { toast, confirm } = useFeedback();
   const { openOrCreate, saveAsTemplate } = usePlanActions();
   const cloud = backend?.kind === 'cloud';
-  const ro = cloud && LOCKED.includes(doc.status);
+  const mayEdit = canEdit(doc);
+  const ro = !mayEdit || (cloud && LOCKED.includes(doc.status));
+  const [editorsOpen, setEditorsOpen] = useState(false);
   const lastFocus = useRef<string | null>(null);
 
   const [objPick, setObjPick] = useState<{ g: 'tec' | 'tac'; m: number | 'plan' } | null>(null);
@@ -314,6 +318,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
         </div>
       </div>
 
+      {cloud && <AuthorNote doc={doc} onAssign={(createdBy) => update((d) => ({ ...d, createdBy }))} />}
       {cloud && !doc.tpl && <ReviewBar doc={doc} onChange={update} />}
 
       {compact && (
@@ -427,7 +432,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           )}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
-          {ro && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
+          {ro && mayEdit && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
           {!compact && (
             <Button size="sm" icon={FileDown} disabled={pdfBusy} onClick={() => void savePdf()}>
               {pdfBusy ? 'Creando PDF…' : 'Descargar PDF'}
@@ -562,7 +567,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           )}
           {compact && kineTools}
           {doc.kind === 'year' && <AnnualGrid api={api} onPick={(m, g) => setObjPick({ g, m })} />}
-          {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} onChange={update} presentCount={presentCount} />}
+          {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} readOnly={!mayEdit} onChange={update} presentCount={presentCount} />}
         </>
       )}
 
@@ -655,19 +660,36 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
               <span>Texto para pasarla a un colega</span>
             </div>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMore(false);
-              void trash();
-            }}
-          >
-            <Trash2 size={24} aria-hidden style={{ color: 'var(--bad)' }} />
-            <div>
-              <b style={{ color: 'var(--bad)' }}>Eliminar</b>
-              <span>Se mueve a la papelera</span>
-            </div>
-          </button>
+          {cloud && isMine(doc) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMore(false);
+                setEditorsOpen(true);
+              }}
+            >
+              <UserCheck size={24} aria-hidden />
+              <div>
+                <b>Autorizar a otros entrenadores</b>
+                <span>Elegir quién puede editar mis planificaciones</span>
+              </div>
+            </button>
+          )}
+          {canRemove(doc) && (
+            <button
+              type="button"
+              onClick={() => {
+                setMore(false);
+                void trash();
+              }}
+            >
+              <Trash2 size={24} aria-hidden style={{ color: 'var(--bad)' }} />
+              <div>
+                <b style={{ color: 'var(--bad)' }}>Eliminar</b>
+                <span>Se mueve a la papelera</span>
+              </div>
+            </button>
+          )}
         </div>
       </Modal>
 
@@ -715,6 +737,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       <ExerciseDialog draft={exDraft} onClose={() => setExDraft(null)} />
       <KinePickDialog row={kineRow} text={kineRow ? (doc.cells[`${kineRow}|t`] ?? '') : ''} onSave={(t) => kineRow && setCell(`${kineRow}|t`, t)} onClose={() => setKineRow(null)} />
       <KineGuideDialog open={kineGuide} onClose={() => setKineGuide(false)} />
+      <EditorsDialog open={editorsOpen} onClose={() => setEditorsOpen(false)} />
       <DuplicateDialog doc={dup ? doc : null} onClose={() => setDup(false)} />
       <ExportDialog doc={exp ? doc : null} onClose={() => setExp(false)} />
       <TemplateChooser target={tplFor} onClose={() => setTplFor(null)} />

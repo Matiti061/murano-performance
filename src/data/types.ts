@@ -32,8 +32,10 @@ export interface Member {
   name: string;
   email?: string;
   role: Role;
-  /** Categorías asignadas (las de dirección técnica ven todas). */
+  /** Categorías asignadas (el supervisor ve todas). */
   categories?: string[];
+  /** Entrenadores (uid) autorizados por este miembro a editar sus planificaciones. */
+  editors?: string[];
   joinedAt: number;
 }
 
@@ -122,6 +124,7 @@ export interface PlanDoc extends BaseDoc {
   trash: number;
   /** Es plantilla (no aparece en la galería). */
   tpl?: boolean;
+  /** Entrenador a cargo: el único que la edita, salvo que autorice a otros. */
   createdBy?: string;
 }
 
@@ -208,6 +211,8 @@ export interface Survey extends BaseDoc {
   open: boolean;
   createdAt: number;
   createdBy?: string;
+  /** Usa el formato actual (a las encuestas antiguas se les quita la lista de nombres). */
+  masked?: boolean;
 }
 
 export interface WellnessResponse {

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp, useTeam } from '../../data/store';
+import { matchResponses, surveyRoster } from '../../data/surveyNames';
 import type { Survey, WellnessKind, WellnessResponse } from '../../data/types';
 import { uid } from '../../lib/util';
 
@@ -11,6 +12,7 @@ export function surveyUrl(token: string) {
 /** Respuestas de una encuesta, en vivo. */
 export function useResponses(token: string | undefined) {
   const { backend } = useApp();
+  const { players } = useTeam();
   const [state, setState] = useState<{ list: WellnessResponse[] | null; error: boolean }>({ list: null, error: false });
   useEffect(() => {
     if (!token || !backend?.watchResponses) {
@@ -24,7 +26,7 @@ export function useResponses(token: string | undefined) {
       () => setState({ list: [], error: true }),
     );
   }, [token, backend]);
-  return state;
+  return useMemo(() => ({ ...state, list: state.list && matchResponses(state.list, players) }), [state, players]);
 }
 
 /** Crear una encuesta: se guarda en el club y se publica el link. */
@@ -46,12 +48,9 @@ export function useCreateSurvey() {
         open: true,
         createdAt: now,
         createdBy: account?.uid,
+        masked: true,
         updatedAt: now,
       };
-      const roster = players
-        .filter((p) => p.active)
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((p) => ({ id: p.id, name: p.name, ...(p.number !== undefined ? { number: p.number } : {}) }));
       await backend.publishSurvey(token, {
         teamId: team.id,
         teamName: team.name,
@@ -60,7 +59,7 @@ export function useCreateSurvey() {
         date: opts.date,
         kinds: opts.kinds,
         open: true,
-        players: roster,
+        roster: surveyRoster(players.filter((p) => p.active)),
       });
       save('surveys', s);
       return s;

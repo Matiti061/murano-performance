@@ -12,6 +12,7 @@
 
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
@@ -25,7 +26,9 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
+  connectFirestoreEmulator,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -37,6 +40,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   setDoc,
+  updateDoc,
   writeBatch,
   type Firestore,
   type QuerySnapshot,
@@ -58,6 +62,11 @@ function init() {
       ignoreUndefinedProperties: true,
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     });
+    // Pruebas en el computador con el emulador de Firebase (VITE_FIREBASE_EMULATOR=1)
+    if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR === '1') {
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+      connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    }
   }
   return { auth: auth!, db: db! };
 }
@@ -379,7 +388,7 @@ export class CloudBackend implements Backend {
 
   // ---- Entrenadores del club ----
 
-  async updateMember(teamId: ID, memberUid: string, patch: Partial<Pick<Member, 'role' | 'categories' | 'name'>>) {
+  async updateMember(teamId: ID, memberUid: string, patch: Partial<Pick<Member, 'role' | 'categories' | 'name' | 'editors'>>) {
     await setDoc(doc(this.db, 'teams', teamId, 'members', memberUid), patch, { merge: true });
   }
 
@@ -393,8 +402,14 @@ export class CloudBackend implements Backend {
     await setDoc(doc(this.db, 'wellness', token), { ...data, updatedAt: Date.now() });
   }
 
-  async setSurveyOpen(token: string, open: boolean) {
-    await setDoc(doc(this.db, 'wellness', token), { open, updatedAt: Date.now() }, { merge: true });
+  async maskSurvey(token: string) {
+    const ref = doc(this.db, 'wellness', token);
+    if ((await getDoc(ref)).data()?.players) await updateDoc(ref, { roster: {}, players: deleteField() });
+  }
+
+  async setSurveyOpen(token: string, open: boolean, roster: Record<ID, string>) {
+    // updateDoc reemplaza la lista completa (setDoc con merge la mezclaría con la anterior)
+    await updateDoc(doc(this.db, 'wellness', token), { open, roster: open ? roster : {}, updatedAt: Date.now() });
   }
 
   async deleteSurvey(token: string) {
@@ -432,7 +447,9 @@ export class CloudBackend implements Backend {
 
 export async function getPublicSurvey(token: string): Promise<PublicSurvey | null> {
   const snap = await getDoc(doc(init().db, 'wellness', token));
-  return snap.exists() ? (snap.data() as PublicSurvey) : null;
+  if (!snap.exists()) return null;
+  const v = snap.data();
+  return { ...v, roster: v.roster ?? {} } as PublicSurvey;
 }
 
 /** Envía la respuesta de una jugadora. Devuelve 'ok' o 'repetida' si ya había respondido. */

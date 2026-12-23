@@ -54,7 +54,7 @@ export function AuthScreen() {
             {mode === 'signin'
               ? 'Usa tu correo y contraseña de Murano Performance.'
               : mode === 'signup'
-                ? 'Crea tu cuenta. Después te unes al club con el código que te da la dirección técnica.'
+                ? 'Crea tu cuenta. Después te unes al club con el código que te da el supervisor.'
                 : t('auth.resetText')}
           </p>
           <form className="stack" onSubmit={submit} noValidate style={{ marginTop: 12 }}>

@@ -17,7 +17,8 @@ export interface PublicSurvey {
   date: string;
   kinds: Survey['kinds'];
   open: boolean;
-  players: { id: ID; name: string; number?: number }[];
+  /** id del jugador → nombre. Vacío si no hay plantel o la encuesta está cerrada: el link es público. */
+  roster: Record<ID, string>;
 }
 
 /**
@@ -52,11 +53,14 @@ export interface Backend {
   leaveTeam?(teamId: ID): Promise<void>;
   regenerateInvite?(teamId: ID): Promise<void>;
   watchMembers?(teamId: ID, cb: (members: Member[]) => void): Unsub;
-  updateMember?(teamId: ID, uid: string, patch: Partial<Pick<Member, 'role' | 'categories' | 'name'>>): Promise<void>;
+  updateMember?(teamId: ID, uid: string, patch: Partial<Pick<Member, 'role' | 'categories' | 'name' | 'editors'>>): Promise<void>;
   removeMember?(teamId: ID, uid: string): Promise<void>;
   /** Publica (o actualiza) los datos públicos de una encuesta. */
   publishSurvey?(token: string, data: PublicSurvey): Promise<void>;
-  setSurveyOpen?(token: string, open: boolean): Promise<void>;
+  /** Quita la lista de nombres de una encuesta publicada con una versión anterior. */
+  maskSurvey?(token: string): Promise<void>;
+  /** Abre o cierra. Al cerrar se quita el plantel del link; al abrir se vuelve a publicar. */
+  setSurveyOpen?(token: string, open: boolean, roster: Record<ID, string>): Promise<void>;
   deleteSurvey?(token: string): Promise<void>;
   watchResponses?(token: string, cb: (list: WellnessResponse[]) => void, onError?: (e: Error) => void): Unsub;
 }

@@ -1,5 +1,6 @@
 import { Copy, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
+import { surveyRoster } from '../../data/surveyNames';
 import { svAlerts, svAvg, svQuestions, svShort, svSummary } from '../../data/club';
 import type { Survey } from '../../data/types';
 import { Button, Spinner } from '../../components/ui';
@@ -22,7 +23,7 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
 
   const toggle = async () => {
     try {
-      await backend?.setSurveyOpen?.(survey.id, !survey.open);
+      await backend?.setSurveyOpen?.(survey.id, !survey.open, surveyRoster(roster));
       save('surveys', { ...survey, open: !survey.open });
     } catch {
       toast('No se pudo cambiar. Revisa tu conexión.', 'error');
@@ -97,7 +98,7 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
             <div>
               <small>Respondieron</small>
               <b>
-                {list.length}/{roster.length}
+                {roster.length ? `${list.length}/${roster.length}` : list.length}
               </b>
             </div>
             {qs.slice(0, 3).map((q) => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
-import { useTeam } from '../../data/store';
+import { useApp, useTeam } from '../../data/store';
 import { DAYS7, findSlot, KX, monthLabel, newDoc, objectivesFor, ymAdd, ymNow, monthWeeks, weekRange, cap, MESES, monthNum } from '../../data/club';
 import type { PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
@@ -253,7 +253,8 @@ export function KineGuideDialog({ open, onClose }: { open: boolean; onClose: () 
 
 /** Duplicar a otro mes / semana / día (o año). */
 export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose: () => void }) {
-  const { docs, save, myCats } = useTeam();
+  const { docs, save, myCats, me, isMine } = useTeam();
+  const { account } = useApp();
   const { toast } = useFeedback();
   const [ym, setYm] = useState(ymNow());
   const [w, setW] = useState(1);
@@ -277,7 +278,7 @@ export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose
       if (!/^\d{4}$/.test(year)) return setErr('Escribe un año válido.');
       if (docs.some((p) => !p.trash && !p.tpl && p.kind === 'year' && p.category === cat && p.year === year))
         return setErr(`Ya existe un plan anual ${year} en esta categoría.`);
-      const n: PlanDoc = { ...copyContent(doc, { ...doc }), id: uid(), year, season: year, name: `Plan anual ${year} · ${cat}`, category: cat, status: 'borrador', comments: [], trash: 0, tpl: false };
+      const n: PlanDoc = { ...copyContent(doc, { ...doc }), id: uid(), year, season: year, name: `Plan anual ${year} · ${cat}`, category: cat, status: 'borrador', comments: [], trash: 0, tpl: false, createdBy: account?.uid };
       save('docs', n);
       toast('Plan anual duplicado', 'success');
       onClose();
@@ -288,7 +289,13 @@ export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose
     const dd = doc.kind === 'session' ? d : -1;
     if (cat === doc.category && findSlot(docs, doc.kind, cat, ym, wk, dd)) return setErr('Ese destino ya tiene una planificación. Elige otro o ábrela desde la galería.');
     const fresh = newDoc(cat === doc.category ? docs : [], doc.kind, cat, ym, wk, dd, doc.coach);
-    const n: PlanDoc = { ...copyContent(doc, fresh), name: fresh.name, date: fresh.date };
+    const n: PlanDoc = {
+      ...copyContent(doc, fresh),
+      name: fresh.name,
+      date: fresh.date,
+      createdBy: account?.uid,
+      ...(isMine(doc) ? {} : { coach: me.name || account?.name || '' }),
+    };
     save('docs', n);
     toast(cat === doc.category ? 'Planificación duplicada' : `Duplicada en ${cat}`, 'success');
     onClose();

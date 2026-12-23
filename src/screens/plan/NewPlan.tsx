@@ -155,7 +155,7 @@ export function NewPlanDialog({
 /** Crear en blanco o desde una plantilla guardada. */
 export function TemplateChooser({ target, onClose }: { target: { kind: DocKind; ym: string; w: number; d: number } | null; onClose: () => void }) {
   const { create, templates } = usePlanActions();
-  const { remove } = useTeam();
+  const { remove, canRemove } = useTeam();
   const list = target ? templates(target.kind) : [];
   const label = target ? { month: 'mensual', week: 'semanal', session: 'sesión', year: 'plan anual' }[target.kind] : '';
   return (
@@ -183,9 +183,11 @@ export function TemplateChooser({ target, onClose }: { target: { kind: DocKind; 
             >
               {t.name}
             </Button>
-            <Button variant="danger" size="md" onClick={() => remove('docs', t.id)} aria-label={`Quitar ${t.name}`}>
-              Quitar
-            </Button>
+            {canRemove(t) && (
+              <Button variant="danger" size="md" onClick={() => remove('docs', t.id)} aria-label={`Quitar ${t.name}`}>
+                Quitar
+              </Button>
+            )}
           </div>
         ))}
       </div>

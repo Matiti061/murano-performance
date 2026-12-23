@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CloudUpload, Copy, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserMinus, UserRound } from 'lucide-react';
+import { CloudUpload, Copy, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserCheck, UserMinus, UserRound } from 'lucide-react';
 import { Button, Field, PageHeader, Section, Segmented } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { useApp, useTeam } from '../data/store';
@@ -8,6 +8,7 @@ import type { Member, Role, Team } from '../data/types';
 import { readAll } from '../data/readAll';
 import { DEFAULT_CATEGORIES } from '../data/club';
 import { MyDataDialog } from './MyData';
+import { EditorsDialog } from './plan/Permissions';
 import { useI18n } from '../lib/i18n';
 import { useEditableDoc, useTheme } from '../lib/hooks';
 import { errorKey } from '../lib/errors';
@@ -22,6 +23,7 @@ export function SettingsScreen() {
   const [theme, setTheme] = useTheme();
   const [busy, setBusy] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
+  const [editorsOpen, setEditorsOpen] = useState(false);
   const [newCat, setNewCat] = useState('');
   const canAdmin = team.role === 'owner' || team.role === 'admin';
   const fileRef = useRef<HTMLInputElement>(null);
@@ -211,6 +213,10 @@ export function SettingsScreen() {
                   </Button>
                 )}
               </div>
+              <Button icon={UserCheck} onClick={() => setEditorsOpen(true)}>
+                Quién puede editar mis planificaciones
+              </Button>
+              <EditorsDialog open={editorsOpen} onClose={() => setEditorsOpen(false)} />
               <h3 className="subhead">{t('share.members', { n: members.length })}</h3>
               <ul className="member-list">
                 {members.map((m) => (
@@ -328,11 +334,11 @@ export function SettingsScreen() {
 
 const ROLES: [Role, string][] = [
   ['coach', 'Entrenador'],
-  ['admin', 'Dirección técnica'],
+  ['admin', 'Supervisor'],
   ['kine', 'Kinesiólogo'],
 ];
 
-/** Un entrenador del club: rol y categorías asignadas (las edita la dirección técnica). */
+/** Un entrenador del club: rol y categorías asignadas (los edita el supervisor). */
 function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; canAdmin: boolean; categories: string[] }) {
   const app = useApp();
   const { team } = useTeam();
@@ -342,7 +348,7 @@ function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; ca
   const cats = m.categories ?? [];
   const upd = (patch: Partial<Pick<Member, 'role' | 'categories'>>) =>
     app.backend?.updateMember?.(team.id, m.uid, patch).catch(() => toast('No se pudo guardar. Revisa tu conexión.', 'error'));
-  const roleLabel = m.role === 'owner' ? 'Administrador (creó el club)' : (ROLES.find((r) => r[0] === m.role)?.[1] ?? 'Entrenador');
+  const roleLabel = m.role === 'owner' ? 'Administrador y supervisor (creó el club)' : (ROLES.find((r) => r[0] === m.role)?.[1] ?? 'Entrenador');
   const seesAll = m.role !== 'coach';
   return (
     <li style={{ flexWrap: 'wrap' }}>
@@ -366,7 +372,7 @@ function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; ca
       {open && editable && (
         <div style={{ flexBasis: '100%', padding: '8px 0 4px' }} className="stack">
           <label className="fld">
-            Rol
+            Rol (solo el supervisor aprueba planificaciones)
             <select value={m.role} onChange={(e) => upd({ role: e.target.value as Role })}>
               {ROLES.map(([r, l]) => (
                 <option key={r} value={r}>

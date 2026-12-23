@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal } from '../components/Modal';
 import { Button } from '../components/ui';
 import { useFeedback } from '../components/feedback';
-import { useTeam } from '../data/store';
+import { useApp, useTeam } from '../data/store';
 import { convertLegacy, isLegacyPlan } from '../data/legacy';
 import { parseBackup } from '../data/backup';
 import { inUse } from '../data/club';
@@ -16,6 +16,7 @@ import { uid } from '../lib/util';
  */
 export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { category, save } = useTeam();
+  const { account } = useApp();
   const { toast } = useFeedback();
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
@@ -41,7 +42,7 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
     }
     if (!doc) return setErr('No reconocemos este formato. Usa el texto de «Exportar» de una planificación.');
     if (!inUse(doc)) return setErr('Es una planificación anual o semanal, y la app ahora trabaja solo con la mensual y las sesiones.');
-    const p: PlanDoc = { ...doc, id: uid(), category, trash: 0, status: 'borrador', comments: [] };
+    const p: PlanDoc = { ...doc, id: uid(), category, trash: 0, status: 'borrador', comments: [], createdBy: account?.uid };
     save('docs', p);
     toast(`Se importó «${p.name || 'Planificación'}»`, 'success');
     setText('');

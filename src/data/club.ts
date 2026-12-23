@@ -378,6 +378,9 @@ export const STATUS_LABEL: Record<PlanStatus, string> = {
 export const emptyObj = (): Objectives => ({ tec: [], tac: [], text: '' });
 export const emptyEval = (): SessionEval => ({ done: false, cum: '', pos: '', mej: '', ok: '', mod: '', next: '' });
 
+/** Estados en los que la planificación no se edita (hay que volver a borrador). */
+export const LOCKED: PlanStatus[] = ['enviada', 'en_revision', 'aprobada', 'ejecutada'];
+
 export function kindLabel(p: Pick<PlanDoc, 'kind' | 'day'>) {
   if (p.kind === 'year') return 'Anual';
   if (p.kind === 'month') return 'Mensual';

@@ -3,7 +3,9 @@ rules_version = '2';
 // Reglas de seguridad de Firestore para Murano Performance.
 // - Cada usuario solo ve los clubes de los que es miembro.
 // - Para unirse a un club hay que conocer su código de invitación.
-// - Quien creó el club y la dirección técnica (admin) asignan roles y categorías.
+// - Quien creó el club y el supervisor (admin) asignan roles y categorías.
+// - Cada entrenador edita sus planificaciones; las de otro, solo si ese entrenador lo autorizó.
+// - Solo el supervisor (o quien creó el club) aprueba planificaciones.
 // - Las encuestas de wellness se responden sin cuenta, solo con el link.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -30,6 +32,53 @@ service cloud.firestore {
 
     function isAdmin(teamId) {
       return isMember(teamId) && get(memberPath(teamId)).data.role in ['owner', 'admin'];
+    }
+
+    // ---- Planificaciones ----
+
+    function hasMember(teamId, uid) {
+      return uid != '' && exists(/databases/$(database)/documents/teams/$(teamId)/members/$(uid));
+    }
+
+    // Quien está a cargo autorizó a este usuario (lista en su propia ficha de miembro)
+    function authorizedBy(teamId, author) {
+      return hasMember(teamId, author)
+        && request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)/members/$(author)).data.get('editors', []);
+    }
+
+    function locked(status) {
+      return status in ['enviada', 'en_revision', 'aprobada', 'ejecutada'];
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Cambios de estado que puede hacer un entrenador (aprobar y pedir cambios, no)
+    function coachStatus(old, new) {
+      return new == old
+        || (new == 'enviada' && old in ['borrador', 'requiere_modificaciones'])
+        || (new == 'borrador' && old in ['enviada', 'aprobada', 'requiere_modificaciones'])
+        || (new == 'ejecutada' && old == 'aprobada');
+    }
+
+    // Lo enviado o aprobado no se modifica: solo se comenta, se evalúa o se elimina
+    function contentOk() {
+      return !(locked(resource.data.status) && locked(request.resource.data.status))
+        || changed().hasOnly(['status', 'comments', 'eval', 'trash', 'updatedAt']);
+    }
+
+    function coachUpdate() {
+      return !changed().hasAny(['createdBy'])
+        && coachStatus(resource.data.status, request.resource.data.status)
+        && contentOk();
+    }
+
+    function supervisorUpdate(teamId, author) {
+      return isAdmin(teamId)
+        && (changed().hasOnly(['status', 'comments', 'updatedAt'])
+            || (author == request.auth.uid && !changed().hasAny(['createdBy']))
+            || !hasMember(teamId, author));
     }
 
     // Lista de clubes de cada usuario
@@ -62,27 +111,50 @@ service cloud.firestore {
           && request.resource.data.code == getAfter(teamPath(teamId)).data.inviteCode
           && (request.resource.data.role == 'coach'
               || getAfter(teamPath(teamId)).data.ownerUid == request.auth.uid);
-        // Cada uno cambia sus datos; rol y categorías solo los cambia la dirección técnica
+        // Cada uno cambia sus datos y a quién autoriza; rol y categorías solo los cambia el supervisor
         allow update: if signedIn()
           && ((request.auth.uid == userId
                 && request.resource.data.role == resource.data.role
                 && request.resource.data.get('categories', []) == resource.data.get('categories', []))
-              || (isAdmin(teamId) && resource.data.role != 'owner'));
+              || (isAdmin(teamId) && resource.data.role != 'owner'
+                  && request.resource.data.get('editors', []) == resource.data.get('editors', [])));
         allow delete: if signedIn()
           && (request.auth.uid == userId || (isAdmin(teamId) && resource.data.role != 'owner'));
       }
 
+      match /docs/{docId} {
+        allow read: if isMember(teamId);
+        // Un supervisor puede crear a nombre de otros (por ejemplo, al importar un respaldo)
+        allow create: if isMember(teamId)
+          && ((request.resource.data.get('createdBy', '') == request.auth.uid
+                && request.resource.data.status == 'borrador')
+              || isAdmin(teamId));
+        allow update: if isMember(teamId)
+          && ((resource.data.get('createdBy', '') == request.auth.uid && coachUpdate())
+              || supervisorUpdate(teamId, resource.data.get('createdBy', ''))
+              || (coachUpdate()
+                  && !changed().hasAny(['trash'])
+                  && authorizedBy(teamId, resource.data.get('createdBy', ''))));
+        allow delete: if isMember(teamId)
+          && (resource.data.get('createdBy', '') == request.auth.uid
+              || isOwner(teamId)
+              || (isAdmin(teamId) && !hasMember(teamId, resource.data.get('createdBy', ''))));
+      }
+
       match /{coll}/{docId} {
         allow read, write: if isMember(teamId)
-          && coll in ['players', 'docs', 'attendance', 'exercises', 'events', 'surveys', 'matches'];
+          && coll in ['players', 'attendance', 'exercises', 'events', 'surveys', 'matches'];
       }
     }
 
     // Encuestas de wellness: datos públicos para responder por link
     match /wellness/{token} {
       allow get: if true;
-      allow create: if isMember(request.resource.data.teamId);
+      // 'players' es el formato de las versiones anteriores, que dejaba los nombres publicados para siempre
+      allow create: if isMember(request.resource.data.teamId)
+        && !('players' in request.resource.data);
       allow update: if isMember(resource.data.teamId)
+        && !('players' in request.resource.data)
         && request.resource.data.teamId == resource.data.teamId;
       allow delete: if isMember(resource.data.teamId);
 
@@ -91,6 +163,9 @@ service cloud.firestore {
         allow create: if get(/databases/$(database)/documents/wellness/$(token)).data.open == true
           && request.resource.data.keys().hasOnly(['playerId', 'name', 'answers', 'comment', 'at'])
           && request.resource.data.playerId == playerId
+          // Elegido del plantel, o nombre escrito a mano
+          && (playerId in get(/databases/$(database)/documents/wellness/$(token)).data.get('roster', {})
+              || playerId.matches('n-[a-z0-9-]{2,60}'))
           && request.resource.data.name is string
           && request.resource.data.name.size() <= 80
           && request.resource.data.answers is map

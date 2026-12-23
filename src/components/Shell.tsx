@@ -53,7 +53,7 @@ export const SECTIONS: Section[] = [
 
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Administrador',
-  admin: 'Dirección técnica',
+  admin: 'Supervisor',
   kine: 'Kinesiólogo',
   coach: 'Entrenador',
 };
@@ -214,7 +214,7 @@ export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () =
     <Modal open={open} onClose={onClose} title="Categoría" size="sm">
       {myCats.length === 0 ? (
         <p className="hint">
-          Todavía no tienes categorías asignadas. Pídele a la dirección técnica del club que te las asigne en Ajustes → Entrenadores.
+          Todavía no tienes categorías asignadas. Pídele al supervisor del club que te las asigne en Ajustes → Entrenadores.
         </p>
       ) : (
         <div className="stack">

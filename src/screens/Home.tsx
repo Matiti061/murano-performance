@@ -55,7 +55,7 @@ export function Home({ route }: { route: string[] }) {
 }
 
 function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; week: number | null }) {
-  const { docs, category, myCats, setCategory, save, loaded } = useTeam();
+  const { docs, category, myCats, setCategory, save, loaded, canRemove } = useTeam();
   const { teams } = useApp();
   const { toast, confirm } = useFeedback();
   const { openOrCreate } = usePlanActions();
@@ -176,12 +176,13 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
                 title={monthLabel(m)}
                 sub={countLabel(months.get(m)!)}
                 onOpen={() => navigate(`mes/${m}`)}
-                onDelete={async () => {
-                  const list = months.get(m)!;
+                onDelete={!months.get(m)!.some(canRemove) ? undefined : async () => {
+                  const list = months.get(m)!.filter(canRemove);
+                  const others = months.get(m)!.length - list.length;
                   if (
                     await confirm({
                       title: 'Eliminar carpeta',
-                      text: `Se mueve a la papelera la carpeta «${monthLabel(m)}» con ${list.length} ${list.length === 1 ? 'planificación' : 'planificaciones'}. Puedes recuperarlas desde la Papelera.`,
+                      text: `Se mueve a la papelera la carpeta «${monthLabel(m)}» con ${list.length} ${list.length === 1 ? 'planificación' : 'planificaciones'}. Puedes recuperarlas desde la Papelera.${others ? ` Las de otros entrenadores (${others}) no se tocan.` : ''}`,
                       confirmLabel: 'Mover a la papelera',
                       danger: true,
                     })
@@ -214,7 +215,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
         <h3 className="hsec">Planificación mensual</h3>
         <div className="hgrid">
           {md.map((r) => (
-            <DocCard key={r.id} r={r} onDelete={() => toTrash([r.id], `«${r.name}»`)} />
+            <DocCard key={r.id} r={r} onDelete={canRemove(r) ? () => toTrash([r.id], `«${r.name}»`) : undefined} />
           ))}
           {!md.length && <AddCard label={`Crear mensual de ${monthLabel(ym)}`} onClick={() => create('month', ym)} />}
         </div>
@@ -222,6 +223,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
         <div className="hgrid">
           {Array.from({ length: maxW }, (_, i) => i + 1).map((n) => {
             const sub = inMonth.filter((r) => r.week === n);
+            const own = sub.filter(canRemove);
             const w = ws[n - 1];
             return (
               <FolderCard
@@ -231,11 +233,11 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
                 empty={!sub.length}
                 onOpen={() => navigate(`mes/${ym}/${n}`)}
                 onDelete={
-                  sub.length
+                  own.length
                     ? () =>
                         toTrash(
-                          sub.map((x) => x.id),
-                          `«Semana ${n}»`,
+                          own.map((x) => x.id),
+                          own.length === sub.length ? `«Semana ${n}»` : `Lo tuyo de la semana ${n}`,
                         )
                     : undefined
                 }
@@ -258,7 +260,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
       <div className="hgrid">
         {DAYS7.map((dn, d) => {
           const ss = inWeek.filter((r) => r.kind === 'session' && r.day === d);
-          if (ss.length) return ss.map((r) => <DocCard key={r.id} r={r} onDelete={() => toTrash([r.id], `«${r.name}»`)} />);
+          if (ss.length) return ss.map((r) => <DocCard key={r.id} r={r} onDelete={canRemove(r) ? () => toTrash([r.id], `«${r.name}»`) : undefined} />);
           return <AddCard key={d} label={`Crear sesión · ${dn}${wk ? ` ${dShortDay(addDaysD(wk.mon, d))}` : ''}`} onClick={() => create('session', ym, week, d)} />;
         })}
       </div>

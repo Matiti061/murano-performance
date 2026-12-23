@@ -172,14 +172,14 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dtitle">{next ? 'Sin encuesta para la próxima sesión' : 'Sin encuesta para hoy'}</p>
         <p className="dmeta">
-          Crea un link y compártelo por WhatsApp: cada jugadora elige su nombre y responde 6 preguntas de sueño, fatiga, estrés, dolor, recuperación y
+          Crea un link y compártelo por WhatsApp: cada jugadora escribe o elige su nombre y responde 6 preguntas de sueño, fatiga, estrés, dolor, recuperación y
           ganas de entrenar.
         </p>
         <div className="dbtns">
-          <Button variant="accent" icon={Link2} onClick={create} disabled={busy || !active}>
+          <Button variant="accent" icon={Link2} onClick={create} disabled={busy}>
             Crear link de wellness
           </Button>
-          {!active && <span className="hint">Primero carga el plantel.</span>}
+          {!active && <span className="hint">Si cargas el plantel, podrán elegir su nombre.</span>}
         </div>
       </div>
     );
@@ -188,7 +188,7 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
     <div className="dcard well">
       <h3>Wellness · {survey.title.replace(/^Wellness · /, '')}</h3>
       <p className="dtitle">
-        {list === null ? '…' : `${list.length} de ${active} respondieron`}
+        {list === null ? '…' : active ? `${list.length} de ${active} respondieron` : `${list.length} respondieron`}
         {!survey.open && ' · cerrada'}
       </p>
       {alerts.length > 0 ? (

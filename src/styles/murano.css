@@ -223,6 +223,13 @@ h3 {
   margin-bottom: 12px;
   font-size: 14px;
 }
+.pnote {
+  margin: 0 0 12px;
+}
+.pnote select {
+  margin-top: 6px;
+  min-height: 36px;
+}
 .hint {
   font-size: 13px;
   color: var(--text-3);
@@ -2208,6 +2215,26 @@ table.grid tr.addrow td {
 .svs input:focus-visible + span {
   outline: 3px solid var(--sky);
 }
+.svopts {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.svopts button {
+  min-height: 48px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+.svpick {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+.svb .svname,
 .svb select,
 .svb textarea {
   width: 100%;

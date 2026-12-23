@@ -101,7 +101,7 @@ export function HomeFrame({ section, top, children }: { section: string; top?: R
       )}
       {!myCats.length && (
         <div className="mwarn">
-          No tienes categorías asignadas. Pídele a la dirección técnica que te las asigne para poder crear planificaciones.
+          No tienes categorías asignadas. Pídele al supervisor que te las asigne para poder crear planificaciones.
         </div>
       )}
       {top}

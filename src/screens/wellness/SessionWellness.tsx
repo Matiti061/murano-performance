@@ -29,14 +29,14 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
       <div className="dcard well">
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dmeta">
-          Crea el link de esta sesión y compártelo por WhatsApp. Cada jugadora elige su nombre de la lista del plantel y responde 6 preguntas (sueño,
+          Crea el link de esta sesión y compártelo por WhatsApp. Cada jugadora escribe su nombre, o lo elige si está en el plantel, y responde 6 preguntas (sueño,
           fatiga, estrés, dolor muscular, recuperación y ganas de entrenar). No necesita cuenta.
         </p>
         <div className="dbtns">
           <Button
             variant="accent"
             icon={Link2}
-            disabled={busy || !players.some((p) => p.active)}
+            disabled={busy}
             onClick={async () => {
               setBusy(true);
               try {
@@ -52,7 +52,7 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
           >
             Crear link de wellness
           </Button>
-          {!players.some((p) => p.active) && <span className="hint">Primero carga el plantel de la categoría.</span>}
+          {!players.some((p) => p.active) && <span className="hint">Si cargas el plantel, podrán elegir su nombre.</span>}
         </div>
       </div>
     );

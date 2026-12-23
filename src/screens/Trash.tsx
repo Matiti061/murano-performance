@@ -6,9 +6,9 @@ import { HomeFrame } from './HomeFrame';
 
 /** Papelera: planificaciones eliminadas, para restaurar o borrar para siempre. */
 export function TrashScreen() {
-  const { docs, save, remove, attendance } = useTeam();
+  const { docs, save, remove, attendance, canRemove } = useTeam();
   const { confirm, toast } = useFeedback();
-  const list = docs.filter((p) => p.trash && !p.tpl && inUse(p)).sort((a, b) => b.trash - a.trash);
+  const list = docs.filter((p) => p.trash && !p.tpl && inUse(p) && canRemove(p)).sort((a, b) => b.trash - a.trash);
 
   const purge = async (ids: string[]) => {
     if (

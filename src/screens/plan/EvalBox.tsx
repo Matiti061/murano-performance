@@ -5,7 +5,7 @@ import { useMedia } from '../../lib/hooks';
 import type { PlanDoc, SessionEval } from '../../data/types';
 
 /** Evaluación posterior a la sesión. */
-export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChange: (fn: (d: PlanDoc) => PlanDoc) => void; presentCount?: number }) {
+export function EvalBox({ doc, onChange, presentCount, readOnly }: { doc: PlanDoc; readOnly?: boolean; onChange: (fn: (d: PlanDoc) => PlanDoc) => void; presentCount?: number }) {
   const e = doc.eval ?? emptyEval();
   const [msg, setMsg] = useState('');
   // En el celular parte plegada: se completa después de entrenar
@@ -30,7 +30,8 @@ export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChang
         )}
       </div>
       <div id="ev-body" className={folded ? 'folded' : undefined}>
-      <p className="hint">Complétala después de entrenar. Queda ligada a esta planificación y la ve la dirección técnica.</p>
+      <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <p className="hint">Complétala después de entrenar. Queda ligada a esta planificación y la ve el supervisor.</p>
       <div className="evobj">
         <b>Objetivo planificado:</b> {obj || <span className="hint">Sin objetivo registrado en la planificación</span>}
         {pm ? <span className="chip" style={{ marginLeft: 6 }}>Duración planificada: {pm} min</span> : null}
@@ -112,6 +113,7 @@ export function EvalBox({ doc, onChange, presentCount }: { doc: PlanDoc; onChang
           </span>
         )}
       </div>
+      </fieldset>
       </div>
     </section>
   );

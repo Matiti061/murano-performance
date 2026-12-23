@@ -69,7 +69,6 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
   const ok = async () => {
     if (!title.trim()) return setErr('Escribe un título.');
     if (!kinds.length) return setErr('Elige al menos un tipo de pregunta.');
-    if (!players.some((p) => p.active)) return setErr('Primero carga el plantel de la categoría: cada jugadora elige su nombre de esa lista.');
     setBusy(true);
     try {
       const s = await create({ title: title.trim(), date, kinds });
@@ -116,7 +115,10 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
             </label>
           ))}
         </fieldset>
-        <p className="hint">Las jugadoras eligen su nombre de la lista del plantel de {category}. El link no pide contraseña.</p>
+        <p className="hint">{players.some((p) => p.active)
+            ? `Cada jugadora escribe su nombre y lo elige del plantel de ${category}.`
+            : `Cada jugadora escribe su nombre. Si cargas el plantel de ${category}, podrá elegirlo.`}{' '}
+          El link no pide contraseña: compártelo solo con tu equipo y ciérralo al terminar.</p>
         {err && (
           <p className="form-error" role="alert">
             {err}

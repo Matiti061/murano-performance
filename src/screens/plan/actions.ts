@@ -62,6 +62,7 @@ export function usePlanActions() {
       const c: PlanDoc = {
         ...deepClone(p),
         id: uid(),
+        createdBy: account?.uid,
         tpl: true,
         name: `Plantilla · ${p.name || 'Planificación'}`,
         month: '',
@@ -76,7 +77,7 @@ export function usePlanActions() {
       save('docs', c);
       return c;
     },
-    [save],
+    [save, account?.uid],
   );
 
   return { create, openOrCreate, templates, saveAsTemplate };

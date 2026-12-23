@@ -36,7 +36,8 @@ export const GUIDE: GuideTab[] = [
       "No hace falta escribir lo que se hace todos los días. Escribe el énfasis: lo que quieres que se note esa semana.",
       "Si una fila no se trabaja, déjala en blanco.",
       "La caja amarilla «Ayuda memoria» de la sesión te recuerda lo que escribiste en la mensual para esa semana. Toca un recuadro para copiarlo a la celda que estás editando.",
-      "Cuando termines, usa «Enviar a revisión» para que la dirección técnica la vea.",
+      "Cuando termines, usa «Enviar a revisión» para que el supervisor la vea. Solo el supervisor puede aprobarla.",
+      "Cada entrenador edita solo sus planificaciones. Para que otro edite las tuyas, autorízalo en «Más» → «Autorizar a otros entrenadores».",
       "En el computador puedes moverte entre celdas con las flechas del teclado."
     ]
   },
@@ -276,6 +277,6 @@ export const TOUR: { t: string; x: string }[] = [
   },
   {
     "t": "Enviar a revisión",
-    "x": "Al terminar usa «Enviar a revisión»: la dirección técnica la ve, comenta y aprueba. Después de la práctica, llena la Evaluación. Puedes repetir este recorrido desde el botón «?»."
+    "x": "Al terminar usa «Enviar a revisión»: el supervisor la ve, comenta y aprueba. Después de la práctica, llena la Evaluación. Puedes repetir este recorrido desde el botón «?»."
   }
 ];

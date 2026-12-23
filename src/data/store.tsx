@@ -11,6 +11,7 @@ import {
   type CollectionName,
   type ID,
   type Member,
+  type PlanDoc,
   type Role,
   type Team,
 } from './types';
@@ -219,8 +220,18 @@ interface TeamCtx extends TeamCollections {
   members: Member[];
   /** Mi rol en el club ('owner' en modo local). */
   role: Role;
-  /** Puede ver y revisar todas las categorías (dirección técnica). */
+  /** Ve todas las categorías (supervisor y kinesiólogo). */
   staff: boolean;
+  /** Revisa y aprueba planificaciones. */
+  supervisor: boolean;
+  /** La planificación está a mi cargo. En modo local todo es propio. */
+  isMine(p: PlanDoc): boolean;
+  /** Nadie del club está a cargo de la planificación. */
+  isOrphan(p: PlanDoc): boolean;
+  /** Es mía, su entrenador me autorizó, o no tiene a nadie a cargo y soy supervisor. */
+  canEdit(p: PlanDoc): boolean;
+  /** Eliminar o restaurar: solo quien está a cargo. */
+  canRemove(p: PlanDoc): boolean;
   /** Categorías en las que puedo trabajar. */
   myCats: string[];
   category: string;
@@ -266,7 +277,18 @@ export function TeamProvider({
 
   const mine = members?.find((m) => m.uid === account?.uid);
   const role: Role = backend.kind === 'local' ? 'owner' : (mine?.role ?? (team.ownerUid && team.ownerUid === account?.uid ? 'owner' : 'coach'));
-  const staff = role === 'owner' || role === 'admin' || role === 'kine';
+  const supervisor = role === 'owner' || role === 'admin';
+  const staff = supervisor || role === 'kine';
+  // Las mismas reglas están en firestore.rules, que es donde se hacen cumplir.
+  const perms = useMemo(() => {
+    const local = backend.kind === 'local';
+    const uid = account?.uid ?? '';
+    const isMine = (p: PlanDoc) => local || (Boolean(uid) && p.createdBy === uid);
+    const isOrphan = (p: PlanDoc) => !local && members !== null && !members.some((m) => m.uid === p.createdBy);
+    const canRemove = (p: PlanDoc) => isMine(p) || (supervisor && isOrphan(p));
+    const canEdit = (p: PlanDoc) => canRemove(p) || Boolean(members?.find((m) => m.uid === p.createdBy)?.editors?.includes(uid));
+    return { isMine, isOrphan, canRemove, canEdit };
+  }, [backend.kind, account?.uid, members, supervisor]);
   const myCats = useMemo(
     () => (staff ? team.categories : team.categories.filter((c) => mine?.categories?.includes(c))),
     [staff, team.categories, mine?.categories],
@@ -306,6 +328,29 @@ export function TeamProvider({
       ),
     );
     return () => unsubs.forEach((u) => u());
+  }, [backend, team.id]);
+
+  // Encuestas publicadas con versiones anteriores: se les quitan los nombres a todas las del club
+  useEffect(() => {
+    if (!backend.maskSurvey) return;
+    const tried = new Set<ID>();
+    return backend.watch(
+      team.id,
+      'surveys',
+      (list) => {
+        for (const s of list) {
+          if (s.masked || tried.has(s.id)) continue;
+          tried.add(s.id);
+          backend
+            .maskSurvey!(s.id)
+            .then(() => backend.put(team.id, 'surveys', { ...s, masked: true }))
+            .catch(() => {
+              /* sin conexión: se intenta de nuevo la próxima vez que se abra la app */
+            });
+        }
+      },
+      () => {},
+    );
   }, [backend, team.id]);
 
   // Colecciones de la categoría activa
@@ -371,6 +416,8 @@ export function TeamProvider({
       members: members ?? [],
       role,
       staff,
+      supervisor,
+      ...perms,
       myCats,
       category,
       setCategory,
@@ -381,7 +428,7 @@ export function TeamProvider({
       saveMany,
       remove,
     }),
-    [data, team, members, role, staff, myCats, category, setCategory, me, setMe, loadedSet, membersReady, save, saveMany, remove],
+    [data, team, members, role, staff, supervisor, perms, myCats, category, setCategory, me, setMe, loadedSet, membersReady, save, saveMany, remove],
   );
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

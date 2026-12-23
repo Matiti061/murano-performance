@@ -11,19 +11,19 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 | Sección | Qué hace |
 |---|---|
 | **Inicio** | Semana actual del mes, estadísticas, próxima sesión (con acceso a asistencia) y wellness del día con alertas. Debajo, las carpetas: categoría → mes → semana → día. |
-| **Planificaciones** | Mensual (una columna por semana y acceso directo a cada día) y sesión (bloques con minutos, ejercicio y dibujo, totales de cancha y del día, aviso si supera el horario). Objetivos técnicos y tácticos que la sesión hereda de la mensual, «Ayuda memoria», revisión por la dirección técnica, evaluación posterior a la sesión, plantillas, duplicar, exportar e importar (también desde la app anterior). |
+| **Planificaciones** | Mensual (una columna por semana y acceso directo a cada día) y sesión (bloques con minutos, ejercicio y dibujo, totales de cancha y del día, aviso si supera el horario). Objetivos técnicos y tácticos que la sesión hereda de la mensual, «Ayuda memoria», revisión y aprobación del supervisor, edición solo por el entrenador a cargo y quienes autorice, evaluación posterior a la sesión, plantillas, duplicar, exportar e importar (también desde la app anterior). |
 | **Biblioteca** | Ejercicios base del club y los que suben los entrenadores, con filtros, ficha completa y dibujo. Se insertan en la sesión con un toque. |
 | **Calendario** | Eventos del club o de cada categoría (campeonatos, amistosos, reuniones…) y las sesiones planificadas. |
 | **Plantel y asistencia** | Jugadores por categoría, asistencia por sesión con RPE opcional, planilla de 30/90 días y carga (sRPE). |
-| **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora elige su nombre del plantel y responde sueño, fatiga, estrés, dolor, recuperación y ganas. El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
+| **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora escribe su nombre (o lo elige si está en el plantel) y responde sueño, fatiga, estrés, dolor, recuperación y ganas. El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
 | **Estadística** | Importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
 | **Análisis** | Minutos planificados y ejecutados, carga interna, distribución de contenidos y cumplimiento de objetivos. |
-| **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (dirección técnica, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
+| **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (supervisor, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
 
 ## Cómo se guardan los datos
 
 - **Modo local (sin cuenta):** todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
-- **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. Cada equipo tiene un **código de invitación**: quien lo tenga e inicie sesión se suma como entrenador y ve y edita lo mismo.
+- **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. Cada equipo tiene un **código de invitación**: quien lo tenga e inicie sesión se suma como entrenador. Cada uno edita sus planificaciones; las de otro, solo si ese entrenador lo autoriza. Solo el supervisor (o quien creó el club) aprueba.
 - **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Al importarlo se crea un equipo nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
 - Si dos entrenadores editan **la misma sesión al mismo tiempo**, gana el último cambio guardado. La asistencia se guarda aparte de la sesión, así que tomar lista y editar el plan a la vez no se pisan.
 

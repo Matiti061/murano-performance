@@ -39,8 +39,8 @@ export function MyDataDialog({ open, onClose }: { open: boolean; onClose: () => 
       }
     >
       <p className="hint">
-        Tu nombre se completa solo como «Entrenador» en cada planificación nueva. Los días de entrenamiento son los que se muestran por defecto en la
-        semanal; los demás se pueden ver con un botón.
+        Tu nombre se completa solo como «Entrenador» en cada planificación nueva. Los días de entrenamiento son los que se destacan en
+        la mensual al elegir una sesión.
       </p>
       <label className="fld" style={{ marginTop: 12 }}>
         Tu nombre

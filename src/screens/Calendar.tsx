@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useTeam } from '../data/store';
-import { addDaysD, cap, DAYS7, isoDate, MESES } from '../data/club';
+import { addDaysD, cap, DAYS7, inUse, isoDate, MESES } from '../data/club';
 import type { ClubEvent, EventType } from '../data/types';
 import { Modal } from '../components/Modal';
 import { Button, Segmented } from '../components/ui';
@@ -244,7 +244,7 @@ function EventDialog({ ev, onClose }: { ev: ClubEvent | null; onClose: () => voi
   if (!v || !ev) return null;
   const can = !ev.id || !ev.ownerUid || ev.ownerUid === account?.uid || staff;
   const set = (p: Partial<ClubEvent>) => setV((x) => (x ? { ...x, ...p } : x));
-  const plans = docs.filter((p) => !p.trash && !p.tpl).slice(0, 200);
+  const plans = docs.filter((p) => !p.trash && !p.tpl && inUse(p)).slice(0, 200);
   const ok = () => {
     if (!v.title.trim()) return setErr('Escribe un título.');
     if (!v.date) return setErr('Elige la fecha.');

@@ -8,6 +8,7 @@ import {
   emptyEval,
   findSlot,
   FUND_GUESS,
+  isoDate,
   kindLabel,
   monthLabel,
   monthWeeks,
@@ -121,6 +122,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
 
   const par = parentObj(docs, doc);
   const wk = monthWeeks(doc.month)[doc.week - 1];
+  const todayIso = isoDate(new Date());
   const att = attendance.find((a) => a.sessionId === doc.id);
   const presentCount = att ? Object.values(att.records).filter((r) => ['P', 'L', 'I'].includes(r.status)).length : undefined;
 
@@ -158,7 +160,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
 
   // ---- Descarga en PDF ----
   const [pdfBusy, setPdfBusy] = useState(false);
-  const family = doc.tpl || (doc.kind !== 'month' && doc.kind !== 'week') ? [] : withChildren(doc, docs);
+  const family = doc.tpl || doc.kind !== 'month' ? [] : withChildren(doc, docs);
   const savePdf = async (complete = false) => {
     if (pdfBusy) return;
     setMore(false);
@@ -227,24 +229,14 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       return { ...d, cells };
     });
 
-  // ---- Ayuda memoria: lo escrito en el nivel de arriba ----
+  // ---- Ayuda memoria: lo que dice la mensual para esta semana ----
   const ayuda = useMemo(() => {
-    if (doc.kind === 'week') {
-      const m = findSlot(docs, 'month', doc.category, doc.month);
-      if (!m) return null;
-      const j = doc.week - 1;
-      const items = [...MONTHLY.slice(0, 2), ...MONTHLY.slice(2)].flatMap((s) =>
-        s.r.map((r) => [r[1], (m.cells[`${r[0]}_${j}`] ?? '').trim()] as const).filter(([, v]) => v),
-      );
-      return { from: 'la mensual', items };
-    }
-    if (doc.kind === 'session') {
-      const w = findSlot(docs, 'week', doc.category, doc.month, doc.week);
-      if (!w) return null;
-      const items = WEEKLY.flatMap((s) => s.r.map((r) => [r[1], (w.cells[`${r[0]}_${doc.day}`] ?? '').trim()] as const).filter(([, v]) => v));
-      return { from: 'la semanal', items };
-    }
-    return null;
+    if (doc.kind !== 'session' && doc.kind !== 'week') return null;
+    const m = findSlot(docs, 'month', doc.category, doc.month);
+    if (!m) return null;
+    const j = doc.week - 1;
+    const items = MONTHLY.flatMap((s) => s.r.map((r) => [r[1], (m.cells[`${r[0]}_${j}`] ?? '').trim()] as const).filter(([, v]) => v));
+    return { items };
   }, [doc, docs]);
 
   const copyToFocused = (text: string) => {
@@ -369,7 +361,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
               rows={1}
               readOnly={ro}
               value={doc.obj.text}
-              placeholder="Opcional. Se puede editar sin tocar el nivel superior."
+              placeholder={doc.kind === 'month' ? 'Opcional.' : 'Opcional. Se puede editar sin cambiar la mensual.'}
               onChange={(e) => update((d) => ({ ...d, obj: { ...d.obj, text: e.target.value } }))}
             />
           </label>
@@ -453,21 +445,38 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       </div>
 
       {/* Accesos a semanas / sesiones / meses */}
-      {section === 'plan' && doc.kind === 'month' && (
+      {section === 'plan' && doc.kind === 'month' && !doc.tpl && (
         <div className="kids no-print">
-          <h3>Semanas de {monthLabel(doc.month)}</h3>
-          <p className="hint">Cada semana tiene su planificación semanal. Desde ella llegas a las sesiones.</p>
-          <div className="kgrid">
-            {monthWeeks(doc.month).map((w) => {
-              const f = findSlot(docs, 'week', doc.category, doc.month, w.n);
-              return (
-                <button key={w.n} type="button" className={`kbtn ${f ? 'has' : ''}`} onClick={() => kid('week', doc.month, w.n)}>
-                  <b>Semana {w.n}</b>
-                  <span>{weekRange(w)}</span>
-                  <em>{f ? 'Abrir semanal' : '+ Crear semanal'}</em>
-                </button>
-              );
-            })}
+          <h3>Sesiones de {monthLabel(doc.month)}</h3>
+          <p className="hint">Toca un día para abrir su sesión o crearla.</p>
+          <div className="wkl">
+            {monthWeeks(doc.month).map((w) => (
+              <section key={w.n} className="wkr" aria-label={`Semana ${w.n}`}>
+                <p>
+                  <b>Semana {w.n}</b> <span>{weekRange(w)}</span>
+                </p>
+                <div className="wkd">
+                  {DAYS7.map((dn, d) => {
+                    const f = findSlot(docs, 'session', doc.category, doc.month, w.n, d);
+                    const day = addDaysD(w.mon, d);
+                    const rest = !f && me.days && !me.days.includes(d);
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`wkb ${f ? 'has' : ''} ${rest ? 'rest' : ''} ${isoDate(day) === todayIso ? 'today' : ''}`}
+                        aria-label={`${f ? 'Abrir' : 'Crear'} sesión del ${dn.toLowerCase()} ${dShortDay(day)}`}
+                        onClick={() => kid('session', doc.month, w.n, d)}
+                      >
+                        <span>{dn.slice(0, 3)}</span>
+                        <b>{day.getDate()}</b>
+                        <em>{f ? 'Abrir' : '+'}</em>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         </div>
       )}
@@ -520,7 +529,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           )}
           {ayuda && !ro && (
             <details className="ayb no-print" open={!compact}>
-              <summary>Ayuda memoria · lo que dice {ayuda.from}</summary>
+              <summary>Ayuda memoria · lo que dice la mensual para esta semana</summary>
               {ayuda.items.length ? (
                 <>
                   <p>Toca un recuadro para copiarlo a la celda que estás editando.</p>
@@ -533,7 +542,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
                   </div>
                 </>
               ) : (
-                <p>{ayuda.from === 'la mensual' ? 'La mensual todavía no tiene nada escrito para esta semana.' : 'La semanal todavía no tiene nada escrito para este día.'}</p>
+                <p>La mensual todavía no tiene nada escrito para esta semana.</p>
               )}
             </details>
           )}
@@ -585,8 +594,8 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
             <button type="button" disabled={pdfBusy} onClick={() => void savePdf(true)}>
               <Files size={24} aria-hidden />
               <div>
-                <b>{doc.kind === 'month' ? 'PDF del mes completo' : 'PDF de la semana completa'}</b>
-                <span>{doc.kind === 'month' ? 'Con sus semanas y sesiones, en un solo archivo' : 'Con sus sesiones, en un solo archivo'}</span>
+                <b>PDF del mes completo</b>
+                <span>Con sus sesiones, en un solo archivo</span>
               </div>
             </button>
           )}
@@ -616,7 +625,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
             <Copy size={24} aria-hidden />
             <div>
               <b>Duplicar</b>
-              <span>Copiar a otro mes, semana, día o categoría</span>
+              <span>{doc.kind === 'month' ? 'Copiar a otro mes o categoría' : 'Copiar a otro día, semana o categoría'}</span>
             </div>
           </button>
           <button

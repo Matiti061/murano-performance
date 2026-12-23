@@ -410,6 +410,12 @@ export function blankDoc(kind: DocKind, category: string): PlanDoc {
   };
 }
 
+/**
+ * La app trabaja con la mensual y las sesiones. Las anuales y semanales hechas antes
+ * se conservan en los datos y en las copias de seguridad, pero no se muestran.
+ */
+export const inUse = (p: Pick<PlanDoc, 'kind'>) => p.kind === 'month' || p.kind === 'session';
+
 const live = (docs: PlanDoc[]) => docs.filter((p) => !p.trash && !p.tpl);
 
 export function findSlot(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, w = 0, d = -1): PlanDoc | null {
@@ -426,27 +432,11 @@ export function findYear(docs: PlanDoc[], cat: string, y: string): PlanDoc | nul
   return l[0] ?? null;
 }
 
-/** Objetivos del nivel superior (anual → mensual → semanal → sesión). */
+/** Objetivos de la mensual, para la sesión. */
 export function parentObj(docs: PlanDoc[], p: PlanDoc): (Objectives & { from: string }) | null {
-  if (p.kind === 'month') {
-    const y = findYear(docs, p.category, p.month.slice(0, 4));
-    const m = monthNum(p.month);
-    if (!y || m < 0 || !y.annualObj) return null;
-    return { tec: [...y.annualObj[m].tec], tac: [...y.annualObj[m].tac], text: y.cells[`obj_${m}`] ?? '', from: 'el plan anual' };
-  }
-  const pr =
-    p.kind === 'week'
-      ? findSlot(docs, 'month', p.category, p.month)
-      : p.kind === 'session'
-        ? findSlot(docs, 'week', p.category, p.month, p.week)
-        : null;
+  const pr = p.kind === 'session' || p.kind === 'week' ? findSlot(docs, 'month', p.category, p.month) : null;
   if (!pr) return null;
-  return {
-    tec: [...pr.obj.tec],
-    tac: [...pr.obj.tac],
-    text: pr.obj.text,
-    from: p.kind === 'week' ? 'la planificación mensual' : 'la planificación semanal',
-  };
+  return { tec: [...pr.obj.tec], tac: [...pr.obj.tac], text: pr.obj.text, from: 'la planificación mensual' };
 }
 
 /** Crea una planificación nueva en su lugar de la jerarquía, heredando datos del nivel superior. */
@@ -465,10 +455,9 @@ export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, 
     const dd = dateOf(ym, w, d);
     p.name = sessionName(ym, w, d);
     if (dd) p.date = isoDate(dd);
-    const wk = findSlot(docs, 'week', cat, ym, w);
     const ses = live(docs).find((x) => x.kind === 'session' && x.category === cat && x.tStart);
-    p.tStart = wk?.tStart || ses?.tStart || '';
-    p.tEnd = wk?.tEnd || ses?.tEnd || '';
+    p.tStart = ses?.tStart || '';
+    p.tEnd = ses?.tEnd || '';
   }
   const o = parentObj(docs, p);
   if (o) p.obj = { tec: o.tec, tac: o.tac, text: o.text };

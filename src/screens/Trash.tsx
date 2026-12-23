@@ -1,5 +1,5 @@
 import { useTeam } from '../data/store';
-import { dShort, kindLabel, monthLabel } from '../data/club';
+import { dShort, inUse, kindLabel, monthLabel } from '../data/club';
 import { Button } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { HomeFrame } from './HomeFrame';
@@ -8,7 +8,7 @@ import { HomeFrame } from './HomeFrame';
 export function TrashScreen() {
   const { docs, save, remove, attendance } = useTeam();
   const { confirm, toast } = useFeedback();
-  const list = docs.filter((p) => p.trash && !p.tpl).sort((a, b) => b.trash - a.trash);
+  const list = docs.filter((p) => p.trash && !p.tpl && inUse(p)).sort((a, b) => b.trash - a.trash);
 
   const purge = async (ids: string[]) => {
     if (

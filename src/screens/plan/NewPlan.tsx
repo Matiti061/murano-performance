@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, CalendarRange, Clock3, Rows3 } from 'lucide-react';
+import { CalendarDays, Clock3 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useTeam } from '../../data/store';
@@ -12,9 +12,7 @@ export function NewPlanSheet({ open, onClose }: { open: boolean; onClose: () => 
   const [kind, setKind] = useState<DocKind | null>(null);
   const items: [DocKind, typeof CalendarDays, string, string][] = [
     ['month', CalendarDays, 'Mensual', 'Objetivos y semanas del mes'],
-    ['week', Rows3, 'Semanal', 'Los días de entrenamiento de una semana'],
     ['session', Clock3, 'Sesión', 'La práctica de un día'],
-    ['year', CalendarRange, 'Plan anual', 'Objetivos de cada mes del año'],
   ];
   return (
     <>
@@ -59,7 +57,6 @@ export function NewPlanDialog({
   const { myCats, category, setCategory } = useTeam();
   const { openOrCreate } = usePlanActions();
   const [ym, setYm] = useState(ymNow());
-  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [w, setW] = useState(1);
   const [d, setD] = useState(0);
   const [err, setErr] = useState('');
@@ -75,16 +72,16 @@ export function NewPlanDialog({
   }, [kind, initial?.ym, initial?.w, initial?.d]);
 
   const weeks = monthWeeks(ym);
-  const title = kind === 'month' ? 'Nueva planificación mensual' : kind === 'week' ? 'Nueva planificación semanal' : kind === 'session' ? 'Nueva sesión' : 'Nuevo plan anual';
+  const title = kind === 'session' ? 'Nueva sesión' : 'Nueva planificación mensual';
 
   const ok = () => {
     if (!kind) return;
     if (!category) return setErr('Elige la categoría.');
-    if (kind !== 'year' && !/^\d{4}-\d{2}$/.test(ym)) return setErr('Elige el mes.');
-    if ((kind === 'week' || kind === 'session') && !weeks.some((x) => x.n === w)) return setErr('Elige la semana.');
-    const target = kind === 'year' ? `${year}-01` : ym;
-    const r = openOrCreate(kind, target, kind === 'week' || kind === 'session' ? w : 0, kind === 'session' ? d : -1);
-    if (r === 'tpl') setTplFor({ kind, ym: target, w: kind === 'week' || kind === 'session' ? w : 0, d: kind === 'session' ? d : -1 });
+    if (!/^\d{4}-\d{2}$/.test(ym)) return setErr('Elige el mes.');
+    if (kind === 'session' && !weeks.some((x) => x.n === w)) return setErr('Elige la semana.');
+    const slot = kind === 'session' ? { w, d } : { w: 0, d: -1 };
+    const r = openOrCreate(kind, ym, slot.w, slot.d);
+    if (r === 'tpl') setTplFor({ kind, ym, ...slot });
     onClose();
   };
 
@@ -104,7 +101,7 @@ export function NewPlanDialog({
           </>
         }
       >
-        {kind === 'month' && <p className="hint">Primero la mensual. Desde ahí creas las semanas y, desde cada semana, las sesiones diarias.</p>}
+        {kind === 'month' && <p className="hint">Primero la mensual. Desde ahí creas la sesión de cada día.</p>}
         <div className="stack" style={{ marginTop: 10 }}>
           <label className="fld">
             Categoría
@@ -115,18 +112,11 @@ export function NewPlanDialog({
               ))}
             </select>
           </label>
-          {kind === 'year' ? (
-            <label className="fld">
-              Año
-              <input type="number" min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} />
-            </label>
-          ) : (
-            <label className="fld">
-              Mes
-              <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} />
-            </label>
-          )}
-          {(kind === 'week' || kind === 'session') && (
+          <label className="fld">
+            Mes
+            <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} />
+          </label>
+          {kind === 'session' && (
             <label className="fld">
               Semana
               <select value={w} onChange={(e) => setW(Number(e.target.value))}>

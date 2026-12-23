@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ClipboardCheck, HeartPulse, Link2, PlayCircle } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { dayMins, fmtMin, hasContent, svAlerts, todayLabel, weekInfo } from '../data/club';
+import { dayMins, fmtMin, hasContent, inUse, svAlerts, todayLabel, weekInfo } from '../data/club';
 import { teamAttendancePct } from '../data/stats';
 import { addDays, todayISO } from '../lib/util';
 import { navigate } from '../lib/router';
@@ -16,7 +16,7 @@ export function Dashboard() {
   const { docs, players, attendance, surveys, myCats, category } = useTeam();
   const { backend } = useApp();
   const { fmtDate } = useI18n();
-  const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl), [docs]);
+  const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl && inUse(p)), [docs]);
   const done = live.filter(hasContent);
   const active = players.filter((p) => p.active);
   const today = todayISO();
@@ -41,7 +41,6 @@ export function Dashboard() {
   done.forEach((p) => counts[p.kind]++);
   const breakdown = [
     counts.month && `${counts.month} ${counts.month === 1 ? 'mensual' : 'mensuales'}`,
-    counts.week && `${counts.week} ${counts.week === 1 ? 'semanal' : 'semanales'}`,
     counts.session && `${counts.session} ${counts.session === 1 ? 'sesión' : 'sesiones'}`,
   ]
     .filter(Boolean)
@@ -94,7 +93,7 @@ function NextSession({ next, fmtDate }: { next?: PlanDoc; fmtDate: (iso: string,
       <div className="dcard now">
         <h3>Próxima sesión</h3>
         <p className="dtitle">No hay sesiones planificadas</p>
-        <p className="dmeta">Crea la semanal y, desde ella, las sesiones de cada día. Así el equipo sabe qué viene.</p>
+        <p className="dmeta">Elige un día de esta semana y arma la sesión. Así el equipo sabe qué viene.</p>
         <div className="dbtns">
           <Button variant="accent" onClick={() => navigate(`mes/${now.ym}/${now.n}`)}>
             Planificar esta semana

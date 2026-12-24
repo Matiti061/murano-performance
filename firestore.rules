@@ -3,7 +3,8 @@ rules_version = '2';
 // Reglas de seguridad de Firestore para Murano Performance.
 // - Cada usuario solo ve los clubes de los que es miembro.
 // - Para unirse a un club hay que conocer su código de invitación.
-// - Quien creó el club y el supervisor (admin) asignan roles y categorías.
+// - El club es uno solo (Murano Puerto Montt): desde la app no se crean ni se borran clubes.
+// - Los administradores asignan roles y categorías, y cambian los datos y el código del club.
 // - Cada entrenador edita sus planificaciones; las de otro, solo si ese entrenador lo autorizó.
 // - Solo el supervisor (o quien creó el club) aprueba planificaciones.
 // - Las encuestas de wellness se responden sin cuenta, solo con el link.
@@ -89,19 +90,16 @@ service cloud.firestore {
     // Códigos de invitación: se pueden leer de a uno (no listar)
     match /invites/{code} {
       allow get: if signedIn();
-      allow create: if signedIn()
-        && getAfter(teamPath(request.resource.data.teamId)).data.ownerUid == request.auth.uid
+      allow create: if isAdmin(request.resource.data.teamId)
         && getAfter(teamPath(request.resource.data.teamId)).data.inviteCode == code;
-      allow delete: if isOwner(resource.data.teamId);
+      allow delete: if isAdmin(resource.data.teamId);
     }
 
     match /teams/{teamId} {
       allow get: if isMember(teamId);
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow update: if isMember(teamId)
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && (request.resource.data.inviteCode == resource.data.inviteCode || isOwner(teamId));
-      allow delete: if isOwner(teamId);
+      allow create, delete: if false;
+      allow update: if isAdmin(teamId)
+        && request.resource.data.ownerUid == resource.data.ownerUid;
 
       match /members/{userId} {
         allow read: if isMember(teamId);

@@ -3,6 +3,7 @@
 
 import type { Backend } from './backend';
 import { DEFAULT_CATEGORIES, emptyEval } from './club';
+import { readAll } from './readAll';
 import {
   COLLECTIONS,
   type Attendance,
@@ -16,6 +17,7 @@ import {
   type Exercise,
   type Match,
   type ID,
+  type PlanComment,
   type PlanDoc,
   type PlanStatus,
   type Player,
@@ -132,6 +134,14 @@ function cleanEval(v: unknown): SessionEval | undefined {
   };
 }
 
+function cleanComments(v: unknown): PlanComment[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v
+    .filter(isObj)
+    .slice(-80)
+    .map((c) => ({ id: id(c.id), at: num(c.at, 0, 1e14) ?? 0, by: s(c.by, 120), text: s(c.text), status: PSTATUS.find((x) => x === c.status) }));
+}
+
 const now = () => Date.now();
 const cat = (v: unknown) => s(v, 60);
 
@@ -227,6 +237,8 @@ const cleaners: { [K in CollectionName]: (v: Obj) => CollectionMap[K] | null } =
       eval: cleanEval(v.eval),
       trash: num(v.trash, 0, 1e14) ?? 0,
       tpl: v.tpl === true,
+      comments: cleanComments(v.comments),
+      createdBy: str(v.createdBy, 128) || undefined,
       updatedAt: now(),
     };
   },
@@ -364,7 +376,51 @@ export function parseBackup(text: string): TeamBackup {
   };
 }
 
-/** Crea un club nuevo con el contenido del respaldo. Devuelve el id del club. */
+/** Parte la lista en envíos chicos: Firestore acepta hasta 10 MB por envío. */
+export function chunk<T>(list: T[], maxItems = 100, maxChars = 3_000_000): T[][] {
+  const out: T[][] = [];
+  let cur: T[] = [];
+  let size = 0;
+  for (const x of list) {
+    const n = JSON.stringify(x).length;
+    if (cur.length && (cur.length >= maxItems || size + n > maxChars)) {
+      out.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(x);
+    size += n;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+/**
+ * Agrega al club lo que trae el respaldo y todavía no está. No pisa ni borra nada,
+ * así que se puede repetir. Devuelve cuántos elementos se agregaron.
+ * @param as quién lo hace: un entrenador solo puede agregar planificaciones propias y en borrador
+ */
+export async function addToTeam(backend: Backend, teamId: ID, backup: TeamBackup, as: { uid: string; admin: boolean; members: string[]; own?: boolean }): Promise<number> {
+  const current = await readAll(backend, teamId, true);
+  let n = 0;
+  for (const coll of COLLECTIONS) {
+    const have = new Set((current[coll] as { id: ID }[]).map((d) => d.id));
+    let docs = (backup.data[coll] as CollectionMap[typeof coll][]).filter((d) => !have.has(d.id));
+    if (coll === 'docs')
+      docs = (docs as PlanDoc[]).map((p) =>
+        as.own || !as.admin
+          ? { ...p, createdBy: as.uid, status: 'borrador' as const, comments: [] }
+          : { ...p, createdBy: p.createdBy && as.members.includes(p.createdBy) ? p.createdBy : undefined },
+      ) as typeof docs;
+    for (const part of chunk(docs)) {
+      await backend.putMany(teamId, coll, part);
+      n += part.length;
+    }
+  }
+  return n;
+}
+
+/** Crea un club nuevo con el contenido del respaldo (solo sin cuenta). Devuelve el id del club. */
 export async function importAsNewTeam(backend: Backend, backup: TeamBackup): Promise<ID> {
   const team = await backend.createTeam({ name: backup.team.name, season: backup.team.season, categories: backup.team.categories });
   for (const coll of COLLECTIONS) {

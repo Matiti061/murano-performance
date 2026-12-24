@@ -31,9 +31,10 @@ export interface Backend {
   readonly kind: 'local' | 'cloud';
 
   watchTeams(cb: (teams: Team[]) => void, onError?: (e: Error) => void): Unsub;
+  /** Solo sin cuenta: en la nube el club es uno solo. */
   createTeam(input: TeamInput): Promise<Team>;
   updateTeam(id: ID, patch: Partial<Pick<Team, 'name' | 'categories' | 'season'>>): Promise<void>;
-  /** Borra el club y todos sus datos. En la nube solo puede hacerlo quien lo creó. */
+  /** Borra el club y todos sus datos. Solo sin cuenta. */
   deleteTeam(id: ID): Promise<void>;
 
   /** Observa una colección; con `category` solo trae los documentos de esa categoría. */

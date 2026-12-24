@@ -23,8 +23,8 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 ## Cómo se guardan los datos
 
 - **Modo local (sin cuenta):** todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
-- **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. Cada equipo tiene un **código de invitación**: quien lo tenga e inicie sesión se suma como entrenador. Cada uno edita sus planificaciones; las de otro, solo si ese entrenador lo autoriza. Solo el supervisor (o quien creó el club) aprueba.
-- **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Al importarlo se crea un equipo nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
+- **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. El club es **uno solo**, Murano Puerto Montt: desde la app no se crean ni se borran clubes. Los entrenadores crean su cuenta y se unen con el **código de invitación**; los administradores les asignan rol y categorías. Cada uno edita sus planificaciones; las de otro, solo si ese entrenador lo autoriza. Solo los administradores aprueban.
+- **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Con cuenta, al importarlo se agrega al club lo que falte, sin pisar nada; sin cuenta, se crea un club nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
 - **Datos de la app anterior (Supabase):** en Ajustes, el supervisor los carga desde los archivos exportados. Los pasos están en [docs/traer-datos-de-supabase.md](docs/traer-datos-de-supabase.md).
 - Si dos entrenadores editan **la misma sesión al mismo tiempo**, gana el último cambio guardado. La asistencia se guarda aparte de la sesión, así que tomar lista y editar el plan a la vez no se pisan.
 

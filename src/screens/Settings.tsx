@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CloudUpload, Copy, DatabaseBackup, Download, FileUp, LogIn, LogOut, RefreshCw, Share2, ShieldCheck, Smartphone, Trash2, UserCheck, UserMinus, UserRound } from 'lucide-react';
 import { Button, Field, PageHeader, Section, Segmented } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { useApp, useTeam } from '../data/store';
-import { buildBackup, importAsNewTeam, parseBackup } from '../data/backup';
+import { addToTeam, buildBackup, importAsNewTeam, parseBackup } from '../data/backup';
+import { copyLocalTeam, localTeams } from '../data/migrate';
 import type { Member, Role, Team } from '../data/types';
 import { readAll } from '../data/readAll';
 import { DEFAULT_CATEGORIES } from '../data/club';
@@ -31,7 +32,12 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
   const backend = app.backend!;
   const isCloud = backend.kind === 'cloud';
-  const isOwner = !isCloud || team.team.ownerUid === app.account?.uid;
+  // Con cuenta el club es uno solo: no se borra, y los administradores no salen de él desde aquí
+  const canLeave = isCloud && !canAdmin;
+  const [locals, setLocals] = useState<Team[]>([]);
+  useEffect(() => {
+    if (isCloud) localTeams().then(setLocals).catch(() => setLocals([]));
+  }, [isCloud]);
 
   const { draft, update } = useEditableDoc<Team>(team.team, (d) =>
     backend.updateTeam(d.id, { name: d.name.trim() || team.team.name, season: d.season, categories: d.categories }).catch((e) => toast(t(errorKey(e)), 'error')),
@@ -56,10 +62,27 @@ export function SettingsScreen() {
     setBusy(true);
     try {
       const backup = parseBackup(await file.text());
+      if (isCloud) {
+        const n = await addToTeam(backend, team.team.id, backup, { uid: app.account!.uid, admin: canAdmin, members: team.members.map((m) => m.uid) });
+        toast(t('backup.restored', { n }));
+        return;
+      }
       const id = await importAsNewTeam(backend, backup);
       app.selectTeam(id);
       toast(t('backup.imported', { name: backup.team.name }));
       navigate('', { replace: true });
+    } catch (e) {
+      toast(t(errorKey(e)), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copyLocal = async (local: Team) => {
+    setBusy(true);
+    try {
+      const n = await copyLocalTeam(local.id, backend, team.team.id, app.account!.uid);
+      toast(t('team.uploaded', { n }));
     } catch (e) {
       toast(t(errorKey(e)), 'error');
     } finally {
@@ -107,7 +130,7 @@ export function SettingsScreen() {
   const deleteTeam = async () => {
     const ok = await confirm({
       title: t('team.deleteTitle', { name: team.team.name }),
-      text: isCloud ? t('team.deleteTextCloud') : t('team.deleteText'),
+      text: t('team.deleteText'),
       confirmLabel: t('common.delete'),
       danger: true,
     });
@@ -146,11 +169,11 @@ export function SettingsScreen() {
           {draft && (
             <div className="stack">
               <Field label={t('team.name')} htmlFor="tm-name">
-                <input id="tm-name" className="input" value={draft.name} maxLength={60} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
+                <input id="tm-name" className="input" value={draft.name} maxLength={60} disabled={!canAdmin} onChange={(e) => update((d) => ({ ...d, name: e.target.value }))} />
               </Field>
               <div className="row-2">
                 <Field label={t('team.season')} htmlFor="tm-season">
-                  <input id="tm-season" className="input" value={draft.season ?? ''} maxLength={20} onChange={(e) => update((d) => ({ ...d, season: e.target.value }))} />
+                  <input id="tm-season" className="input" value={draft.season ?? ''} maxLength={20} disabled={!canAdmin} onChange={(e) => update((d) => ({ ...d, season: e.target.value }))} />
                 </Field>
               </div>
               <div>
@@ -209,7 +232,7 @@ export function SettingsScreen() {
                 <Button icon={Share2} variant="primary" onClick={shareCode}>
                   {t('share.share')}
                 </Button>
-                {isOwner && (
+                {canAdmin && (
                   <Button icon={RefreshCw} variant="ghost" onClick={regenerate}>
                     {t('share.regen')}
                   </Button>
@@ -259,14 +282,16 @@ export function SettingsScreen() {
 
         <Section title={t('settings.data')}>
           <div className="stack">
-            <p className="muted small">{t('backup.text')}</p>
+            <p className="muted small">{t(isCloud ? 'backup.textCloud' : 'backup.text')}</p>
             <div className="row-actions">
               <Button icon={Download} onClick={exportTeam}>
                 {t('backup.exportBtn')}
               </Button>
-              <Button icon={FileUp} variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-                {t('backup.importBtn')}
-              </Button>
+              {canAdmin && (
+                <Button icon={FileUp} variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
+                  {t('backup.importBtn')}
+                </Button>
+              )}
               <input
                 ref={fileRef}
                 type="file"
@@ -279,6 +304,18 @@ export function SettingsScreen() {
                 }}
               />
             </div>
+            {locals.length > 0 && (
+              <>
+                <p className="muted small">{t('team.uploadText')}</p>
+                <div className="row-actions">
+                  {locals.map((x) => (
+                    <Button key={x.id} icon={CloudUpload} onClick={() => copyLocal(x)} disabled={busy}>
+                      Copiar «{x.name}» al club
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
             {canAdmin && (
               <>
                 <p className="muted small">¿Tienes planificaciones en la app anterior de Murano? Tráelas con los archivos exportados desde Supabase.</p>
@@ -305,9 +342,6 @@ export function SettingsScreen() {
                 {t('settings.signedAs')} <strong>{app.account?.email}</strong>
               </p>
               <div className="row-actions">
-                <Button icon={CloudUpload} variant="ghost" onClick={() => navigate('equipos')}>
-                  {t('team.addOrJoin')}
-                </Button>
                 <Button icon={LogOut} onClick={app.signOut}>
                   {t('settings.signOut')}
                 </Button>
@@ -322,19 +356,21 @@ export function SettingsScreen() {
           )}
         </Section>
 
-        <Section title={t('settings.danger')}>
-          <div className="row-actions">
-            {isOwner ? (
-              <Button variant="danger" icon={Trash2} onClick={deleteTeam} disabled={busy}>
-                {t('team.delete')}
-              </Button>
-            ) : (
-              <Button variant="danger" icon={UserMinus} onClick={leaveTeam}>
-                {t('team.leave')}
-              </Button>
-            )}
-          </div>
-        </Section>
+        {(!isCloud || canLeave) && (
+          <Section title={t('settings.danger')}>
+            <div className="row-actions">
+              {canLeave ? (
+                <Button variant="danger" icon={UserMinus} onClick={leaveTeam}>
+                  {t('team.leave')}
+                </Button>
+              ) : (
+                <Button variant="danger" icon={Trash2} onClick={deleteTeam} disabled={busy}>
+                  {t('team.delete')}
+                </Button>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section title={t('settings.about')} className="span-2">
           <p className="muted small">{t('settings.aboutText', { v: __APP_VERSION__ })}</p>
@@ -347,7 +383,7 @@ export function SettingsScreen() {
 
 const ROLES: [Role, string][] = [
   ['coach', 'Entrenador'],
-  ['admin', 'Supervisor'],
+  ['admin', 'Administrador y supervisor'],
   ['kine', 'Kinesiólogo'],
 ];
 
@@ -361,7 +397,7 @@ function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; ca
   const cats = m.categories ?? [];
   const upd = (patch: Partial<Pick<Member, 'role' | 'categories'>>) =>
     app.backend?.updateMember?.(team.id, m.uid, patch).catch(() => toast('No se pudo guardar. Revisa tu conexión.', 'error'));
-  const roleLabel = m.role === 'owner' ? 'Administrador y supervisor (creó el club)' : (ROLES.find((r) => r[0] === m.role)?.[1] ?? 'Entrenador');
+  const roleLabel = m.role === 'owner' ? 'Administrador y supervisor' : (ROLES.find((r) => r[0] === m.role)?.[1] ?? 'Entrenador');
   const seesAll = m.role !== 'coach';
   return (
     <li style={{ flexWrap: 'wrap' }}>
@@ -385,7 +421,7 @@ function MemberRow({ m, me, canAdmin, categories }: { m: Member; me: boolean; ca
       {open && editable && (
         <div style={{ flexBasis: '100%', padding: '8px 0 4px' }} className="stack">
           <label className="fld">
-            Rol (solo el supervisor aprueba planificaciones)
+            Rol (solo los administradores aprueban planificaciones)
             <select value={m.role} onChange={(e) => upd({ role: e.target.value as Role })}>
               {ROLES.map(([r, l]) => (
                 <option key={r} value={r}>

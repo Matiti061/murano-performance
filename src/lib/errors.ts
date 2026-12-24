@@ -14,7 +14,7 @@ const KNOWN: Record<string, TKey> = {
   offline: 'error.offline',
   unavailable: 'error.offline',
   'permission-denied': 'error.permission',
-  'team.notOwner': 'team.err.notOwner',
+  'team.single': 'team.err.single',
   'backup.invalidJson': 'backup.err.json',
   'backup.notOurs': 'backup.err.format',
 };

@@ -204,8 +204,9 @@ function BnItem({ icon: Icon, label, on, onClick }: { icon: LucideIcon; label: s
 
 /** Elegir la categoría activa (y, si hay más de uno, el club). */
 export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { teams, selectTeam } = useApp();
-  const { team, myCats, category, setCategory, staff } = useTeam();
+  const { teams, selectTeam, backend } = useApp();
+  const local = backend?.kind === 'local';
+  const { team, myCats, category, setCategory } = useTeam();
   const grouped = CAT_GROUPS.map(([g, list]) => [g, list.filter((c) => myCats.includes(c))] as const).filter(([, l]) => l.length);
   const others = myCats.filter((c) => !CAT_GROUPS.some(([, l]) => l.includes(c)));
   if (others.length) grouped.push(['Otras', others]);
@@ -245,7 +246,7 @@ export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () =
           ))}
         </div>
       )}
-      {(teams.length > 1 || staff) && (
+      {(teams.length > 1 || local) && (
         <div style={{ marginTop: 16 }}>
           <p className="hsec" style={{ margin: '0 0 6px' }}>
             Club
@@ -270,19 +271,21 @@ export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () =
                 {tm.id === team.id && <Check size={18} aria-label="Club actual" />}
               </button>
             ))}
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => {
-                onClose();
-                navigate('equipos');
-              }}
-            >
-              <Plus size={18} aria-hidden />
-              <span className="menu-item-text">
-                <strong>Otro club o unirme con código</strong>
-              </span>
-            </button>
+            {local && (
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  onClose();
+                  navigate('equipos');
+                }}
+              >
+                <Plus size={18} aria-hidden />
+                <span className="menu-item-text">
+                  <strong>Otro club</strong>
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 import type { Backend } from './backend';
-import { buildBackup, importAsNewTeam, parseBackup } from './backup';
+import { addToTeam, buildBackup, parseBackup } from './backup';
 import { getLocalBackend } from './store';
 import { COLLECTIONS, type CollectionMap, type CollectionName, type ID, type Team } from './types';
 
@@ -9,14 +9,14 @@ export async function localTeams(): Promise<Team[]> {
   return local.teams();
 }
 
-/** Copia un equipo local a otro backend (normalmente la nube). Devuelve el id nuevo. */
-export async function copyLocalTeam(teamId: ID, target: Backend): Promise<ID> {
+/** Copia los datos guardados sin cuenta en este dispositivo al club, a nombre de quien los copia. Devuelve cuántos agregó. */
+export async function copyLocalTeam(localId: ID, target: Backend, clubId: ID, uid: string): Promise<number> {
   const local = await getLocalBackend();
-  const team = local.teams().find((t) => t.id === teamId);
+  const team = local.teams().find((t) => t.id === localId);
   if (!team) throw new Error('team not found');
   const data = {} as { [K in CollectionName]: CollectionMap[K][] };
-  for (const coll of COLLECTIONS) (data as Record<string, unknown>)[coll] = local.read(teamId, coll);
+  for (const coll of COLLECTIONS) (data as Record<string, unknown>)[coll] = local.read(localId, coll);
   // Pasamos por el mismo limpiador que la importación de archivos
   const backup = parseBackup(JSON.stringify(buildBackup(team, data)));
-  return importAsNewTeam(target, backup);
+  return addToTeam(target, clubId, backup, { uid, admin: false, members: [], own: true });
 }

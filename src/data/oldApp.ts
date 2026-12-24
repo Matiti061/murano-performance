@@ -347,22 +347,3 @@ export function planOldImport(
     photos,
   };
 }
-
-/** Parte la lista en envíos chicos: Firestore acepta hasta 10 MB por envío. */
-export function chunk<T>(list: T[], maxItems = 100, maxChars = 3_000_000): T[][] {
-  const out: T[][] = [];
-  let cur: T[] = [];
-  let size = 0;
-  for (const x of list) {
-    const n = JSON.stringify(x).length;
-    if (cur.length && (cur.length >= maxItems || size + n > maxChars)) {
-      out.push(cur);
-      cur = [];
-      size = 0;
-    }
-    cur.push(x);
-    size += n;
-  }
-  if (cur.length) out.push(cur);
-  return out;
-}

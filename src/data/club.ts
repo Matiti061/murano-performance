@@ -18,6 +18,9 @@ export const CAT_GROUPS: [string, string[]][] = [
   ['TC', ['TC Damas', 'TC Varones']],
 ];
 
+/** El club es uno solo; con cuenta, todos trabajan en él. */
+export const CLUB_NAME = 'Murano Puerto Montt';
+
 export const DEFAULT_CATEGORIES = CAT_GROUPS.flatMap((g) => g[1]);
 
 // ---------------- Días y meses ----------------

@@ -48,8 +48,8 @@ import {
 } from 'firebase/firestore';
 import { AppError, type Account, type Backend, type PublicSurvey, type TeamInput, type Unsub } from './backend';
 import { firebaseConfig } from './firebaseConfig';
-import { COLLECTIONS, type CollectionMap, type CollectionName, type ID, type Member, type Team, type WellnessResponse } from './types';
-import { inviteCode, uid } from '../lib/util';
+import { type CollectionMap, type CollectionName, type ID, type Member, type Team, type WellnessResponse } from './types';
+import { inviteCode } from '../lib/util';
 
 let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
@@ -260,32 +260,9 @@ export class CloudBackend implements Backend {
     };
   }
 
-  async createTeam(input: TeamInput): Promise<Team> {
-    const now = Date.now();
-    const code = inviteCode();
-    const team: Team = {
-      id: uid(),
-      name: input.name,
-      categories: input.categories,
-      season: input.season,
-      inviteCode: code,
-      ownerUid: this.account.uid,
-      createdAt: now,
-      updatedAt: now,
-    };
-    const batch = writeBatch(this.db);
-    batch.set(this.teamRef(team.id), team);
-    batch.set(doc(this.db, 'teams', team.id, 'members', this.account.uid), this.memberDoc('owner', code));
-    batch.set(doc(this.db, 'invites', code), { teamId: team.id });
-    batch.set(doc(this.db, 'users', this.account.uid), { teams: arrayUnion(team.id) }, { merge: true });
-    // Esperamos al servidor: así, cuando la app empieza a leer el club, la membresía ya existe.
-    try {
-      await batch.commit();
-    } catch (e) {
-      console.error('createTeam', e);
-      throw new AppError((e as { code?: string })?.code === 'unavailable' ? 'offline' : 'team.create');
-    }
-    return team;
+  /** En la nube hay un solo club, que ya existe: las reglas no dejan crear otro. */
+  async createTeam(_input: TeamInput): Promise<Team> {
+    throw new AppError('team.single');
   }
 
   async updateTeam(id: ID, patch: Partial<Team>) {
@@ -335,25 +312,8 @@ export class CloudBackend implements Backend {
     );
   }
 
-  async deleteTeam(teamId: ID) {
-    const snap = await getDoc(this.teamRef(teamId));
-    const team = snap.data() as Team | undefined;
-    if (team && team.ownerUid !== this.account.uid) throw new AppError('team.notOwner');
-    const refs = [];
-    for (const coll of [...COLLECTIONS, 'members']) {
-      const docs = await getDocs(collection(this.db, 'teams', teamId, coll));
-      refs.push(...docs.docs.map((d) => d.ref));
-    }
-    for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
-      const batch = writeBatch(this.db);
-      refs.slice(i, i + BATCH_LIMIT).forEach((r) => batch.delete(r));
-      await batch.commit();
-    }
-    const batch = writeBatch(this.db);
-    if (team?.inviteCode) batch.delete(doc(this.db, 'invites', team.inviteCode));
-    batch.delete(this.teamRef(teamId));
-    await batch.commit();
-    await this.forgetTeam(teamId);
+  async deleteTeam(_teamId: ID) {
+    throw new AppError('team.single');
   }
 
   watch<K extends CollectionName>(

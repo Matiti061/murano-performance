@@ -5,11 +5,11 @@ import { Court } from './Court';
 import { Button } from './ui';
 
 type Point = [number, number];
-const BALL = 'ball';
+const isBall = (id: string) => id.startsWith('ball');
 
 /** Dónde está cada uno al empezar cada paso (y, en la última posición, al terminar). */
 function framesOf(play: Play): Record<string, Point>[] {
-  const frames: Record<string, Point>[] = [{ ...play.rival, ...play.own, ...(play.ball ? { [BALL]: play.ball } : {}) }];
+  const frames: Record<string, Point>[] = [{ ...play.rival, ...play.own, ...play.balls }];
   for (const s of play.steps) frames.push({ ...frames[frames.length - 1], ...s.to });
   return frames;
 }
@@ -20,20 +20,21 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
 function drawingAt(play: Play, from: Record<string, Point>, to: Record<string, Point>, t: number): Drawing {
   const arrows: Shape[] = [];
-  const pieces: Shape[] = [];
+  const pieces: Shape[] = (play.cones ?? []).map(([x, y], i) => ({ t: 'cone', id: `cono-${i}`, x, y }));
   for (const id of Object.keys(from)) {
     const [ax, ay] = from[id];
     const [bx, by] = to[id];
-    const k = id === BALL ? t : ease(t);
+    const k = isBall(id) ? t : ease(t);
     const x = ax + (bx - ax) * k;
     const y = ay + (by - ay) * k;
     // Flecha con lo que falta por recorrer.
     const left = Math.hypot(bx - x, by - y);
     if (left > 1.1) {
       const c = 0.7 / left;
-      arrows.push({ t: 'arrow', id: `f-${id}`, kind: id === BALL ? 'ball' : 'move', x1: x + (bx - x) * c, y1: y + (by - y) * c, x2: bx, y2: by });
+      arrows.push({ t: 'arrow', id: `f-${id}`, kind: isBall(id) ? 'ball' : 'move', x1: x + (bx - x) * c, y1: y + (by - y) * c, x2: bx, y2: by });
     }
-    pieces.push(id === BALL ? { t: 'ball', id, x, y } : { t: 'player', id, x, y, team: play.rival && id in play.rival ? 'B' : 'A', label: id });
+    const rival = Boolean(play.rival && id in play.rival);
+    pieces.push(isBall(id) ? { t: 'ball', id, x, y } : { t: 'player', id, x, y, team: rival ? 'B' : 'A', label: rival ? id.replace(/^R/, '') : id });
   }
   return { view: play.view, shapes: [...arrows, ...pieces] };
 }

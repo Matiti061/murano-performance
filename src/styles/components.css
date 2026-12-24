@@ -992,6 +992,9 @@ input[type='time'].input {
   stroke-width: 0.06;
   cursor: grab;
 }
+.court .handle-mid {
+  fill: #ffffff;
+}
 .court-interactive .shape {
   cursor: grab;
 }

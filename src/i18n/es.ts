@@ -187,6 +187,8 @@ export const es = {
   'board.hint.cone': 'Toca la cancha para ubicar un cono u objetivo.',
   'board.hint.move': 'Arrastra para dibujar el desplazamiento de un jugador.',
   'board.hint.pass': 'Arrastra para dibujar la trayectoria de la pelota.',
+  'board.hint.curve': 'Toca la línea y arrástrala para curvarla.',
+  'board.straighten': 'Enderezar',
   'board.hint.pen': 'Dibuja a mano alzada.',
   'board.hint.text': 'Toca la cancha para agregar un texto.',
   'board.hint.eraser': 'Toca un elemento para borrarlo.',

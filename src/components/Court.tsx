@@ -30,6 +30,8 @@ interface CourtProps {
   draft?: Shape | null;
   selectedId?: string | null;
   interactive?: boolean;
+  /** Las puntas de la flecha elegida no se pueden mover (solo curvarla). */
+  fixedEnds?: boolean;
   className?: string;
   label?: string;
   onPointerDown?: PointerEventHandler<SVGSVGElement>;
@@ -40,7 +42,7 @@ interface CourtProps {
 }
 
 export const Court = forwardRef<SVGSVGElement, CourtProps>(function Court(
-  { drawing, view, draft, selectedId, interactive, className = '', label, children, ...handlers },
+  { drawing, view, draft, selectedId, interactive, fixedEnds, className = '', label, children, ...handlers },
   ref,
 ) {
   const uidRaw = useId();
@@ -69,7 +71,7 @@ export const Court = forwardRef<SVGSVGElement, CourtProps>(function Court(
       <CourtBackground v={v} />
       <g className="shapes">
         {shapes.map((s) => (
-          <ShapeView key={s.id} shape={s} uid={uid} selected={s.id === selectedId} interactive={interactive} />
+          <ShapeView key={s.id} shape={s} uid={uid} selected={s.id === selectedId} interactive={interactive} fixedEnds={fixedEnds} />
         ))}
         {draft && <ShapeView shape={draft} uid={uid} interactive={false} />}
       </g>
@@ -105,7 +107,40 @@ function CourtBackground({ v }: { v: { x: number; y: number; w: number; h: numbe
   );
 }
 
-function ShapeView({ shape: s, uid, selected, interactive }: { shape: Shape; uid: string; selected?: boolean; interactive?: boolean }) {
+/** Costuras de un tercio del balón (radio 1); se repiten girando 120°. */
+export const BALL_SEAMS = 'M0,0 Q-.45,-.5 0,-1 M.405,0 Q.22,-.5 .53,-.848 M.665,.147 Q.62,-.2 .927,-.375';
+const BALL_PANEL = 'M.405,0 Q.22,-.5 .53,-.848 A1,1 0 0 1 .927,-.375 Q.62,-.2 .665,.147 Q.54,.03 .405,0Z';
+
+/** Balón de vóley azul y amarillo, de 0,3 m de radio en la cancha. */
+function Volleyball() {
+  const third = [0, 120, 240];
+  return (
+    <g transform="scale(0.3)">
+      <circle r={1} fill="#ffd23f" />
+      {third.map((a) => (
+        <path key={a} d={BALL_PANEL} transform={`rotate(${a})`} fill="#1f5fa8" />
+      ))}
+      {third.map((a) => (
+        <path key={a} d={BALL_SEAMS} transform={`rotate(${a})`} fill="none" stroke="#0b2f63" strokeWidth={0.07} />
+      ))}
+      <circle r={1} fill="none" stroke="#0b2f63" strokeWidth={0.13} />
+    </g>
+  );
+}
+
+function ShapeView({
+  shape: s,
+  uid,
+  selected,
+  interactive,
+  fixedEnds,
+}: {
+  shape: Shape;
+  uid: string;
+  selected?: boolean;
+  interactive?: boolean;
+  fixedEnds?: boolean;
+}) {
   const common = { 'data-id': s.id, className: `shape shape-${s.t} ${selected ? 'is-selected' : ''}` };
   switch (s.t) {
     case 'player': {
@@ -132,8 +167,7 @@ function ShapeView({ shape: s, uid, selected, interactive }: { shape: Shape; uid
       return (
         <g {...common} transform={`translate(${s.x} ${s.y})`}>
           {selected && <circle r={0.5} className="sel-ring" />}
-          <circle r={0.3} fill="#ffd23f" stroke="#1d4f91" strokeWidth={0.05} />
-          <path d="M-0.3,0 Q0,-0.14 0.3,0 M-0.15,-0.26 Q0.06,0 -0.15,0.26 M0.15,-0.26 Q-0.06,0 0.15,0.26" fill="none" stroke="#1d4f91" strokeWidth={0.035} />
+          <Volleyball />
         </g>
       );
     case 'cone':
@@ -162,8 +196,21 @@ function ShapeView({ shape: s, uid, selected, interactive }: { shape: Shape; uid
           />
           {selected && (
             <>
-              <circle cx={s.x1} cy={s.y1} r={0.32} className="handle" data-handle="1" data-id={s.id} />
-              <circle cx={s.x2} cy={s.y2} r={0.32} className="handle" data-handle="2" data-id={s.id} />
+              {!fixedEnds && (
+                <>
+                  <circle cx={s.x1} cy={s.y1} r={0.32} className="handle" data-handle="1" data-id={s.id} />
+                  <circle cx={s.x2} cy={s.y2} r={0.32} className="handle" data-handle="2" data-id={s.id} />
+                </>
+              )}
+              {/* Punto del medio: se arrastra para curvar */}
+              <circle
+                cx={(s.x1 + 2 * (s.qx ?? (s.x1 + s.x2) / 2) + s.x2) / 4}
+                cy={(s.y1 + 2 * (s.qy ?? (s.y1 + s.y2) / 2) + s.y2) / 4}
+                r={0.26}
+                className="handle handle-mid"
+                data-handle="mid"
+                data-id={s.id}
+              />
             </>
           )}
         </g>

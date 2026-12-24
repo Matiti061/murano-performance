@@ -8,13 +8,14 @@ import {
   MoveUpRight,
   Pencil,
   Redo2,
+  Spline,
   Trash2,
   Triangle,
   Type,
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import { Court, PEN_COLORS, VIEWBOX } from './Court';
+import { BALL_SEAMS, Court, PEN_COLORS, VIEWBOX } from './Court';
 import { IconButton, Segmented } from './ui';
 import { useFeedback } from './feedback';
 import type { CourtView, Drawing, Shape } from '../data/types';
@@ -33,7 +34,9 @@ const DotIcon = (filled: boolean): LucideIcon =>
 const BallIcon = (({ size = 20 }: { size?: number | string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
     <circle cx="12" cy="12" r="9" />
-    <path d="M3 12q9-4 18 0M8 4q4 8 0 16M16 4q-4 8 0 16" />
+    {[0, 120, 240].map((a) => (
+      <path key={a} d={BALL_SEAMS} transform={`translate(12 12) rotate(${a}) scale(9)`} strokeWidth={0.16} />
+    ))}
   </svg>
 )) as unknown as LucideIcon;
 const PassIcon = (({ size = 20 }: { size?: number | string }) => (
@@ -61,6 +64,7 @@ const POINT_SHAPES = new Set(['player', 'ball', 'cone', 'text']);
 type Drag =
   | { kind: 'move'; id: string; start: { x: number; y: number }; orig: Shape; before: Shape[]; moved: boolean }
   | { kind: 'handle'; id: string; handle: 1 | 2; before: Shape[]; moved: boolean }
+  | { kind: 'curve'; id: string; t: number; before: Shape[]; moved: boolean }
   | { kind: 'arrow'; shape: Extract<Shape, { t: 'arrow' }> }
   | { kind: 'pen'; shape: Extract<Shape, { t: 'pen' }> };
 
@@ -101,6 +105,52 @@ function simplify(pts: number[], eps = 0.04): number[] {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+type Arrow = Extract<Shape, { t: 'arrow' }>;
+
+/** En qué parte de la línea se tocó (0 = inicio, 1 = punta) y a qué distancia de cada extremo. */
+function touchOnArrow(s: Arrow, p: { x: number; y: number }) {
+  const qx = s.qx ?? (s.x1 + s.x2) / 2;
+  const qy = s.qy ?? (s.y1 + s.y2) / 2;
+  let t = 0.5;
+  let best = Infinity;
+  for (let i = 0; i <= 40; i++) {
+    const k = i / 40;
+    const x = (1 - k) ** 2 * s.x1 + 2 * k * (1 - k) * qx + k * k * s.x2;
+    const y = (1 - k) ** 2 * s.y1 + 2 * k * (1 - k) * qy + k * k * s.y2;
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < best) {
+      best = d;
+      t = k;
+    }
+  }
+  return { t, toEnd: Math.min(Math.hypot(p.x - s.x1, p.y - s.y1), Math.hypot(p.x - s.x2, p.y - s.y2)) };
+}
+
+function straighten(s: Arrow): Arrow {
+  const { qx: _qx, qy: _qy, ...rest } = s;
+  return rest;
+}
+
+/** Curva la línea para que pase por `p` sin mover las puntas. Casi recta queda recta. */
+function bend(s: Arrow, t: number, p: { x: number; y: number }): Arrow {
+  const k = clamp(t, 0.25, 0.75);
+  const w = 2 * k * (1 - k);
+  const qx = (p.x - (1 - k) ** 2 * s.x1 - k * k * s.x2) / w;
+  const qy = (p.y - (1 - k) ** 2 * s.y1 - k * k * s.y2) / w;
+  const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1;
+  const off = Math.abs((s.x2 - s.x1) * (qy - s.y1) - (s.y2 - s.y1) * (qx - s.x1)) / len;
+  if (off < 0.3) return straighten(s);
+  return { ...s, qx: r2(clamp(qx, -5, 25)), qy: r2(clamp(qy, -5, 25)) };
+}
+
+/** Mueve una punta; si la línea está curva, la curva la acompaña. */
+function moveEnd(s: Arrow, end: 1 | 2, p: { x: number; y: number }): Arrow {
+  const dx = p.x - (end === 1 ? s.x1 : s.x2);
+  const dy = p.y - (end === 1 ? s.y1 : s.y2);
+  const q = s.qx !== undefined && s.qy !== undefined ? { qx: r2(s.qx + dx / 2), qy: r2(s.qy + dy / 2) } : {};
+  return end === 1 ? { ...s, ...q, x1: p.x, y1: p.y } : { ...s, ...q, x2: p.x, y2: p.y };
+}
 
 function translate(s: Shape, dx: number, dy: number): Shape {
   switch (s.t) {
@@ -283,7 +333,16 @@ export function Board({
       if (hit) removeShape(hit.id);
       return;
     }
-    if (handle && hit?.t === 'arrow') {
+    // Segundo toque sobre la línea elegida: se curva y las puntas quedan fijas.
+    if (hit?.t === 'arrow' && hit.id === selectedId && (handle === 'mid' || !handle || tool !== 'select')) {
+      const { t, toEnd } = touchOnArrow(hit, p);
+      // Con las herramientas de línea, cerca de una punta se empieza una línea nueva.
+      if (handle === 'mid' || tool === 'select' || toEnd > 0.7) {
+        start({ kind: 'curve', id: hit.id, t: handle === 'mid' ? 0.5 : t, before: shapesRef.current, moved: false });
+        return;
+      }
+    }
+    if (tool === 'select' && handle && hit?.t === 'arrow') {
       start({ kind: 'handle', id: hit.id, handle: handle === '1' ? 1 : 2, before: shapesRef.current, moved: false });
       return;
     }
@@ -350,11 +409,10 @@ export function Board({
       setShapes(shapesRef.current.map((s) => (s.id === d.id ? translate(d.orig, dx, dy) : s)));
     } else if (d.kind === 'handle') {
       d.moved = true;
-      setShapes(
-        shapesRef.current.map((s) =>
-          s.id === d.id && s.t === 'arrow' ? (d.handle === 1 ? { ...s, x1: p.x, y1: p.y } : { ...s, x2: p.x, y2: p.y }) : s,
-        ),
-      );
+      setShapes(shapesRef.current.map((s) => (s.id === d.id && s.t === 'arrow' ? moveEnd(s, d.handle, p) : s)));
+    } else if (d.kind === 'curve') {
+      d.moved = true;
+      setShapes(shapesRef.current.map((s) => (s.id === d.id && s.t === 'arrow' ? bend(s, d.t, p) : s)));
     } else if (d.kind === 'arrow') {
       d.shape = { ...d.shape, x2: p.x, y2: p.y };
       setDraft(d.shape);
@@ -377,12 +435,16 @@ export function Board({
     } catch {
       /* ya liberado */
     }
-    if ((d.kind === 'move' || d.kind === 'handle') && d.moved) {
+    if ((d.kind === 'move' || d.kind === 'handle' || d.kind === 'curve') && d.moved) {
       commit(shapesRef.current, d.before);
     } else if (d.kind === 'arrow') {
       setDraft(null);
       const s = d.shape;
-      if (Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > 0.4) commit([...shapesRef.current, s]);
+      if (Math.hypot(s.x2 - s.x1, s.y2 - s.y1) > 0.4) {
+        commit([...shapesRef.current, s]);
+        // Queda elegida para poder curvarla enseguida.
+        setSelectedId(s.id);
+      }
     } else if (d.kind === 'pen') {
       setDraft(null);
       const pts = simplify(d.shape.pts);
@@ -481,6 +543,7 @@ export function Board({
             drawing={{ view, shapes }}
             draft={draft}
             selectedId={selectedId}
+            fixedEnds={tool !== 'select'}
             label={t('board.canvasLabel')}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -523,6 +586,20 @@ export function Board({
                 onChange={(e) => editLabel(e.target.value)}
               />
             )}
+            {/* Una cosa u otra: si la barra creciera, la cancha se movería bajo el dedo. */}
+            {selected.t === 'arrow' &&
+              (selected.qx === undefined ? (
+                <p className="board-hint">{t('board.hint.curve')}</p>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => commit(shapes.map((s) => (s.id === selected.id && s.t === 'arrow' ? straighten(s) : s)))}
+                >
+                  <Spline size={16} aria-hidden />
+                  <span>{t('board.straighten')}</span>
+                </button>
+              ))}
             <IconButton icon={Copy} label={t('board.duplicate')} onClick={duplicate} variant="secondary" />
             <IconButton icon={Trash2} label={t('common.delete')} onClick={() => removeShape(selected.id)} variant="danger" />
           </div>

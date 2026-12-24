@@ -189,6 +189,8 @@ export const en: Dict = {
   'board.hint.cone': 'Tap the court to place a cone or target.',
   'board.hint.move': 'Drag to draw a player movement.',
   'board.hint.pass': 'Drag to draw the ball path.',
+  'board.hint.curve': 'Tap the line and drag it to curve it.',
+  'board.straighten': 'Straighten',
   'board.hint.pen': 'Draw freehand.',
   'board.hint.text': 'Tap the court to add a text label.',
   'board.hint.eraser': 'Tap an item to delete it.',

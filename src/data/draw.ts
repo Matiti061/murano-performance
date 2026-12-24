@@ -18,4 +18,4 @@ export const half = (...shapes: S[]) => make('half', shapes);
 
 /** Qué significan los colores, letras y flechas. */
 export const DRAW_KEY =
-  'Azul: equipo propio · Blanco: rival · E: entrenador · A: armador · P: punta · C: central · Flecha cortada: balón · Flecha continua: jugador';
+  'Azul: equipo propio · Blanco: rival · E: entrenador · A: armador · P: punta · C: central · O: opuesto · L: líbero · Flecha cortada: balón · Flecha continua: jugador';

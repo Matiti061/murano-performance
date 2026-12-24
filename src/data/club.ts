@@ -5,6 +5,7 @@ import type { DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, W
 import { uid } from '../lib/util';
 import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
 import { BASE_EXTRAS } from './baseExtras';
+import { BASE_MORE } from './baseMore';
 import { stageObjectives } from './objectives';
 
 // ---------------- Categorías del club ----------------
@@ -672,7 +673,18 @@ const BASE_MINI: Exercise[] = MINI_LIB.map((x, i) => ({
   updatedAt: 0,
   base: true,
 }));
-export const LIB_BASE: Exercise[] = [...BASE_MAIN, ...BASE_MINI];
+const BASE_PLUS: Exercise[] = LIB_FUND.flatMap((f, k) =>
+  BASE_MORE[f].map(({ mini, ...x }, i) => ({
+    ...blankExercise('Biblioteca Murano'),
+    ...x,
+    fundamento: f,
+    id: `base-mas-${k + 1}-${i + 1}`,
+    updatedAt: 0,
+    base: true,
+    cats: mini ? '' : FROM_U12,
+  })),
+);
+export const LIB_BASE: Exercise[] = [...BASE_MAIN, ...BASE_MINI, ...BASE_PLUS];
 
 // ---------------- Wellness ----------------
 

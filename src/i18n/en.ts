@@ -158,6 +158,9 @@ export const en: Dict = {
   'share.notConfigured': 'Cloud sync is not configured in this installation. Meanwhile, you can move data with Export/Import backup.',
 
   'board.title': 'Board',
+  'board.quick': 'Digital board',
+  'board.clearLines': 'Clear lines',
+  'board.lines': 'Lines',
   'board.view': 'Court view',
   'board.full': 'Full',
   'board.half': 'Half',

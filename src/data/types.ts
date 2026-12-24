@@ -248,7 +248,8 @@ export interface Match extends BaseDoc {
 export type CourtView = 'full' | 'half';
 
 export type Shape =
-  | { t: 'player'; id: ID; x: number; y: number; team: 'A' | 'B'; label: string }
+  /** En la pizarra digital: `z` zona actual, `z0` zona de partida y `set` si arma. */
+  | { t: 'player'; id: ID; x: number; y: number; team: 'A' | 'B'; label: string; z?: number; z0?: number; set?: boolean }
   | { t: 'ball'; id: ID; x: number; y: number }
   | { t: 'cone'; id: ID; x: number; y: number }
   /** Con `qx` y `qy` (punto de control) la flecha es curva. */

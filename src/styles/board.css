@@ -50,6 +50,139 @@
   text-overflow: ellipsis;
   font-size: 15px;
 }
+/* Las ventanas que se abren desde la pizarra van encima de ella */
+.board ~ .modal-backdrop {
+  z-index: 160;
+}
+/* Pizarra digital: arriba los accesos rápidos y Listo; abajo deshacer, borrar y vista */
+.board-top.is-quick {
+  gap: 6px;
+}
+.is-quick .board-top-actions {
+  display: contents;
+}
+.board-quick {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+.board-top .btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  white-space: nowrap;
+  padding: 0 7px;
+}
+.board-top.is-quick .btn-accent {
+  margin-left: 0;
+  padding: 0 9px;
+  height: 36px;
+}
+.is-quick .icon-btn,
+.board-top.is-quick .board-top-actions .btn-secondary {
+  order: 1;
+  margin-left: 0;
+}
+.is-quick .segmented {
+  order: 2;
+  margin-left: auto;
+}
+@media (max-width: 400px) {
+  .is-quick .board-redo {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  .board-top.is-quick .btn-accent {
+    order: 3;
+  }
+  .is-quick .segmented {
+    margin-left: 0;
+  }
+}
+.six-net {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+  border-bottom: 3px solid var(--text-2);
+}
+.six-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.six-grid label span {
+  font-size: 11px;
+  color: var(--text-2);
+}
+.six-grid select.input {
+  padding: 5px 22px 5px 8px;
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  text-overflow: ellipsis;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.form-grid button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.form-grid button:hover {
+  border-color: var(--accent);
+}
+.form-grid span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.play-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plays {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plays li {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.plays li.is-active {
+  border-color: var(--accent);
+}
+.plays li > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  text-align: left;
+}
+.plays b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plays .court {
+  width: 44px;
+  height: 60px;
+  flex: none;
+  border-radius: 4px;
+}
 .board .segmented {
   background: rgba(255, 255, 255, 0.1);
 }

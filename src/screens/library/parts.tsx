@@ -3,11 +3,13 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { Board } from '../../components/Board';
 import { CourtThumb } from '../../components/Court';
+import { PlayCourt } from '../../components/PlayCourt';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
 import { blankExercise, DEFAULT_CATEGORIES, fitsCategory, LIB_BASE, LIB_FUND, LIB_INT, LIB_LVL } from '../../data/club';
 import { DRAW_KEY } from '../../data/draw';
 import { isMini } from '../../data/mini';
+import { playOf } from '../../data/plays';
 import type { Exercise } from '../../data/types';
 import { uid } from '../../lib/util';
 
@@ -99,10 +101,35 @@ export function ExCard({ x, actions }: { x: Exercise; actions: React.ReactNode }
             {t}
           </span>
         ))}
+        {playOf(x) && <span className="chip base">▶ Jugada animada</span>}
       </div>
       <p className="exa">Autor: {x.author || '—'}</p>
       <div className="exb">{actions}</div>
     </article>
+  );
+}
+
+/** Dibujo del ejercicio y, si la tiene, su jugada animada. */
+function ExerciseDrawing({ x }: { x: Exercise }) {
+  const play = playOf(x);
+  const [on, setOn] = useState(false);
+  return (
+    <div style={{ margin: '10px 0', maxWidth: 420 }}>
+      {play && on ? (
+        <PlayCourt play={play} label={`Jugada de ${x.name}`} onClose={() => setOn(false)} />
+      ) : (
+        <>
+          <div className="exthumb">
+            <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
+          </div>
+          {play && (
+            <Button variant="accent" onClick={() => setOn(true)} style={{ marginTop: 10 }}>
+              ▶ Ver jugada
+            </Button>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -123,9 +150,7 @@ export function ExerciseView({ x, onClose, footer }: { x: Exercise | null; onClo
         {x.base ? ' · Base del club' : ` · Autor: ${x.author || '—'}`}
       </p>
       {x.drawing?.shapes.length ? (
-        <div className="exthumb" style={{ margin: '10px 0', maxWidth: 420 }}>
-          <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
-        </div>
+        <ExerciseDrawing key={x.id} x={x} />
       ) : null}
       {x.base && x.drawing && <p className="hint">{DRAW_KEY}</p>}
       <table className="ktab" style={{ marginTop: 8 }}>

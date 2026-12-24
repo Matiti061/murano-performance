@@ -955,6 +955,19 @@ input[type='time'].input {
 .court-thumb {
   border-radius: var(--r-sm);
 }
+.play .court {
+  max-height: 50vh;
+}
+.play-text {
+  margin: 10px 0;
+  min-height: 4.5em;
+  line-height: 1.5;
+}
+.play-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .court-interactive {
   touch-action: none;
   cursor: crosshair;

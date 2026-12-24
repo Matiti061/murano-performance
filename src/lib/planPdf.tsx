@@ -3,9 +3,7 @@
 
 import { jsPDF } from 'jspdf';
 import autoTable, { type CellDef, type RowInput } from 'jspdf-autotable';
-import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
-import { CourtThumb } from '../components/Court';
+import { courtCanvas, toImage } from './courtImage';
 import {
   ANN,
   availMin,
@@ -54,33 +52,10 @@ export function pdfText(s: string) {
     .trim();
 }
 
-async function toImage(src: string) {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  return img;
-}
-
 /** Dibujo de la cancha como imagen. */
 async function courtImage(drawing: Drawing) {
-  const box = document.createElement('div');
-  const root = createRoot(box);
-  flushSync(() => root.render(<CourtThumb drawing={drawing} label="" />));
-  const svg = box.querySelector('svg')!;
-  const [, , vw, vh] = svg.getAttribute('viewBox')!.split(' ').map(Number);
-  const w = 520;
-  const h = Math.round((w * vh) / vw);
-  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  svg.setAttribute('width', String(w));
-  svg.setAttribute('height', String(h));
-  const xml = new XMLSerializer().serializeToString(svg);
-  root.unmount();
-  const img = await toImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  c.getContext('2d')!.drawImage(img, 0, 0, w, h);
-  return { data: c.toDataURL('image/jpeg', 0.9), ratio: h / w };
+  const c = await courtCanvas(drawing, 520);
+  return { data: c.toDataURL('image/jpeg', 0.9), ratio: c.height / c.width };
 }
 
 const secRow = (t: string, c: SecClass, span: number): RowInput => [

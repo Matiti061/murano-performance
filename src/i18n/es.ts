@@ -156,6 +156,9 @@ export const es = {
   'share.notConfigured': 'La sincronización en la nube no está configurada en esta instalación. Mientras tanto, puedes pasar datos con Exportar/Importar respaldo.',
 
   'board.title': 'Pizarra',
+  'board.quick': 'Pizarra digital',
+  'board.clearLines': 'Borrar líneas',
+  'board.lines': 'Líneas',
   'board.view': 'Vista de la cancha',
   'board.full': 'Completa',
   'board.half': 'Media',

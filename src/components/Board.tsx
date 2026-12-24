@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Check,
@@ -170,6 +170,14 @@ function translate(s: Shape, dx: number, dy: number): Shape {
   }
 }
 
+/** Lo que las herramientas de la pizarra digital pueden ver y cambiar. */
+export interface BoardApi {
+  view: CourtView;
+  shapes: Shape[];
+  /** Cambia el dibujo; se puede deshacer. */
+  replace: (shapes: Shape[], view?: CourtView) => void;
+}
+
 /**
  * Editor de pizarra a pantalla completa. Funciona con dedo, lápiz o mouse (Pointer Events).
  * Siempre guarda al cerrar; los errores se corrigen con Deshacer.
@@ -178,11 +186,20 @@ export function Board({
   open,
   initial,
   title,
+  quick,
+  quickHint,
+  onChange,
   onClose,
 }: {
   open: boolean;
   initial?: Drawing;
   title: string;
+  /** Pizarra digital: accesos rápidos en lugar del título. */
+  quick?: (api: BoardApi) => ReactNode;
+  /** Texto de ayuda propio mientras se mueven fichas. */
+  quickHint?: (shapes: Shape[]) => string | undefined;
+  /** Avisa cada cambio, para no perder el dibujo si se apaga el celular. */
+  onChange?: (drawing: Drawing) => void;
   onClose: (drawing: Drawing | undefined) => void;
 }) {
   const { t } = useI18n();
@@ -217,12 +234,19 @@ export function Board({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    if (open) onChangeRef.current?.({ view, shapes });
+  }, [open, view, shapes]);
+
   const commit = useCallback((next: Shape[], before: Shape[] = shapesRef.current) => {
     past.current.push(before);
     if (past.current.length > 100) past.current.shift();
     future.current = [];
     labelEdit.current = null;
     setShapes(next);
+    force((n) => n + 1); // al soltar una ficha las formas no cambian, pero Deshacer debe activarse
   }, []);
 
   const undo = useCallback(() => {
@@ -265,7 +289,13 @@ export function Board({
     if (!open) return;
     mounted.current = true;
     if (!window.history.state?.mvBoard) window.history.pushState({ mvBoard: true }, '');
-    const onPop = () => closeRef.current();
+    const onPop = () => {
+      // Con una ventana encima, "atrás" cierra solo esa ventana
+      if (document.querySelector('.board ~ .modal-backdrop')) {
+        window.history.pushState({ mvBoard: true }, '');
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      } else closeRef.current();
+    };
     window.addEventListener('popstate', onPop);
     return () => {
       mounted.current = false;
@@ -281,6 +311,7 @@ export function Board({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('.board ~ .modal-backdrop')) return; // hay una ventana encima
       const inField = (e.target as HTMLElement)?.closest('input, textarea');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inField) {
         e.preventDefault();
@@ -471,7 +502,12 @@ export function Board({
   const duplicate = () => {
     if (!selected) return;
     const copy = translate({ ...selected, id: uid(6) }, 0.8, 0.8);
-    if (copy.t === 'player') copy.label = nextLabel(shapesRef.current, copy.team);
+    if (copy.t === 'player') {
+      copy.label = nextLabel(shapesRef.current, copy.team);
+      delete copy.z;
+      delete copy.z0;
+      delete copy.set;
+    }
     commit([...shapesRef.current, copy]);
     setSelectedId(copy.id);
   };
@@ -484,17 +520,34 @@ export function Board({
     }
   };
 
+  const replace = (next: Shape[], nextView?: CourtView) => {
+    commit(next);
+    if (nextView) setView(nextView);
+    setSelectedId(null);
+    setTool('select');
+  };
+
+  const isLine = (s: Shape) => s.t === 'arrow' || s.t === 'pen';
+  const clearLines = () => {
+    commit(shapesRef.current.filter((s) => !isLine(s)));
+    setSelectedId(null);
+  };
+
   if (!open) return null;
 
   const showColors = tool === 'pen' || tool === 'text' || selected?.t === 'text';
 
   return createPortal(
     <div className="board" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="board-top">
-        <div className="board-title">
-          <span className="eyebrow">{t('board.title')}</span>
-          <strong>{title}</strong>
-        </div>
+      <div className={`board-top ${quick ? 'is-quick' : ''}`}>
+        {quick ? (
+          <div className="board-quick">{quick({ view, shapes, replace })}</div>
+        ) : (
+          <div className="board-title">
+            <span className="eyebrow">{t('board.title')}</span>
+            <strong>{title}</strong>
+          </div>
+        )}
         <Segmented
           size="sm"
           label={t('board.view')}
@@ -507,7 +560,13 @@ export function Board({
         />
         <div className="board-top-actions">
           <IconButton icon={Undo2} label={t('board.undo')} onClick={undo} disabled={!past.current.length} />
-          <IconButton icon={Redo2} label={t('board.redo')} onClick={redo} disabled={!future.current.length} />
+          <IconButton icon={Redo2} label={t('board.redo')} onClick={redo} disabled={!future.current.length} className="board-redo" />
+          {quick && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={clearLines} disabled={!shapes.some(isLine)} aria-label={t('board.clearLines')} title={t('board.clearLines')}>
+              <Eraser size={16} aria-hidden />
+              <span>{t('board.lines')}</span>
+            </button>
+          )}
           <IconButton icon={Trash2} label={t('board.clear')} onClick={clearAll} disabled={!shapes.length} />
           <button type="button" className="btn btn-accent btn-md" onClick={close}>
             <Check size={18} aria-hidden />
@@ -604,7 +663,7 @@ export function Board({
             <IconButton icon={Trash2} label={t('common.delete')} onClick={() => removeShape(selected.id)} variant="danger" />
           </div>
         ) : (
-          !showColors && <p className="board-hint">{t(`board.hint.${tool}` as TKey)}</p>
+          !showColors && <p className="board-hint">{(tool === 'select' && quickHint?.(shapes)) || t(`board.hint.${tool}` as TKey)}</p>
         )}
       </div>
     </div>,

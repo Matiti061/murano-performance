@@ -13,6 +13,7 @@ import {
   HelpCircle,
   House,
   Plus,
+  Presentation,
   Settings,
   Trash2,
   UserRound,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { Brand } from './Logo';
+import { QuickBoard } from './QuickBoard';
 import { useApp, useTeam } from '../data/store';
 import { navigate } from '../lib/router';
 import { useOnline } from '../lib/hooks';
@@ -67,6 +69,7 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
   const [newOpen, setNewOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const section = route[0] ?? '';
   const isHome = ['', 'carpetas', 'mes'].includes(section);
   const cloud = backend?.kind === 'cloud';
@@ -87,6 +90,10 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
           <button type="button" className="tbtn" onClick={() => setCatOpen(true)} aria-label={`Categoría: ${category || 'sin categoría'}. Cambiar`}>
             <span className="cat-label">{category || 'Sin categoría'}</span>
             <ChevronDown size={16} aria-hidden />
+          </button>
+          <button type="button" className="tbtn" onClick={() => setBoardOpen(true)} title="Pizarra digital para explicar en el entrenamiento o el partido">
+            <Presentation size={16} aria-hidden />
+            Pizarra
           </button>
           <button type="button" className="tbtn desk" onClick={() => setGuideOpen(true)} aria-label="Guía de planificación" title="Guía de planificación">
             ?
@@ -189,6 +196,7 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
       <NewPlanSheet open={newOpen} onClose={() => setNewOpen(false)} />
       <GuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
       <MyDataDialog open={meOpen} onClose={() => setMeOpen(false)} />
+      {boardOpen && <QuickBoard onClose={() => setBoardOpen(false)} />}
     </div>
   );
 }

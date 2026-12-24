@@ -62,8 +62,18 @@ function cleanShape(v: unknown): Shape | null {
   const y = num(v.y, -5, 25) ?? 0;
   const sid = id(v.id);
   switch (v.t) {
-    case 'player':
-      return { t: 'player', id: sid, x, y, team: v.team === 'B' ? 'B' : 'A', label: str(v.label, 3) ?? '' };
+    case 'player': {
+      const zone = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 6;
+      return {
+        t: 'player',
+        id: sid,
+        x,
+        y,
+        team: v.team === 'B' ? 'B' : 'A',
+        label: str(v.label, 3) ?? '',
+        ...(zone(v.z) && zone(v.z0) ? { z: v.z as number, z0: v.z0 as number, ...(v.set === true ? { set: true } : {}) } : {}),
+      };
+    }
     case 'ball':
       return { t: 'ball', id: sid, x, y };
     case 'cone':

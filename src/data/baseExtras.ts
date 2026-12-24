@@ -4,7 +4,7 @@
 import type { Drawing } from './types';
 import { ball, cone, draw, field, half, move, pass, pl, text, type S } from './draw';
 
-const six = (team: 'A' | 'B'): S[] => {
+export const six = (team: 'A' | 'B'): S[] => {
   const own: [string, number, number][] = [['1', 7.4, 15.5], ['2', 7.4, 11], ['3', 4.5, 10.6], ['4', 1.6, 11], ['5', 1.6, 15.5], ['6', 4.5, 16.4]];
   return own.map(([l, x, y]) => (team === 'A' ? pl('A', l, x, y) : pl('B', l, 9 - x, 18 - y)));
 };

@@ -187,6 +187,8 @@ export function cleanDv(v: unknown): Match['dv'] | null {
           }))
       : [],
     scout,
+    ...(Array.isArray(v.lineups) ? { lineups: v.lineups.slice(0, 1000).map((x) => (typeof x === 'string' && /^\d{1,2}(,\d{1,2}){5}\/\d{1,2}(,\d{1,2}){5}$/.test(x) ? x : '')) } : {}),
+    ...(v.cones === true ? { cones: true } : {}),
   };
 }
 

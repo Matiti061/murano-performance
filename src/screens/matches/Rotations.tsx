@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Lightbulb } from 'lucide-react';
 import type { GamePlan, GpRotation } from '../../data/types';
 import { applySuggestions, rivalOnCourt, ROLE_NAME, ROT_ORDER, rotationFilled, rotationOf, rvIndex, SET_ZONES, setRival } from '../../data/gameplan';
-import { Button, Switch } from '../../components/ui';
+import { Button, Segmented, Switch } from '../../components/ui';
 import { Area, type GpProps } from './common';
 
 /** Vista desde nuestra cancha: su fondo arriba y la red abajo. */
@@ -63,6 +63,19 @@ export function Rotations({ gp, ro, set }: GpProps) {
             </div>
             <div className="six-net mp-net" aria-hidden>
               Red · nuestra cancha
+            </div>
+            <div className="mp-near">
+              <span>Cuando su armador/a saca, en zona 2 está</span>
+              <Segmented
+                size="sm"
+                label="Quién está en zona 2 cuando saca su armador/a"
+                value={gp.cp ? 'c' : 'p'}
+                onChange={(k) => set((g) => setRival(g, { cp: k === 'c' }))}
+                options={[
+                  { value: 'p', label: 'Punta' },
+                  { value: 'c', label: 'Central' },
+                ]}
+              />
             </div>
             <label className="fld mp-lib">
               Líbero rival

@@ -123,3 +123,5 @@ export function slug(s: string): string {
     .replace(/^-|-$/g, '')
     .slice(0, 40) || 'equipo';
 }
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

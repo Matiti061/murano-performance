@@ -48,6 +48,10 @@ export interface DvData {
   sets: DvSet[];
   players: DvPlayer[];
   scout: string[];
+  /** Quiénes estaban en cancha en cada punto: zonas 1 a 6 del local, «/» y zonas 1 a 6 de la visita. */
+  lineups?: string[];
+  /** El archivo anota la dirección de ataque en conos y no en zonas. */
+  cones?: boolean;
 }
 
 export interface DvAction {
@@ -189,6 +193,20 @@ export function parseDvw(text: string): DvData {
     .filter(Boolean);
   if (!scout.length) throw new Error('dvw.empty');
 
+  // La formación viene en los campos 14 a 25; vale la del saque
+  const lineups: string[] = [];
+  let six = '';
+  for (const l of sec.get('SCOUT') ?? []) {
+    const f = l.split(';').map(clean);
+    if (/^[*a]p\d+:\d+/.test(f[0])) {
+      lineups.push(six);
+      six = '';
+    } else if (!six && /^[*a](\d{2}|\$\$)S/.test(f[0])) {
+      const on = f.slice(14, 26);
+      if (on.length === 12 && on.every((x) => /^\d{1,2}$/.test(x))) six = `${on.slice(0, 6).map(Number).join(',')}/${on.slice(6).map(Number).join(',')}`;
+    }
+  }
+
   return {
     date: clean(match[0]),
     time: clean(match[1]),
@@ -199,6 +217,8 @@ export function parseDvw(text: string): DvData {
     sets,
     players,
     scout,
+    ...(lineups.some(Boolean) ? { lineups } : {}),
+    ...(clean(match[11]).toUpperCase() === 'C' ? { cones: true } : {}),
   };
 }
 

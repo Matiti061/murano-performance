@@ -21,6 +21,8 @@ export const ROT_ORDER = [1, 6, 5, 4, 3, 2];
 
 /** Puestos de un 5-1 por zona con el armador en 1. */
 const ROLES = ['A', 'P', 'C', 'O', 'P', 'C'] as const;
+/** Cuando en zona 2 va el central. */
+const ROLES_CP = ['A', 'C', 'P', 'O', 'C', 'P'] as const;
 export type Role51 = (typeof ROLES)[number];
 export const ROLE_NAME: Record<Role51, string> = { A: 'Armador/a', P: 'Punta', C: 'Central', O: 'Opuesto/a' };
 
@@ -31,6 +33,7 @@ export const ATT_ZONES: { k: GpZone; t: string }[] = [
   { k: '2', t: 'Zona 2' },
   { k: '1', t: 'Zaguero por 1' },
   { k: '6', t: 'Zaguero por 6' },
+  { k: '5', t: 'Zaguero por 5' },
 ];
 export const MAX_ATT = 6;
 export const MAX_TARGETS = 4;
@@ -47,7 +50,7 @@ export interface OnCourt {
 export function rivalOnCourt(gp: GamePlan, setter: number): OnCourt[] {
   return [1, 2, 3, 4, 5, 6].map((zone) => {
     const i = rvIndex(zone, setter);
-    return { zone, num: gp.rv[i] ?? '', role: ROLES[i], front: zone >= 2 && zone <= 4 };
+    return { zone, num: gp.rv[i] ?? '', role: (gp.cp ? ROLES_CP : ROLES)[i], front: zone >= 2 && zone <= 4 };
   });
 }
 /** Delanteros que atacan (sin contar al armador). */
@@ -74,7 +77,7 @@ export function suggestion(gp: GamePlan, setter: number): Pick<GpRotation, 'serv
     block: BLOCK_TIP[setter],
   };
 }
-const TIPS = ['serve', 'avoid', 'block'] as const;
+export const TIPS = ['serve', 'avoid', 'block'] as const;
 
 export const blankRotation = (): GpRotation => ({ front: '', serve: '', alt: '', avoid: '', block: '', sets: [], note: '' });
 export const rotationOf = (gp: GamePlan, setter: number): GpRotation => gp.rot[setter] ?? blankRotation();
@@ -93,7 +96,7 @@ export function applySuggestions(gp: GamePlan): GamePlan {
 }
 
 /** Cambia números del rival. Las sugerencias que nadie tocó se escriben de nuevo con el número correcto. */
-export function setRival(gp: GamePlan, patch: Partial<Pick<GamePlan, 'rv' | 'libero'>>): GamePlan {
+export function setRival(gp: GamePlan, patch: Partial<Pick<GamePlan, 'rv' | 'libero' | 'cp'>>): GamePlan {
   const next = { ...gp, ...patch };
   const rot = { ...gp.rot };
   for (const z of ROT_ORDER) {
@@ -115,7 +118,7 @@ export function defenseOf(a: GpAttacker): { z1: GpPoint; z5: GpPoint; z6: GpPoin
   return { z5: { x: 1.8, y: 12.9 }, z6: { x: 4.5, y: 16.2 }, z1: { x: 7.2, y: 12.9 } };
 }
 /** Desde dónde ataca, visto desde nuestra cancha: su zona 4 queda a la derecha. */
-export const attackX = (z: GpZone) => ({ '4': 8.1, '3': 4.5, '2': 0.9, '1': 1.9, '6': 4.5 })[z];
+export const attackX = (z: GpZone) => ({ '4': 8.1, '3': 4.5, '2': 0.9, '1': 1.9, '6': 4.5, '5': 7.1 })[z];
 
 export const blankAttacker = (): GpAttacker => ({ id: uid(6), num: '', zone: '4', targets: [], style: '', block: '', defense: '', watch: '' });
 
@@ -213,6 +216,7 @@ export function cleanGamePlan(v: unknown): GamePlan {
     six: six(g.six, 64),
     auto: g.auto !== false,
     rv: six(g.rv, 3),
+    ...(g.cp === true ? { cp: true } : {}),
     libero: str(g.libero, 3),
     rot,
     setter: { bad: str(setter.bad, 300), second: str(setter.second, 300), late: str(setter.late, 300) },

@@ -136,7 +136,7 @@ export interface PlanDoc extends BaseDoc {
 /** Apartados de la ficha, en el orden en que se conversan con el equipo. */
 export type GpKey = 'identidad' | 'saque' | 'sideout' | 'defensa' | 'contra' | 'rival' | 'cambios' | 'punto20';
 export type GpMark = 'si' | 'medio' | 'no';
-export type GpZone = '4' | '3' | '2' | '1' | '6';
+export type GpZone = '4' | '3' | '2' | '1' | '6' | '5';
 
 /** Qué hacer cuando el armador rival está en una zona. */
 export interface GpRotation {
@@ -187,6 +187,8 @@ export interface GamePlan {
   auto: boolean;
   /** Números del rival por zona cuando su armador está en zona 1. */
   rv: string[];
+  /** Con su armador en zona 1, en zona 2 va el central (lo habitual es el punta). */
+  cp?: boolean;
   libero: string;
   rot: Record<string, GpRotation>;
   setter: { bad: string; second: string; late: string };

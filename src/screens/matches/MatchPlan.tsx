@@ -16,6 +16,7 @@ import { Attackers } from './Attackers';
 import { Area, linkedMatch, resultOf, scoutResult, type GpProps } from './common';
 import { CourtMode } from './CourtMode';
 import { Rotations } from './Rotations';
+import { ScoutFill } from './ScoutDialog';
 
 type Tab = 'ficha' | 'rotaciones' | 'atacantes' | 'evaluacion';
 const TABS: [Tab, string][] = [
@@ -121,6 +122,7 @@ function Body({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanDoc) =>
       </div>
 
       {tab === 'ficha' && <Sheet doc={doc} update={update} {...props} />}
+      {!ro && (tab === 'rotaciones' || tab === 'atacantes') && <ScoutFill gp={gp} set={set} />}
       {tab === 'rotaciones' && <Rotations {...props} />}
       {tab === 'atacantes' && <Attackers {...props} />}
       {tab === 'evaluacion' && <Review doc={doc} {...props} />}

@@ -28,7 +28,7 @@ import {
 import type { DocKind, Drawing, PlanDoc } from '../data/types';
 
 type RGB = [number, number, number];
-const NAVY: RGB = [11, 31, 58];
+export const NAVY: RGB = [11, 31, 58];
 const GREY: RGB = [90, 104, 120];
 const LINE: RGB = [205, 214, 224];
 const SEC: Record<SecClass, RGB> = {
@@ -39,8 +39,8 @@ const SEC: Record<SecClass, RGB> = {
   'sec-com': [168, 50, 58],
   'sec-kin': [15, 138, 157],
 };
-const TITLE: Record<DocKind, string> = { year: 'Plan anual', month: 'Planificación mensual', week: 'Planificación semanal', session: 'Sesión de entrenamiento' };
-const M = 10;
+const TITLE: Record<DocKind, string> = { year: 'Plan anual', month: 'Planificación mensual', week: 'Planificación semanal', session: 'Sesión de entrenamiento', match: 'Plan de juego' };
+export const M = 10;
 
 /** Las letras del PDF no incluyen flechas ni emojis: se reemplazan o se quitan. */
 const SPECIAL = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
@@ -61,7 +61,7 @@ async function courtImage(drawing: Drawing) {
 const secRow = (t: string, c: SecClass, span: number): RowInput => [
   { content: pdfText(t), colSpan: span, styles: { fillColor: SEC[c], textColor: 255, fontStyle: 'bold' } },
 ];
-const lab = (t: string): CellDef => ({ content: pdfText(t), styles: { fontStyle: 'bold', fillColor: [238, 243, 248] } });
+export const lab = (t: string): CellDef => ({ content: pdfText(t), styles: { fontStyle: 'bold', fillColor: [238, 243, 248] } });
 
 interface Table {
   head: string[];
@@ -157,30 +157,57 @@ function when(d: PlanDoc) {
   return d.date ? cap(new Date(`${d.date}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) : `${DAYS7[d.day] ?? ''} · Semana ${d.week}`;
 }
 
-async function addPlan(pdf: jsPDF, d: PlanDoc, teamName: string, logo: HTMLImageElement | null) {
+/** Aspecto común de las tablas. */
+export const TABLE = {
+  margin: { left: M, right: M, top: M, bottom: 14 },
+  theme: 'grid' as const,
+  rowPageBreak: 'avoid' as const,
+  styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: NAVY, lineColor: LINE, lineWidth: 0.2, overflow: 'linebreak' as const, valign: 'top' as const },
+  headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold' as const },
+};
+/** Hasta dónde llegó la última tabla. */
+export const lastY = (pdf: jsPDF) => (pdf as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+
+/** Encabezado de la primera hoja. Devuelve la altura donde sigue el contenido. */
+export function heading(pdf: jsPDF, logo: HTMLImageElement | null, eyebrow: string, title: string, info: (string | undefined)[]): number {
   const W = pdf.internal.pageSize.getWidth();
   const inner = W - 2 * M;
-  // Encabezado
   if (logo) {
     const h = 12;
     const w = Math.min(50, (h * logo.naturalWidth) / logo.naturalHeight);
     pdf.addImage(logo, 'PNG', W - M - w, M - 1, w, (w * logo.naturalHeight) / logo.naturalWidth, 'logo', 'FAST');
   }
   pdf.setTextColor(...GREY).setFont('helvetica', 'normal').setFontSize(9);
-  pdf.text(pdfText(`${teamName} · ${TITLE[d.kind]}`), M, M + 3);
+  pdf.text(pdfText(eyebrow), M, M + 3);
   pdf.setTextColor(...NAVY).setFont('helvetica', 'bold').setFontSize(15);
-  const name = pdf.splitTextToSize(pdfText(d.name) || TITLE[d.kind], inner - 56) as string[];
+  const name = pdf.splitTextToSize(pdfText(title), inner - 56) as string[];
   pdf.text(name, M, M + 10);
-  let y = M + 10 + name.length * 6;
+  const y = M + 10 + name.length * 6;
+  pdf.setTextColor(...GREY).setFont('helvetica', 'normal').setFontSize(10);
+  const inf = pdf.splitTextToSize(pdfText(info.filter(Boolean).join('  ·  ')), inner) as string[];
+  pdf.text(inf, M, y);
+  return y + inf.length * 5;
+}
 
+/** Nombre y número de página al pie de todas las hojas. */
+export function footers(pdf: jsPDF, title: string) {
+  const n = pdf.getNumberOfPages();
+  for (let p = 1; p <= n; p++) {
+    pdf.setPage(p);
+    const W = pdf.internal.pageSize.getWidth();
+    const H = pdf.internal.pageSize.getHeight();
+    pdf.setTextColor(...GREY).setFont('helvetica', 'normal').setFontSize(8);
+    pdf.text(pdfText(title), M, H - 6);
+    pdf.text(`Página ${p} de ${n}`, W - M, H - 6, { align: 'right' });
+  }
+}
+
+async function addPlan(pdf: jsPDF, d: PlanDoc, teamName: string, logo: HTMLImageElement | null) {
   const info: string[] = [d.category, when(d)];
   if (d.kind === 'session' && (d.tStart || d.tEnd)) info.push([d.tStart, d.tEnd].filter(Boolean).join(' a '));
   if (d.coach.trim()) info.push(`Entrenador: ${d.coach.trim()}`);
   if (d.season.trim() && d.kind !== 'year') info.push(`Temporada ${d.season.trim()}`);
-  pdf.setTextColor(...GREY).setFont('helvetica', 'normal').setFontSize(10);
-  const inf = pdf.splitTextToSize(pdfText(info.filter(Boolean).join('  ·  ')), inner) as string[];
-  pdf.text(inf, M, y);
-  y += inf.length * 5;
+  let y = heading(pdf, logo, `${teamName} · ${TITLE[d.kind]}`, pdfText(d.name) || TITLE[d.kind], info);
 
   const objs: RowInput[] = [
     ['Objetivos técnicos', d.obj.tec.join(' · ')],
@@ -189,14 +216,8 @@ async function addPlan(pdf: jsPDF, d: PlanDoc, teamName: string, logo: HTMLImage
   ]
     .filter((r) => r[1].trim())
     .map((r) => [lab(r[0]), pdfText(r[1])]);
-  const base = {
-    margin: { left: M, right: M, top: M, bottom: 14 },
-    theme: 'grid' as const,
-    rowPageBreak: 'avoid' as const,
-    styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: NAVY, lineColor: LINE, lineWidth: 0.2, overflow: 'linebreak' as const, valign: 'top' as const },
-    headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold' as const },
-  };
-  const end = () => (pdf as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const base = TABLE;
+  const end = () => lastY(pdf);
   if (objs.length) {
     autoTable(pdf, { ...base, startY: y, body: objs, columnStyles: { 0: { cellWidth: 38 } } });
     y = end() + 4;
@@ -253,14 +274,6 @@ export async function buildPlanPdf(docs: PlanDoc[], teamName: string, title: str
     if (i) pdf.addPage('a4', o(d));
     await addPlan(pdf, d, teamName, logo);
   }
-  const n = pdf.getNumberOfPages();
-  for (let p = 1; p <= n; p++) {
-    pdf.setPage(p);
-    const W = pdf.internal.pageSize.getWidth();
-    const H = pdf.internal.pageSize.getHeight();
-    pdf.setTextColor(...GREY).setFont('helvetica', 'normal').setFontSize(8);
-    pdf.text(pdfText(title), M, H - 6);
-    pdf.text(`Página ${p} de ${n}`, W - M, H - 6, { align: 'right' });
-  }
+  footers(pdf, title);
   return pdf.output('blob');
 }

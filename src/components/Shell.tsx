@@ -49,7 +49,7 @@ export const SECTIONS: Section[] = [
   { path: 'asistencia', match: ['asistencia'], icon: ClipboardCheck, label: 'Asistencia' },
   { path: 'wellness', match: ['wellness'], icon: HeartPulse, label: 'Wellness' },
   { path: 'analisis', match: ['analisis'], icon: BarChart3, label: 'Análisis' },
-  { path: 'estadistica', match: ['estadistica'], icon: Volleyball, label: 'Estadística' },
+  { path: 'partidos', match: ['partidos', 'estadistica'], icon: Volleyball, label: 'Partidos' },
   { path: 'papelera', match: ['papelera'], icon: Trash2, label: 'Papelera' },
 ];
 
@@ -130,7 +130,7 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
         <BnItem
           icon={Ellipsis}
           label="Más"
-          on={active(['plantel', 'jugador', 'asistencia', 'wellness', 'analisis', 'estadistica', 'papelera', 'ajustes'])}
+          on={active(['plantel', 'jugador', 'asistencia', 'wellness', 'analisis', 'partidos', 'estadistica', 'papelera', 'ajustes'])}
           onClick={() => setMoreOpen(true)}
         />
       </nav>

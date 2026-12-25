@@ -8,7 +8,7 @@ import { HomeFrame } from './HomeFrame';
 export function TrashScreen() {
   const { docs, save, remove, attendance, canRemove } = useTeam();
   const { confirm, toast } = useFeedback();
-  const list = docs.filter((p) => p.trash && !p.tpl && inUse(p) && canRemove(p)).sort((a, b) => b.trash - a.trash);
+  const list = docs.filter((p) => p.trash && !p.tpl && (inUse(p) || p.kind === 'match') && canRemove(p)).sort((a, b) => b.trash - a.trash);
 
   const purge = async (ids: string[]) => {
     if (
@@ -46,7 +46,7 @@ export function TrashScreen() {
             <div key={p.id} className="hcard" style={{ cursor: 'default' }}>
               <span className="hc-cat">{kindLabel(p)}</span>
               <b className="hc-name">{p.name || 'Sin nombre'}</b>
-              <span className="hc-meta">{[p.category, p.month ? monthLabel(p.month) : p.year, p.week ? `Semana ${p.week}` : ''].filter(Boolean).join(' › ')}</span>
+              <span className="hc-meta">{[p.category, p.kind === 'match' ? p.date.split('-').reverse().join('-') : p.month ? monthLabel(p.month) : p.year, p.week ? `Semana ${p.week}` : ''].filter(Boolean).join(' › ')}</span>
               <span className="hc-foot">Eliminada {dShort(p.trash)}</span>
               <span style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
                 <Button size="sm" onClick={() => save('docs', { ...p, trash: 0 })}>

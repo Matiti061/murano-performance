@@ -44,7 +44,7 @@ import { ExerciseDialog, LibraryPicker, blankExercise } from '../library/parts';
 import { AttendanceSheet } from '../session/AttendanceSheet';
 import { SessionWellness } from '../wellness/SessionWellness';
 
-const PRINT_TITLE: Record<DocKind, string> = { year: 'anual', month: 'mensual', week: 'semanal', session: 'de la sesión' };
+const PRINT_TITLE: Record<DocKind, string> = { year: 'anual', month: 'mensual', week: 'semanal', session: 'de la sesión', match: 'del partido' };
 
 export function PlanEditor({ id, tab }: { id: string; tab?: string }) {
   const { docs, loaded, save } = useTeam();

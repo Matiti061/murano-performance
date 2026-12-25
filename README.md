@@ -16,7 +16,7 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 | **Calendario** | Eventos del club o de cada categoría (campeonatos, amistosos, reuniones…) y las sesiones planificadas. |
 | **Plantel y asistencia** | Jugadores por categoría, asistencia por sesión con RPE opcional, planilla de 30/90 días y carga (sRPE). |
 | **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora escribe su nombre (o lo elige si está en el plantel) y responde el formulario de wellness del club (horas y calidad de sueño, fatiga, dolor, estrés, ánimo, molestias y preparación). El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
-| **Estadística** | Importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
+| **Partidos** | Plan de juego de cada partido: ficha, rotaciones del rival según su armador, atacantes con sus direcciones, vista de cancha para el celular, PDF para la charla y evaluación. También importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
 | **Análisis** | Minutos planificados y ejecutados, carga interna, distribución de contenidos y cumplimiento de objetivos. |
 | **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (supervisor, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
 

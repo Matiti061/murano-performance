@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Printer } from 'lucide-react';
 import { useTeam } from '../../data/store';
 import {
   attackByCombo,
@@ -22,7 +22,7 @@ import {
   type Side,
   type Skill,
 } from '../../data/dvw';
-import type { Match } from '../../data/types';
+import type { Match, PlanDoc } from '../../data/types';
 import { Button, Spinner } from '../../components/ui';
 import { navigate } from '../../lib/router';
 import { printWith } from '../../lib/print';
@@ -32,14 +32,15 @@ import { fmtDate, sideOf } from './Stats';
 type Tab = 'resumen' | 'jugadores' | 'rotaciones' | 'ataque' | 'marcador';
 
 export function MatchReport({ id }: { id: string }) {
-  const { matches, loaded, save } = useTeam();
+  const { matches, docs, loaded, save } = useTeam();
   const m = matches.find((x) => x.id === id);
   if (!m && !loaded) return <Spinner />;
   if (!m) return <NotFound />;
-  return <Report key={m.id} m={m} onOurs={(ours) => save('matches', { ...m, ours })} />;
+  const plan = docs.find((p) => p.kind === 'match' && !p.trash && p.gp?.matchId === m.id);
+  return <Report key={m.id} m={m} plan={plan} onOurs={(ours) => save('matches', { ...m, ours })} />;
 }
 
-function Report({ m, onOurs }: { m: Match; onOurs: (o: Match['ours']) => void }) {
+function Report({ m, plan, onOurs }: { m: Match; plan?: PlanDoc; onOurs: (o: Match['ours']) => void }) {
   const parsed = useMemo(() => parseScout(m.dv.scout), [m.dv.scout]);
   const ours = sideOf(m);
   const [tab, setTab] = useState<Tab>('resumen');
@@ -52,8 +53,8 @@ function Report({ m, onOurs }: { m: Match; onOurs: (o: Match['ours']) => void })
   return (
     <div className="match">
       <nav className="hcrumb no-print" aria-label="Ruta">
-        <button type="button" onClick={() => navigate('estadistica')}>
-          <ArrowLeft size={14} aria-hidden style={{ display: 'inline', verticalAlign: '-2px' }} /> Estadística
+        <button type="button" onClick={() => navigate('partidos')}>
+          <ArrowLeft size={14} aria-hidden style={{ display: 'inline', verticalAlign: '-2px' }} /> Partidos
         </button>
         <span>›</span>
         <button type="button" aria-current="page">
@@ -91,6 +92,12 @@ function Report({ m, onOurs }: { m: Match; onOurs: (o: Match['ours']) => void })
           {m.dv.phase ? ` · ${m.dv.phase}` : ''}
         </p>
       </section>
+
+      {plan && (
+        <Button className="no-print" size="sm" icon={ClipboardList} style={{ marginTop: 12 }} onClick={() => navigate(`partidos/plan/${plan.id}`)}>
+          Ver el plan de juego
+        </Button>
+      )}
 
       <div className="bar no-print">
         <div className="tabs" role="tablist">

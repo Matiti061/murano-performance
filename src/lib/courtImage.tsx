@@ -1,20 +1,26 @@
+import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { CourtThumb } from '../components/Court';
 import type { Drawing } from '../data/types';
 
-export async function toImage(src: string) {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  return img;
-}
+/** Con «onload» y no «decode()», que se queda esperando si la pestaña no está al frente. */
+export const toImage = (src: string) =>
+  new Promise<HTMLImageElement>((ok, fail) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = () => fail(new Error('imagen'));
+    img.src = src;
+  });
 
 /** Dibujo de la cancha en un lienzo de `w` píxeles de ancho. */
-export async function courtCanvas(drawing: Drawing, w: number): Promise<HTMLCanvasElement> {
+export const courtCanvas = (drawing: Drawing, w: number) => nodeCanvas(<CourtThumb drawing={drawing} label="" />, w);
+
+/** Cualquier cancha (un SVG) en un lienzo de `w` píxeles de ancho. */
+export async function nodeCanvas(node: ReactNode, w: number): Promise<HTMLCanvasElement> {
   const box = document.createElement('div');
   const root = createRoot(box);
-  flushSync(() => root.render(<CourtThumb drawing={drawing} label="" />));
+  flushSync(() => root.render(node));
   const svg = box.querySelector('svg')!;
   const [, , vw, vh] = svg.getAttribute('viewBox')!.split(' ').map(Number);
   const h = Math.round((w * vh) / vw);

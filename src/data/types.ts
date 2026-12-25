@@ -53,7 +53,8 @@ export interface Player extends BaseDoc {
 
 // ---- Planificaciones (anual, mensual, semanal y sesión) ----
 
-export type DocKind = 'year' | 'month' | 'week' | 'session';
+/** 'match' es el plan de juego de un partido: comparte permisos y papelera con las planificaciones. */
+export type DocKind = 'year' | 'month' | 'week' | 'session' | 'match';
 
 export type PlanStatus = 'borrador' | 'enviada' | 'en_revision' | 'requiere_modificaciones' | 'aprobada' | 'ejecutada';
 
@@ -126,6 +127,75 @@ export interface PlanDoc extends BaseDoc {
   tpl?: boolean;
   /** Entrenador a cargo: el único que la edita, salvo que autorice a otros. */
   createdBy?: string;
+  /** Solo en los planes de juego. */
+  gp?: GamePlan;
+}
+
+// ---- Plan de juego ----
+
+/** Apartados de la ficha, en el orden en que se conversan con el equipo. */
+export type GpKey = 'identidad' | 'saque' | 'sideout' | 'defensa' | 'contra' | 'rival' | 'cambios' | 'punto20';
+export type GpMark = 'si' | 'medio' | 'no';
+export type GpZone = '4' | '3' | '2' | '1' | '6';
+
+/** Qué hacer cuando el armador rival está en una zona. */
+export interface GpRotation {
+  /** Delanteros escritos a mano (solo si el rival no juega 5-1). */
+  front: string;
+  serve: string;
+  /** Si no se puede con el primero. */
+  alt: string;
+  avoid: string;
+  block: string;
+  /** Por dónde arma más. */
+  sets: string[];
+  note: string;
+}
+
+export interface GpPoint {
+  x: number;
+  y: number;
+}
+export interface GpTarget extends GpPoint {
+  /** 'main' lo más seguido · 'some' a veces. */
+  k: 'main' | 'some';
+}
+
+export interface GpAttacker {
+  id: ID;
+  num: string;
+  zone: GpZone;
+  targets: GpTarget[];
+  /** Defensores propios que se movieron de su lugar habitual. */
+  def?: { z1: GpPoint; z5: GpPoint; z6: GpPoint };
+  style: string;
+  block: string;
+  defense: string;
+  watch: string;
+}
+
+/** Al rival se lo identifica solo por número de camiseta. */
+export interface GamePlan {
+  rival: string;
+  place: string;
+  /** Campeonato o tipo de partido. */
+  event: string;
+  text: Partial<Record<GpKey, string>>;
+  /** Titulares propios, de zona 1 a zona 6. */
+  six: ID[];
+  /** El rival juega con un solo armador (5-1): la app ubica a sus seis. */
+  auto: boolean;
+  /** Números del rival por zona cuando su armador está en zona 1. */
+  rv: string[];
+  libero: string;
+  rot: Record<string, GpRotation>;
+  setter: { bad: string; second: string; late: string };
+  att: GpAttacker[];
+  /** Evento del calendario del que salió. */
+  eventId?: ID;
+  /** Estadística (.dvw) del mismo partido. */
+  matchId?: ID;
+  ev: { marks: Partial<Record<GpKey, GpMark>>; result: string; good: string; train: string };
 }
 
 // ---- Asistencia ----

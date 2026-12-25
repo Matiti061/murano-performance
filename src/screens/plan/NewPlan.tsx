@@ -157,7 +157,7 @@ export function TemplateChooser({ target, onClose }: { target: { kind: DocKind; 
   const { create, templates } = usePlanActions();
   const { remove, canRemove } = useTeam();
   const list = target ? templates(target.kind) : [];
-  const label = target ? { month: 'mensual', week: 'semanal', session: 'sesión', year: 'plan anual' }[target.kind] : '';
+  const label = target ? { month: 'mensual', week: 'semanal', session: 'sesión', year: 'plan anual', match: 'plan de juego' }[target.kind] : '';
   return (
     <Modal open={Boolean(target)} onClose={onClose} title={`Crear ${label}`} size="sm" footer={<Button onClick={onClose}>Cancelar</Button>}>
       <p className="hint">Parte en blanco o desde una de tus plantillas.</p>

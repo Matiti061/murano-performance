@@ -31,7 +31,7 @@ const FOLDER = (
 
 /** "1 mensual · 9 sesiones" */
 function countLabel(rows: Pick<PlanDoc, 'kind'>[]) {
-  const c = { month: 0, week: 0, session: 0, year: 0 };
+  const c = { month: 0, week: 0, session: 0, year: 0, match: 0 };
   rows.forEach((r) => c[r.kind]++);
   const out: string[] = [];
   if (c.month) out.push(`${c.month} ${c.month === 1 ? 'mensual' : 'mensuales'}`);

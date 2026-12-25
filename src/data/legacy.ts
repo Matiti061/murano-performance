@@ -185,7 +185,7 @@ export function isLegacyPlan(v: unknown): v is Obj {
 /** Convierte una planificación de la app anterior. Usa `category` si la original no tiene. */
 export function convertLegacy(v: Obj, category: string): PlanDoc {
   const kindRaw = s(v.kind);
-  const kind: DocKind = (['year', 'month', 'week', 'session'] as const).includes(kindRaw as DocKind) ? (kindRaw as DocKind) : 'month';
+  const kind: DocKind = (['year', 'month', 'week', 'session'] as const).includes(kindRaw as Exclude<DocKind, 'match'>) ? (kindRaw as DocKind) : 'month';
   const p = blankDoc(kind, category);
   p.name = s(v.name, 120) || 'Planificación importada';
   p.coach = s(v.coach, 80);

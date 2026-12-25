@@ -3,6 +3,7 @@
 
 import type { Backend } from './backend';
 import { DEFAULT_CATEGORIES, emptyEval } from './club';
+import { cleanGamePlan } from './gameplan';
 import { readAll } from './readAll';
 import {
   COLLECTIONS,
@@ -51,7 +52,7 @@ const strList = (v: unknown, max = 30) =>
 
 const POSITIONS: Position[] = ['S', 'OH', 'MB', 'OPP', 'L', 'DS', 'NA'];
 const STATUSES = ['P', 'L', 'A', 'E', 'I'] as const;
-const KINDS: DocKind[] = ['year', 'month', 'week', 'session'];
+const KINDS: DocKind[] = ['year', 'month', 'week', 'session', 'match'];
 const PSTATUS: PlanStatus[] = ['borrador', 'enviada', 'en_revision', 'requiere_modificaciones', 'aprobada', 'ejecutada'];
 const EVTYPES: EventType[] = ['entrenamiento', 'campeonato', 'amistoso', 'concentracion', 'evaluacion', 'reunion', 'clinica', 'club'];
 const WKINDS: WellnessKind[] = ['club', 'wellness', 'auto', 'opinion'];
@@ -249,6 +250,7 @@ const cleaners: { [K in CollectionName]: (v: Obj) => CollectionMap[K] | null } =
       tpl: v.tpl === true,
       comments: cleanComments(v.comments),
       createdBy: str(v.createdBy, 128) || undefined,
+      ...(kind === 'match' ? { gp: cleanGamePlan(v.gp) } : {}),
       updatedAt: now(),
     };
   },

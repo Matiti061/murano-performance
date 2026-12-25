@@ -1,0 +1,352 @@
+/* ---------- Plan de juego ---------- */
+.mp-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--navy);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-1);
+}
+.mp-head small {
+  color: var(--text-3);
+}
+.mp-head h1 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.mp-head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.mp-head .dbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mp-tabs {
+  margin: 14px 0 12px;
+}
+.mp-tabs button {
+  min-height: 42px;
+}
+.mp-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.mp-wide {
+  grid-column: 1 / -1;
+}
+.mp-fs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mp-three {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.mp-area b,
+.mp-fs .fld > b {
+  color: var(--text);
+  font-weight: 600;
+}
+.mp-area textarea {
+  min-height: 42px;
+  field-sizing: content;
+}
+.mp-gap {
+  margin: 0 0 10px;
+}
+.dcard .mp-fs .hint,
+.dcard > .hint {
+  margin: 0;
+}
+
+/* Rotaciones */
+.mp-rot > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.mp-rot > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.mp-rot button {
+  position: relative;
+  min-height: 46px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mp-rot button.has::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mp-rot button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--sky);
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.mp-six {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mp-six label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.mp-six label.front {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}
+.mp-six label.setter {
+  background: var(--info-soft);
+}
+.mp-six span,
+.mp-six small {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.mp-six input {
+  width: 100%;
+  max-width: 72px;
+  min-height: 42px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 19px var(--font-display);
+  text-align: center;
+}
+.mp-net {
+  margin-top: -4px;
+  border-top: 3px solid var(--text-2);
+  border-bottom: 0;
+}
+.mp-lib {
+  max-width: 130px;
+}
+
+/* Atacantes */
+.mp-att {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.mp-att .court {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.mp-tap {
+  cursor: crosshair;
+}
+.mp-atthead {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.mp-add {
+  min-height: 150px;
+}
+.mp-leg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.mp-leg i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.mp-leg i:not(:first-child) {
+  margin-left: 8px;
+}
+
+/* Evaluación */
+.mp-check {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.mp-check span {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+
+/* Vista de cancha */
+.mp-live {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: calc(10px + var(--safe-t)) 14px calc(16px + var(--safe-b));
+  background: var(--bg);
+}
+.mp-live > * {
+  flex: none;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.mp-live > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-live > header b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 700 18px var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-live > .segmented {
+  display: flex;
+}
+.mp-live > .segmented button {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+}
+.mp-live .mp-rot button {
+  min-height: 56px;
+  font-size: 22px;
+}
+.mp-now {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.mp-line span,
+.mp-front > span {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text-3);
+}
+.mp-line b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.mp-line.big b {
+  font-size: 23px;
+  font-weight: 700;
+}
+.mp-front ul {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mp-front li {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  text-align: center;
+}
+.mp-front li b {
+  display: block;
+  font: 700 19px var(--font-display);
+  overflow-wrap: anywhere;
+}
+.mp-front li small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  .mp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mp-head .dbtns {
+    width: 100%;
+  }
+  .mp-tabs {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .mp-tabs button {
+    flex: 1 1 auto;
+    padding: 6px 4px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  /* 16 px evita que el iPhone acerque la pantalla al escribir */
+  .mp-fs .fld input,
+  .mp-fs .fld select,
+  .mp-fs .fld textarea {
+    font-size: 16px;
+  }
+}
+
+.evplan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}

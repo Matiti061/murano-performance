@@ -37,7 +37,7 @@ export function Dashboard() {
     return (next && list.find((s) => s.sessionId === next.id)) || list.find((s) => s.date === today);
   }, [surveys, next, today]);
 
-  const counts = { month: 0, week: 0, session: 0, year: 0 };
+  const counts = { month: 0, week: 0, session: 0, year: 0, match: 0 };
   done.forEach((p) => counts[p.kind]++);
   const breakdown = [
     counts.month && `${counts.month} ${counts.month === 1 ? 'mensual' : 'mensuales'}`,

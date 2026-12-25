@@ -389,6 +389,7 @@ export function kindLabel(p: Pick<PlanDoc, 'kind' | 'day'>) {
   if (p.kind === 'year') return 'Anual';
   if (p.kind === 'month') return 'Mensual';
   if (p.kind === 'week') return 'Semanal';
+  if (p.kind === 'match') return 'Plan de juego';
   return `Sesión${p.day >= 0 && DAYS7[p.day] ? ` · ${DAYS7[p.day]}` : ''}`;
 }
 

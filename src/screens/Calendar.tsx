@@ -8,6 +8,9 @@ import { useFeedback } from '../components/feedback';
 import { navigate } from '../lib/router';
 import { uid } from '../lib/util';
 import { HomeFrame } from './HomeFrame';
+import type { MatchInfo } from '../data/gameplan';
+import { NewMatchDialog } from './matches/NewMatch';
+import { ClipboardList, Plus } from 'lucide-react';
 
 export const EV_TYPES: [EventType, string, string, string][] = [
   ['entrenamiento', 'Entrenamiento', '#27500a', '#dcead4'],
@@ -44,12 +47,16 @@ export function CalendarScreen() {
   const [date, setDate] = useState(isoDate(new Date()));
   const [cat, setCat] = useState(category);
   const [edit, setEdit] = useState<ClubEvent | null>(null);
+  const [plan, setPlan] = useState<ClubEvent | null>(null);
   useEffect(() => setCat(category), [category]);
   const d = dFrom(date);
   const today = isoDate(new Date());
 
   const itemsOn = useMemo(() => {
     const sessions = docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date);
+    // El plan de un amistoso ya se abre desde su evento; en un campeonato de varios días se ve cada partido
+    const single = new Set(events.filter((e) => !e.endDate || e.endDate === e.date).map((e) => `${e.id}|${e.date}`));
+    const games = docs.filter((p) => p.kind === 'match' && !p.trash && p.date && !single.has(`${p.gp?.eventId}|${p.date}`));
     return (iso: string): Item[] => {
       const ev = events
         .filter((e) => e.date <= iso && (e.endDate || e.date) >= iso && (!cat || !e.category || e.category === cat))
@@ -75,7 +82,16 @@ export function CalendarScreen() {
         sub: `Sesión planificada · ${p.name}${p.tStart ? ` · ${p.tStart}` : ''}`,
         open: () => navigate(`p/${p.id}`),
       }));
-      return [...si, ...ev].sort((a, b) => a.time.localeCompare(b.time));
+      const gi = (cat === category ? games.filter((p) => p.date === iso) : []).map((p) => ({
+        id: p.id,
+        title: p.name,
+        time: p.tStart,
+        fg: '#ffffff',
+        bg: 'var(--navy)',
+        sub: `Plan de juego · ${p.category}${p.tStart ? ` · ${p.tStart}` : ''}${p.gp?.place ? ` · ${p.gp.place}` : ''}`,
+        open: () => navigate(`partidos/plan/${p.id}`),
+      }));
+      return [...si, ...gi, ...ev].sort((a, b) => a.time.localeCompare(b.time));
     };
   }, [events, docs, cat, category]);
 
@@ -141,6 +157,10 @@ export function CalendarScreen() {
         <span>
           <i style={{ background: 'var(--accent)' }} />
           Sesión planificada
+        </span>
+        <span>
+          <i style={{ background: 'var(--navy)' }} />
+          Plan de juego
         </span>
         {EV_TYPES.map((t) => (
           <span key={t[0]}>
@@ -226,13 +246,31 @@ export function CalendarScreen() {
           )}
         </div>
       )}
-      <EventDialog ev={edit} onClose={() => setEdit(null)} />
+      <EventDialog
+        ev={edit}
+        onClose={() => setEdit(null)}
+        onPlan={(e) => {
+          setEdit(null);
+          setPlan(e);
+        }}
+      />
+      <NewMatchDialog open={Boolean(plan)} from={plan ? matchFromEvent(plan) : undefined} onClose={() => setPlan(null)} />
     </HomeFrame>
   );
 }
 
-function EventDialog({ ev, onClose }: { ev: ClubEvent | null; onClose: () => void }) {
-  const { save, remove, myCats, staff, docs } = useTeam();
+/** Datos del partido que ya están en el evento. En un amistoso, el título suele traer al rival. */
+function matchFromEvent(e: ClubEvent): Partial<MatchInfo> {
+  const today = isoDate(new Date());
+  const last = e.endDate || e.date;
+  const base = { eventId: e.id, date: today >= e.date && today <= last ? today : e.date, time: e.time, place: e.place };
+  if (e.type === 'campeonato') return { ...base, event: e.title };
+  const rival = e.title.replace(/^(partido\s+)?(amistoso)?\s*(vs\.?|contra|con|v\/s)?\s+/i, '').trim();
+  return { ...base, rival: /^(partido|(partido\s+)?amistoso)$/i.test(rival) ? '' : rival, event: 'Amistoso' };
+}
+
+function EventDialog({ ev, onClose, onPlan }: { ev: ClubEvent | null; onClose: () => void; onPlan: (e: ClubEvent) => void }) {
+  const { save, remove, myCats, staff, docs, category } = useTeam();
   const { account } = useApp();
   const { confirm } = useFeedback();
   const [v, setV] = useState<ClubEvent | null>(ev);
@@ -245,6 +283,9 @@ function EventDialog({ ev, onClose }: { ev: ClubEvent | null; onClose: () => voi
   const can = !ev.id || !ev.ownerUid || ev.ownerUid === account?.uid || staff;
   const set = (p: Partial<ClubEvent>) => setV((x) => (x ? { ...x, ...p } : x));
   const plans = docs.filter((p) => !p.trash && !p.tpl && inUse(p)).slice(0, 200);
+  // Los planes son de la categoría activa: solo se ofrecen si el evento es de ella o de todo el club
+  const isMatch = ev.id && (ev.type === 'amistoso' || ev.type === 'campeonato') && (!ev.category || ev.category === category);
+  const games = isMatch ? docs.filter((p) => p.kind === 'match' && !p.trash && p.gp?.eventId === ev.id).sort((a, b) => a.date.localeCompare(b.date)) : [];
   const ok = () => {
     if (!v.title.trim()) return setErr('Escribe un título.');
     if (!v.date) return setErr('Elige la fecha.');
@@ -292,6 +333,28 @@ function EventDialog({ ev, onClose }: { ev: ClubEvent | null; onClose: () => voi
         </>
       }
     >
+      {isMatch && (
+        <div className="dbtns evplan">
+          {games.map((p) => (
+            <Button
+              key={p.id}
+              variant="accent"
+              icon={ClipboardList}
+              onClick={() => {
+                onClose();
+                navigate(`partidos/plan/${p.id}`);
+              }}
+            >
+              Plan de juego {p.name}
+            </Button>
+          ))}
+          {(ev.type === 'campeonato' || !games.length) && (
+            <Button icon={Plus} onClick={() => onPlan(ev)}>
+              Crear plan de juego
+            </Button>
+          )}
+        </div>
+      )}
       <fieldset disabled={!can} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="exrow">
           <label className="fld" style={{ gridColumn: '1 / -1' }}>

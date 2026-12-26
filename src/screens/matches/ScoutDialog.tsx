@@ -102,7 +102,7 @@ function ScoutDialog({ open, onClose, gp, set }: { open: boolean; onClose: () =>
         </>
       }
     >
-      <p className="hint">Usa archivos .dvw de partidos del rival, contra ustedes o contra otro equipo. Con dos o tres partidos el resultado es más confiable. Los archivos solo se leen: no se guardan en Partidos.</p>
+      <p className="hint">Usa archivos .dvw de partidos del rival, contra ustedes o contra otro equipo. Con dos o tres partidos el resultado es más confiable. Los archivos solo se leen: no se guardan en Estadística.</p>
       <div className="mp-src">
         {list.map((x) => (
           <div key={x.id}>
@@ -129,7 +129,7 @@ function ScoutDialog({ open, onClose, gp, set }: { open: boolean; onClose: () =>
         {saved.length > 0 && (
           <select
             className="input mp-saved"
-            aria-label="Usar un partido ya importado"
+            aria-label="Usar un partido de Estadística"
             value=""
             onChange={(e) => {
               const m = saved.find((x) => x.id === e.target.value);
@@ -137,7 +137,7 @@ function ScoutDialog({ open, onClose, gp, set }: { open: boolean; onClose: () =>
               if (m) add([{ id: uid(6), dv: m.dv, side: ours === null ? guess(m.dv, gp.rival) : ours === 0 ? 1 : 0 }]);
             }}
           >
-            <option value="">Usar un partido ya importado</option>
+            <option value="">Usar un partido de Estadística</option>
             {saved.map((m) => (
               <option key={m.id} value={m.id}>
                 {fmtDate(m.date)} · {m.dv.teams[0].name} vs {m.dv.teams[1].name}

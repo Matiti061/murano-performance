@@ -25,6 +25,7 @@ const CalendarScreen = lazy(() => import('./screens/Calendar').then((m) => ({ de
 const WellnessScreen = lazy(() => import('./screens/wellness/Wellness').then((m) => ({ default: m.WellnessScreen })));
 const AnalysisScreen = lazy(() => import('./screens/Analysis').then((m) => ({ default: m.AnalysisScreen })));
 const StatsScreen = lazy(() => import('./screens/stats/Stats').then((m) => ({ default: m.StatsScreen })));
+const MatchesScreen = lazy(() => import('./screens/matches/Matches').then((m) => ({ default: m.MatchesScreen })));
 const MatchPlan = lazy(() => import('./screens/matches/MatchPlan').then((m) => ({ default: m.MatchPlan })));
 const MatchReport = lazy(() => import('./screens/stats/MatchReport').then((m) => ({ default: m.MatchReport })));
 const TrashScreen = lazy(() => import('./screens/Trash').then((m) => ({ default: m.TrashScreen })));
@@ -129,9 +130,8 @@ function Screen({ route }: { route: string[] }) {
       return <AnalysisScreen />;
     case 'partidos':
       if (param === 'plan' && route[2]) return <MatchPlan id={route[2]} tab={route[3]} />;
-      if (param === 'datos' && route[2]) return <MatchReport id={route[2]} />;
-      return param ? <NotFound /> : <StatsScreen />;
-    case 'estadistica': // enlaces de antes, cuando la sección se llamaba así
+      return param ? <NotFound /> : <MatchesScreen />;
+    case 'estadistica':
       return param ? <MatchReport id={param} /> : <StatsScreen />;
     case 'papelera':
       return <TrashScreen />;

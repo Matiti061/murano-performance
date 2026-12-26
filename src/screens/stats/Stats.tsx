@@ -1,17 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardList, FileUp, Plus, Trash2, Volleyball } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { FileUp, Trash2, Volleyball } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { decodeDvw, parseDvw, parseScout, playerStats, pct, setsWon, attEff, recPos, type DvData, type Side } from '../../data/dvw';
-import { gpOf } from '../../data/gameplan';
-import type { Match, PlanDoc } from '../../data/types';
+import type { Match } from '../../data/types';
 import { Button } from '../../components/ui';
 import { Modal } from '../../components/Modal';
 import { useFeedback } from '../../components/feedback';
 import { navigate } from '../../lib/router';
-import { todayISO, uid } from '../../lib/util';
+import { uid } from '../../lib/util';
 import { HomeFrame } from '../HomeFrame';
-import { linkedMatch, resultOf } from '../matches/common';
-import { NewMatchDialog } from '../matches/NewMatch';
 
 /** Fecha del .dvw (dd/mm/aaaa, mm/dd/aaaa o aaaa/mm/dd) en formato ISO. */
 export function dvDateISO(raw: string): string {
@@ -36,31 +33,14 @@ export function dvDateISO(raw: string): string {
 export const fmtDate = (iso: string) => (iso ? new Date(`${iso}T00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha');
 export const sideOf = (m: Match): Side | null => (m.ours === 'home' ? 0 : m.ours === 'visiting' ? 1 : null);
 
-/** Partidos: planes de juego, estadística importada de DataVolley (.dvw) y acumulado del equipo. */
+/** Estadística: partidos importados de DataVolley (.dvw) y acumulado del equipo. */
 export function StatsScreen() {
-  const { docs, matches, category, remove } = useTeam();
+  const { matches, category, remove } = useTeam();
   const { confirm, toast } = useFeedback();
   const [preview, setPreview] = useState<{ dv: DvData; file: string } | null>(null);
   const [tab, setTab] = useState<'partidos' | 'acumulado'>('partidos');
-  const [creating, setCreating] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const list = useMemo(() => [...matches].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt), [matches]);
-  const plans = useMemo(() => docs.filter((p) => p.kind === 'match' && !p.trash).sort((a, b) => b.date.localeCompare(a.date) || b.tStart.localeCompare(a.tStart)), [docs]);
-  const today = todayISO();
-  const next = plans.filter((p) => p.date >= today && !resultOf(p, matches)).reverse();
-  // Jugados: los planes y los partidos importados que no tienen plan, del más nuevo al más antiguo
-  const used = new Set(plans.map((p) => gpOf(p).matchId));
-  const played = [
-    ...plans.filter((p) => !next.includes(p)).map((p) => ({ id: p.id, date: p.date, plan: p, m: undefined as Match | undefined })),
-    ...list.filter((m) => !used.has(m.id)).map((m) => ({ id: m.id, date: m.date, plan: undefined as PlanDoc | undefined, m })),
-  ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-  const removeMatch = async (m: Match) => {
-    if (await confirm({ title: 'Eliminar partido', text: `Se borra la estadística de «${m.dv.teams[0].name} vs ${m.dv.teams[1].name}». El archivo original no se toca.`, confirmLabel: 'Eliminar', danger: true })) {
-      remove('matches', m.id);
-      toast('Partido eliminado', 'success');
-    }
-  };
 
   const readFile = async (f: File) => {
     try {
@@ -72,7 +52,7 @@ export function StatsScreen() {
   };
 
   return (
-    <HomeFrame section="partidos">
+    <HomeFrame section="estadistica">
       <div
         className="calbar"
         onDragOver={(e) => e.preventDefault()}
@@ -82,7 +62,7 @@ export function StatsScreen() {
           if (f) void readFile(f);
         }}
       >
-        <b className="caltit">Partidos · {category}</b>
+        <b className="caltit">Estadística · {category}</b>
         <div className="gtabs" role="tablist" style={{ margin: 0 }}>
           <button type="button" role="tab" aria-selected={tab === 'partidos'} onClick={() => setTab('partidos')}>
             Partidos
@@ -91,11 +71,8 @@ export function StatsScreen() {
             Acumulado del equipo
           </button>
         </div>
-        <Button variant="accent" icon={Plus} style={{ marginLeft: 'auto' }} onClick={() => setCreating(true)} disabled={!category}>
-          Plan de juego
-        </Button>
-        <Button icon={FileUp} onClick={() => fileRef.current?.click()} disabled={!category} title="Archivo .dvw de DataVolley">
-          Importar estadística
+        <Button variant="accent" icon={FileUp} style={{ marginLeft: 'auto' }} onClick={() => fileRef.current?.click()} disabled={!category}>
+          Importar partido (.dvw)
         </Button>
         <input
           ref={fileRef}
@@ -111,74 +88,42 @@ export function StatsScreen() {
       </div>
 
       {tab === 'partidos' ? (
-        !list.length && !plans.length ? (
+        !list.length ? (
           <div className="dcard" style={{ maxWidth: 640 }}>
             <h3>Cómo funciona</h3>
             <p className="dmeta">
-              <b>Antes:</b> crea un plan de juego con tu ficha, las rotaciones del rival y sus atacantes. <b>Durante:</b> ábrelo en el celular con «En la cancha».{' '}
-              <b>Después:</b> marca qué se cumplió y qué hay que entrenar.
-            </p>
-            <p className="dmeta">
-              Si tienes la estadística, importa el archivo <b>.dvw</b> de un partido scouteado en DataVolley (o en apps compatibles, como VolleyStation o Click&amp;Scout). La app calcula
+              Importa el archivo <b>.dvw</b> de un partido scouteado en DataVolley (o en apps compatibles, como VolleyStation o Click&amp;Scout). La app calcula
               puntos, saque, recepción, ataque, bloqueo, side-out y break por rotación, ataques por zona y la evolución del marcador. El partido queda guardado
               en la categoría para todo el cuerpo técnico.
             </p>
             <div className="dbtns">
-              <Button variant="accent" icon={Plus} onClick={() => setCreating(true)} disabled={!category}>
-                Crear el primer plan
-              </Button>
-              <Button icon={FileUp} onClick={() => fileRef.current?.click()} disabled={!category}>
-                Importar estadística
+              <Button variant="accent" icon={FileUp} onClick={() => fileRef.current?.click()} disabled={!category}>
+                Importar el primer partido
               </Button>
             </div>
           </div>
         ) : (
-          <>
-            {next.length > 0 && (
-              <>
-                <h3 className="hsec">Próximos</h3>
-                <div className="hgrid">
-                  {next.map((p) => (
-                    <PlanCard key={p.id} p={p} matches={matches} />
-                  ))}
-                </div>
-              </>
-            )}
-            {played.length > 0 && (
-              <>
-                <h3 className="hsec">Jugados</h3>
-                <div className="hgrid">
-                  {played.map((x) => (x.plan ? <PlanCard key={x.id} p={x.plan} matches={matches} /> : <MatchCard key={x.id} m={x.m!} onDelete={() => void removeMatch(x.m!)} />))}
-                </div>
-              </>
-            )}
-          </>
+          <div className="hgrid">
+            {list.map((m) => (
+              <MatchCard
+                key={m.id}
+                m={m}
+                onDelete={async () => {
+                  if (await confirm({ title: 'Eliminar partido', text: `Se borra la estadística de «${m.dv.teams[0].name} vs ${m.dv.teams[1].name}». El archivo original no se toca.`, confirmLabel: 'Eliminar', danger: true })) {
+                    remove('matches', m.id);
+                    toast('Partido eliminado', 'success');
+                  }
+                }}
+              />
+            ))}
+          </div>
         )
       ) : (
         <Accumulated matches={list} />
       )}
 
       <ImportPreview preview={preview} onClose={() => setPreview(null)} />
-      <NewMatchDialog open={creating} onClose={() => setCreating(false)} />
     </HomeFrame>
-  );
-}
-
-function PlanCard({ p, matches }: { p: PlanDoc; matches: Match[] }) {
-  const gp = gpOf(p);
-  const res = resultOf(p, matches);
-  return (
-    <button type="button" className="hcard" onClick={() => navigate(`partidos/plan/${p.id}`)}>
-      <span className="hc-tags">
-        <span className="hc-cat">{fmtDate(p.date)}</span>
-        {res && <span className={`chip ${res.won === undefined ? '' : res.won ? 'ok' : 'bad'}`}>{res.text}</span>}
-      </span>
-      <b className="hc-name">{p.name}</b>
-      <span className="hc-meta">{[p.tStart, gp.place, gp.event].filter(Boolean).join(' · ')}</span>
-      <span className="hc-foot">
-        <ClipboardList size={14} aria-hidden style={{ display: 'inline', verticalAlign: '-2px' }} /> Plan de juego{linkedMatch(p, matches) ? ' y estadística' : ''}
-      </span>
-    </button>
   );
 }
 
@@ -189,7 +134,7 @@ function MatchCard({ m, onDelete }: { m: Match; onDelete: () => void }) {
   const result = ours === null ? '' : (ours === 0 ? h > v : v > h) ? 'Ganado' : h === v ? '' : 'Perdido';
   return (
     <div className="hcw">
-      <button type="button" className="hcard" onClick={() => navigate(`partidos/datos/${m.id}`)}>
+      <button type="button" className="hcard" onClick={() => navigate(`estadistica/${m.id}`)}>
         <span className="hc-tags">
           <span className="hc-cat">{fmtDate(m.date)}</span>
           {result && <span className={`chip ${result === 'Ganado' ? 'ok' : 'bad'}`}>{result}</span>}
@@ -211,7 +156,7 @@ function MatchCard({ m, onDelete }: { m: Match; onDelete: () => void }) {
 }
 
 function ImportPreview({ preview, onClose }: { preview: { dv: DvData; file: string } | null; onClose: () => void }) {
-  const { category, docs, matches, save, team, canEdit } = useTeam();
+  const { category, matches, save, team } = useTeam();
   const { account } = useApp();
   const { toast } = useFeedback();
   const guess: Match['ours'] = useMemo(() => {
@@ -223,8 +168,6 @@ function ImportPreview({ preview, onClose }: { preview: { dv: DvData; file: stri
     return '';
   }, [preview, team.name]);
   const [ours, setOurs] = useState<Match['ours'] | null>(null);
-  const [join, setJoin] = useState<string | null>(null);
-  useEffect(() => setJoin(null), [preview]);
   if (!preview) return null;
   const { dv } = preview;
   const parsed = parseScout(dv.scout);
@@ -233,20 +176,13 @@ function ImportPreview({ preview, onClose }: { preview: { dv: DvData; file: stri
   const date = dvDateISO(dv.date);
   const dup = matches.find((m) => m.date === date && m.dv.teams[0].name === dv.teams[0].name && m.dv.teams[1].name === dv.teams[1].name && m.dv.scout.length === dv.scout.length);
 
-  // Planes sin estadística: si hay uno de ese día, se propone unirlo
-  const free = docs.filter((p) => p.kind === 'match' && !p.trash && canEdit(p) && !linkedMatch(p, matches)).sort((a, b) => b.date.localeCompare(a.date));
-  const sameDay = free.filter((p) => date && p.date === date);
-  const joinId = join ?? (sameDay.length === 1 ? sameDay[0].id : '');
-
   const ok = () => {
     const m: Match = { id: uid(), category, file: preview.file, date, ours: sel, dv, createdAt: Date.now(), createdBy: account?.uid, updatedAt: Date.now() };
     save('matches', m);
-    const plan = free.find((p) => p.id === joinId);
-    if (plan) save('docs', { ...plan, gp: { ...gpOf(plan), matchId: m.id } });
     toast('Partido importado', 'success');
     setOurs(null);
     onClose();
-    navigate(`partidos/datos/${m.id}`);
+    navigate(`estadistica/${m.id}`);
   };
 
   const homeStats = playerStats(dv, parsed, 0).team;
@@ -315,19 +251,6 @@ function ImportPreview({ preview, onClose }: { preview: { dv: DvData; file: stri
           </label>
         ))}
       </fieldset>
-      {free.length > 0 && (
-        <label className="fld" style={{ marginTop: 12 }}>
-          Unir a un plan de juego
-          <select value={joinId} onChange={(e) => setJoin(e.target.value)}>
-            <option value="">No unir</option>
-            {free.map((p) => (
-              <option key={p.id} value={p.id}>
-                {fmtDate(p.date)} · {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {dup && <p className="mwarn">Este partido parece estar ya importado ({fmtDate(dup.date)}). Si lo guardas, quedará repetido.</p>}
     </Modal>
   );

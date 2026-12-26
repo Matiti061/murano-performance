@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   ClipboardCheck,
+  ClipboardList,
   CloudOff,
   Ellipsis,
   HeartPulse,
@@ -49,7 +50,8 @@ export const SECTIONS: Section[] = [
   { path: 'asistencia', match: ['asistencia'], icon: ClipboardCheck, label: 'Asistencia' },
   { path: 'wellness', match: ['wellness'], icon: HeartPulse, label: 'Wellness' },
   { path: 'analisis', match: ['analisis'], icon: BarChart3, label: 'Análisis' },
-  { path: 'partidos', match: ['partidos', 'estadistica'], icon: Volleyball, label: 'Partidos' },
+  { path: 'partidos', match: ['partidos'], icon: ClipboardList, label: 'Partidos' },
+  { path: 'estadistica', match: ['estadistica'], icon: Volleyball, label: 'Estadística' },
   { path: 'papelera', match: ['papelera'], icon: Trash2, label: 'Papelera' },
 ];
 

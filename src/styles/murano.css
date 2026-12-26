@@ -477,6 +477,14 @@ button.hstat:hover {
   color: var(--text);
   border-bottom-color: var(--accent);
 }
+@media (max-width: 1100px) {
+  .htabs {
+    gap: 0;
+  }
+  .htab {
+    padding: 10px;
+  }
+}
 .tbadge {
   font-style: normal;
   background: #d83a3a;

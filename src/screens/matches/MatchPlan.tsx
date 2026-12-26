@@ -290,7 +290,7 @@ function Review({ doc, gp, ro, set }: GpProps & { doc: PlanDoc }) {
                 })
               }
             >
-              <option value="">{list.length ? 'Sin estadística unida' : 'Todavía no hay partidos importados'}</option>
+              <option value="">{list.length ? 'Sin estadística unida' : 'Todavía no hay partidos en Estadística'}</option>
               {list.map((x) => (
                 <option key={x.id} value={x.id}>
                   {fmtDate(x.date)} · {x.dv.teams[0].name} vs {x.dv.teams[1].name}
@@ -301,7 +301,7 @@ function Review({ doc, gp, ro, set }: GpProps & { doc: PlanDoc }) {
         </fieldset>
         {m && (
           <div className="dbtns">
-            <Button icon={BarChart3} onClick={() => navigate(`partidos/datos/${m.id}`)}>
+            <Button icon={BarChart3} onClick={() => navigate(`estadistica/${m.id}`)}>
               Ver estadística
             </Button>
           </div>

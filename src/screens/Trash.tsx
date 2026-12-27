@@ -29,7 +29,7 @@ export function TrashScreen() {
 
   return (
     <HomeFrame section="papelera">
-      <h3 className="hsec">Papelera</h3>
+      <h1 className="hsec">Papelera</h1>
       <div className="hfilter">
         <span className="hint">Lo que eliminas queda acá. Puedes restaurarlo o borrarlo para siempre.</span>
         {list.length > 0 && (

@@ -11,6 +11,7 @@ import './styles/screens.css';
 import './styles/murano.css';
 import './styles/board.css';
 import './styles/match.css';
+import './styles/bento.css';
 import './styles/print.css';
 import App from './App';
 

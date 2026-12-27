@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, Printer, Trash2, UserCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, PlayCircle, Printer, Trash2, UserCheck } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import {
+  addBlockRow,
   addDaysD,
+  blockOf,
   DAYS7,
   dShortDay,
   emptyEval,
@@ -15,6 +17,7 @@ import {
   monthWeeks,
   moveSession,
   parentObj,
+  removeBlockRow,
   rowLabel,
   weekRange,
   MONTHLY,
@@ -22,6 +25,8 @@ import {
   cap,
   MESES,
 } from '../../data/club';
+import { dropFresh, freshDoc } from '../../data/fresh';
+import { BLOCK_FUNDS } from '../../data/libSearch';
 import { isMini } from '../../data/mini';
 import type { DocKind, Exercise, PlanDoc } from '../../data/types';
 import { useEditableDoc, useMedia } from '../../lib/hooks';
@@ -40,6 +45,7 @@ import { AuthorNote, EditorsDialog } from './Permissions';
 import { EvalBox } from './EvalBox';
 import { usePlanActions } from './actions';
 import { TemplateChooser } from './NewPlan';
+import { TrainMode, trainSteps } from './TrainMode';
 import { ExerciseDialog, LibraryPicker, blankExercise } from '../library/parts';
 import { AttendanceSheet } from '../session/AttendanceSheet';
 import { SessionWellness } from '../wellness/SessionWellness';
@@ -47,16 +53,25 @@ import { SessionWellness } from '../wellness/SessionWellness';
 const PRINT_TITLE: Record<DocKind, string> = { year: 'anual', month: 'mensual', week: 'semanal', session: 'de la sesión', match: 'del partido' };
 
 export function PlanEditor({ id, tab }: { id: string; tab?: string }) {
-  const { docs, loaded, save } = useTeam();
-  const doc = docs.find((p) => p.id === id);
+  const { docs, loaded, save, team, category, attendance, surveys } = useTeam();
+  const saved = docs.find((p) => p.id === id);
+  const doc = saved ?? freshDoc(team.id, category, id);
   const saveDoc = useCallback((d: PlanDoc) => save('docs', d), [save]);
   const { draft, update } = useEditableDoc(doc, saveDoc, 500);
+  // La sesión nueva también se guarda si se pasó asistencia o se creó su encuesta
+  const used = !saved && [...attendance, ...surveys].some((x) => x.sessionId === id);
+  useEffect(() => {
+    if (saved) dropFresh(id);
+    else if (used && draft) saveDoc(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(saved), used, id]);
   if (!doc && !loaded) return <Spinner />;
   if (!doc || !draft) return <NotFound />;
-  return <EditorBody key={doc.id} doc={draft} update={update} tab={tab} />;
+  if (tab === 'cancha' && doc.kind === 'session') return <TrainMode key={doc.id} doc={draft} />;
+  return <EditorBody key={doc.id} doc={draft} update={update} tab={tab} isNew={!saved} />;
 }
 
-function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanDoc) => PlanDoc) => void; tab?: string }) {
+function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d: PlanDoc) => PlanDoc) => void; tab?: string; isNew: boolean }) {
   const { docs, me, save, attendance, team, canEdit, canRemove, isMine } = useTeam();
   const { backend } = useApp();
   const { toast, confirm } = useFeedback();
@@ -113,6 +128,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           }))
         )
           return;
+        if (doc.kind === 'session') return update((d) => removeBlockRow(d, rid));
         update((d) => {
           const cells = Object.fromEntries(Object.entries(d.cells).filter(([k]) => !k.startsWith(prefix)));
           const draw = { ...d.draw };
@@ -179,6 +195,11 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
   };
 
   const trash = async () => {
+    if (isNew) {
+      dropFresh(doc.id);
+      navigate(`mes/${doc.month}/${doc.week}`, { replace: true });
+      return;
+    }
     if (
       await confirm({
         title: 'Eliminar planificación',
@@ -195,19 +216,20 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
 
   // ---- Inserción desde la biblioteca ----
   const insertExercise = (x: Exercise) => {
-    const row = libRow;
-    if (!row) return;
-    update((d) => {
+    if (!libRow) return;
+    const busy = (d: PlanDoc) => Boolean((d.cells[`${libRow}|t`] ?? '').trim() || d.draw[libRow]?.shapes.length);
+    update((d0) => {
+      // Si el lugar ya tiene un ejercicio, el nuevo se suma al bloque con sus propios minutos y dibujo
+      const { doc: d, id: row } = busy(d0) ? addBlockRow(d0, blockOf(libRow)) : { doc: d0, id: libRow };
       const t = [x.name, x.desc, x.cues && `Consignas: ${x.cues}`, x.volume && `Volumen: ${x.volume}`].filter(Boolean).join('\n');
-      const prev = (d.cells[`${row}|t`] ?? '').trim();
-      const cells = { ...d.cells, [`${row}|t`]: prev ? `${prev}\n\n${t}` : t };
+      const cells = { ...d.cells, [`${row}|t`]: t };
       if (!(cells[`${row}|m`] ?? '').trim() && x.minutes) cells[`${row}|m`] = String(x.minutes);
       const draw = { ...d.draw };
-      if (x.drawing?.shapes.length && !draw[row]?.shapes.length) draw[row] = structuredClone(x.drawing);
+      if (x.drawing?.shapes.length) draw[row] = structuredClone(x.drawing);
       return { ...d, cells, draw };
     });
+    toast(busy(doc) ? `Se agregó otro ejercicio en «${rowLabel(blockOf(libRow))}»` : 'Ejercicio insertado en la sesión', 'success');
     setLibRow(null);
-    toast('Ejercicio insertado en la sesión', 'success');
   };
 
   const saveToLibrary = (row: string) => {
@@ -217,7 +239,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
       ...blankExercise(me.name),
       name: (lines[0] || rowLabel(row)).slice(0, 100),
       desc: txt,
-      fundamento: FUND_GUESS[row] ?? '',
+      fundamento: FUND_GUESS[blockOf(row)] ?? '',
       minutes: Number(doc.cells[`${row}|m`]) || undefined,
       drawing: doc.draw[row] ? structuredClone(doc.draw[row]) : undefined,
       cats: doc.category,
@@ -252,6 +274,13 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
     const prev = (doc.cells[k] ?? '').trim();
     setCell(k, prev ? `${prev}\n${text}` : text);
   };
+
+  const court =
+    doc.kind === 'session' && !doc.tpl && trainSteps(doc).length > 0 ? (
+      <Button size={compact ? 'lg' : 'sm'} variant="accent" block={compact} icon={PlayCircle} onClick={() => navigate(`p/${doc.id}/cancha`)}>
+        En la cancha
+      </Button>
+    ) : null;
 
   const mini = isMini(doc.category);
   const kineTools = (
@@ -419,6 +448,9 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
         )}
       </section>
 
+      {isNew && <p className="hint newp no-print">Sesión nueva: se guarda sola apenas escribas algo.</p>}
+      {compact && section === 'plan' && court && <div className="courtgo no-print">{court}</div>}
+
       {/* Pestañas y acciones */}
       <div className="bar no-print">
         <div className="tabs" role="tablist">
@@ -433,6 +465,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
           {ro && mayEdit && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
+          {!compact && court}
           {!compact && (
             <Button size="sm" icon={FileDown} disabled={pdfBusy} onClick={() => void savePdf()}>
               {pdfBusy ? 'Creando PDF…' : 'Descargar PDF'}
@@ -562,6 +595,7 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
                 libPick: setLibRow,
                 libSave: saveToLibrary,
                 kinePick: setKineRow,
+                another: (block) => update((d) => addBlockRow(d, block).doc),
               }}
             />
           )}
@@ -727,13 +761,15 @@ function EditorBody({ doc, update, tab }: { doc: PlanDoc; update: (fn: (d: PlanD
           });
         }}
       />
-      <LibraryPicker
-        open={libRow !== null}
-        title={libRow ? `Elige uno para insertarlo en «${rowLabel(libRow)}».` : ''}
-        category={doc.category}
-        onPick={insertExercise}
-        onClose={() => setLibRow(null)}
-      />
+      {libRow && (
+        <LibraryPicker
+          block={rowLabel(blockOf(libRow))}
+          funds={BLOCK_FUNDS[blockOf(libRow)] ?? []}
+          category={doc.category}
+          onPick={insertExercise}
+          onClose={() => setLibRow(null)}
+        />
+      )}
       <ExerciseDialog draft={exDraft} onClose={() => setExDraft(null)} />
       <KinePickDialog row={kineRow} text={kineRow ? (doc.cells[`${kineRow}|t`] ?? '') : ''} onSave={(t) => kineRow && setCell(`${kineRow}|t`, t)} onClose={() => setKineRow(null)} />
       <KineGuideDialog open={kineGuide} onClose={() => setKineGuide(false)} />

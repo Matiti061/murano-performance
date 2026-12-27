@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../components/Modal';
-import { Button } from '../../components/ui';
+import { Button, Segmented } from '../../components/ui';
 import { Board } from '../../components/Board';
 import { CourtThumb } from '../../components/Court';
 import { PlayCourt } from '../../components/PlayCourt';
@@ -8,7 +8,7 @@ import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
 import { blankExercise, DEFAULT_CATEGORIES, fitsCategory, LIB_BASE, LIB_FUND, LIB_INT, LIB_LVL } from '../../data/club';
 import { DRAW_KEY } from '../../data/draw';
-import { isMini } from '../../data/mini';
+import { forBlock, searchExercises } from '../../data/libSearch';
 import { playOf } from '../../data/plays';
 import type { Exercise } from '../../data/types';
 import { uid } from '../../lib/util';
@@ -35,28 +35,30 @@ export function useLibrary() {
 }
 
 export function filterLib(list: Exercise[], f: LibFilter, myUid?: string) {
-  const q = f.q.toLowerCase().trim();
-  return list.filter((x) => {
+  const fit = list.filter((x) => {
     if (f.fund && x.fundamento !== f.fund) return false;
     if (f.lvl && x.level !== f.lvl) return false;
     if (!fitsCategory(x.cats, f.cat)) return false;
     if (f.mine && (x.base || x.ownerUid !== myUid)) return false;
-    if (q && !`${x.name} ${x.objective} ${x.desc} ${x.fundamento} ${x.author} ${x.materials}`.toLowerCase().includes(q)) return false;
     return true;
   });
+  return searchExercises(fit, f.q);
 }
 
-export function LibBar({ f, set, extra, compact }: { f: LibFilter; set: (f: LibFilter) => void; extra?: React.ReactNode; compact?: boolean }) {
+/** Buscador y filtros. `compact` deja solo el buscador, o el buscador y el fundamento. */
+export function LibBar({ f, set, compact }: { f: LibFilter; set: (f: LibFilter) => void; compact?: 'search' | 'fund' }) {
   const { team } = useTeam();
   return (
     <div className="libbar">
       <input type="search" placeholder="Buscar ejercicio…" aria-label="Buscar ejercicio" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} />
-      <select aria-label="Fundamento" value={f.fund} onChange={(e) => set({ ...f, fund: e.target.value })}>
-        <option value="">Todos los fundamentos</option>
-        {LIB_FUND.map((x) => (
-          <option key={x}>{x}</option>
-        ))}
-      </select>
+      {compact !== 'search' && (
+        <select aria-label="Fundamento" value={f.fund} onChange={(e) => set({ ...f, fund: e.target.value })}>
+          <option value="">Todos los fundamentos</option>
+          {LIB_FUND.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      )}
       {!compact && (
         <>
           <select aria-label="Categoría" value={f.cat} onChange={(e) => set({ ...f, cat: e.target.value })}>
@@ -76,36 +78,48 @@ export function LibBar({ f, set, extra, compact }: { f: LibFilter; set: (f: LibF
           </label>
         </>
       )}
-      {extra}
     </div>
   );
 }
 
-export function ExCard({ x, actions }: { x: Exercise; actions: React.ReactNode }) {
-  const tags = [x.fundamento, x.level, x.minutes ? `${x.minutes} min` : '', x.players, x.intensity ? `Intensidad ${x.intensity.toLowerCase()}` : ''].filter(Boolean);
+const PAGE = 24;
+
+/**
+ * Lista compacta: dibujo pequeño, nombre y datos en una línea. Al tocar se abre la ficha.
+ * Con `onPick`, cada ejercicio trae además su botón para insertarlo.
+ */
+export function ExList({ list, onOpen, onPick }: { list: Exercise[]; onOpen: (x: Exercise) => void; onPick?: (x: Exercise) => void }) {
+  const [max, setMax] = useState(PAGE);
+  const left = list.length - max;
   return (
-    <article className="exc">
-      <div className="exh">
-        <b>{x.name || 'Sin nombre'}</b>
-        {x.base && <span className="chip base">Base del club</span>}
-      </div>
-      {x.drawing?.shapes.length ? (
-        <div className="exthumb">
-          <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
-        </div>
-      ) : null}
-      <p className="exo">{x.objective || x.desc.slice(0, 120)}</p>
-      <div className="chips">
-        {tags.map((t) => (
-          <span key={t} className="chip">
-            {t}
-          </span>
+    <>
+      <ul className="exl">
+        {list.slice(0, max).map((x) => (
+          <li key={x.id}>
+            <button type="button" className="exr" onClick={() => onOpen(x)}>
+              <span className="exr-pic" aria-hidden>
+                {x.drawing?.shapes.length ? <CourtThumb drawing={x.drawing} label="" /> : null}
+              </span>
+              <span className="exr-txt">
+                <b>{x.name || 'Sin nombre'}</b>
+                <small>{[x.fundamento, x.level, x.minutes ? `${x.minutes} min` : ''].filter(Boolean).join(' · ')}</small>
+                {playOf(x) ? <em>▶ Con jugada animada</em> : !x.base && <em>De {x.author || 'tu club'}</em>}
+              </span>
+            </button>
+            {onPick && (
+              <Button variant="accent" aria-label={`Insertar ${x.name}`} onClick={() => onPick(x)}>
+                Insertar
+              </Button>
+            )}
+          </li>
         ))}
-        {playOf(x) && <span className="chip base">▶ Jugada animada</span>}
-      </div>
-      <p className="exa">Autor: {x.author || '—'}</p>
-      <div className="exb">{actions}</div>
-    </article>
+      </ul>
+      {left > 0 && (
+        <Button block onClick={() => setMax((m) => m + PAGE * 2)}>
+          Ver más ({left})
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -215,6 +229,7 @@ export function ExerciseDialog({ draft, onClose, onSaved }: { draft: Exercise | 
         onClose={onClose}
         title={isNew ? 'Ejercicio de la biblioteca' : 'Editar ejercicio'}
         size="lg"
+        guard={JSON.stringify(x) !== JSON.stringify(draft)}
         footer={
           <>
             <Button onClick={onClose}>Cancelar</Button>
@@ -353,51 +368,53 @@ export function ExerciseDialog({ draft, onClose, onSaved }: { draft: Exercise | 
   );
 }
 
-/** Elegir un ejercicio de la biblioteca para insertarlo en una sesión. */
-export function LibraryPicker({ open, title, category, onPick, onClose }: { open: boolean; title: string; category: string; onPick: (x: Exercise) => void; onClose: () => void }) {
+/**
+ * Elegir un ejercicio de la biblioteca para insertarlo en una sesión.
+ * Parte con los del bloque (`funds`) y para la categoría; se puede abrir a toda la biblioteca.
+ */
+export function LibraryPicker({ block, funds, category, onPick, onClose }: { block: string; funds: string[]; category: string; onPick: (x: Exercise) => void; onClose: () => void }) {
   const all = useLibrary();
   const [f, setF] = useState(emptyFilter);
   const [view, setView] = useState<Exercise | null>(null);
-  // En Minivóley parte mostrando solo lo recomendado para esa edad
-  const [fit, setFit] = useState(isMini(category));
-  const list = filterLib(all, { ...f, cat: fit ? category : '' });
+  const [fit, setFit] = useState(Boolean(category));
+  const found = filterLib(all, { ...f, cat: fit ? category : '' });
+  const own = f.q.trim() ? found.filter((x) => funds.includes(x.fundamento)) : forBlock(found, funds);
+  const [scope, setScope] = useState<'block' | 'all'>(funds.length ? 'block' : 'all');
+  const list = scope === 'block' ? own : found;
   return (
     <>
-      <Modal open={open && !view} onClose={onClose} title="Ejercicios de la biblioteca" size="lg" footer={<Button onClick={onClose}>Cerrar</Button>}>
-        <p className="hint">{title} Se agrega al texto del bloque, copia el dibujo y completa la duración si está vacía.</p>
-        <div style={{ marginTop: 10 }}>
-          <LibBar
-            f={f}
-            set={setF}
-            compact
-            extra={
-              <label className="ckone">
-                <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} /> Solo recomendados para {category}
-              </label>
-            }
-          />
+      <Modal open={!view} onClose={onClose} title={`Ejercicios · ${block}`} size="lg" footer={<Button onClick={onClose}>Cerrar</Button>}>
+        <div className="libpick">
+          <LibBar f={f} set={setF} compact={scope === 'block' ? 'search' : 'fund'} />
+          {funds.length > 0 && (
+            <Segmented
+              label="Qué ejercicios ver"
+              value={scope}
+              onChange={(v) => {
+                setScope(v);
+                if (v === 'block') setF({ ...f, fund: '' });
+              }}
+              options={[
+                { value: 'block', label: `Para este bloque (${own.length})` },
+                { value: 'all', label: `Todos (${found.length})` },
+              ]}
+            />
+          )}
+          {category && (
+            <label className="ckone">
+              <input type="checkbox" checked={fit} onChange={(e) => setFit(e.target.checked)} /> Solo recomendados para {category}
+            </label>
+          )}
         </div>
-        {!list.length ? (
-          <p className="hint">No hay ejercicios con esos filtros.</p>
-        ) : (
-          <div className="exg">
-            {list.map((x) => (
-              <ExCard
-                key={x.id}
-                x={x}
-                actions={
-                  <>
-                    <Button size="sm" onClick={() => setView(x)}>
-                      Ver
-                    </Button>
-                    <Button size="sm" variant="accent" onClick={() => onPick(x)}>
-                      Insertar
-                    </Button>
-                  </>
-                }
-              />
-            ))}
+        {list.length ? (
+          <ExList key={`${scope}|${f.q}|${f.fund}|${fit}`} list={list} onOpen={setView} onPick={onPick} />
+        ) : scope === 'block' && found.length ? (
+          <div className="stack">
+            <p className="hint">No hay para este bloque, pero sí en el resto de la biblioteca.</p>
+            <Button onClick={() => setScope('all')}>Ver {found.length === 1 ? 'el que hay' : `los ${found.length}`}</Button>
           </div>
+        ) : (
+          <p className="hint">No hay ejercicios con esa búsqueda.</p>
         )}
       </Modal>
       <ExerciseView

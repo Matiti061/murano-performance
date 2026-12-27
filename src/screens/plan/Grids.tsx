@@ -15,7 +15,9 @@ import {
   MONTHLY,
   monthWeeks,
   planSections,
-  sessionSections,
+  blockOf,
+  blockRows,
+  sessionBlocks,
   weekInfo,
   weekRange,
   WEEKLY,
@@ -393,6 +395,8 @@ export interface SessionCellActions {
   libPick(row: string): void;
   libSave(row: string): void;
   kinePick(row: string): void;
+  /** Suma un ejercicio vacío al final del bloque. */
+  another(block: string): void;
 }
 
 export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellActions }) {
@@ -404,11 +408,14 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
   const m = dayMins(doc.cells);
   const av = availMin(doc);
   const span = 3;
-  const SECS = sessionSections(doc.category, (id) => has(id) || Object.values(doc.rows).some((l) => l.includes(id)));
+  const SECS = sessionBlocks(doc);
 
   const row = (r: [string, string], cls: string, removable: string | null) => {
-    const kine = Boolean(KX[r[0]]);
+    const block = blockOf(r[0]);
+    const kine = Boolean(KX[block]);
     const drawing = doc.draw[r[0]];
+    // Después del último ejercicio del bloque se puede sumar otro, con sus minutos y su dibujo
+    const more = !ro && !kine && has(r[0]) && blockRows(doc, block).at(-1) === r[0];
     return (
       <tr key={r[0]} className={cls}>
         <th className="lab" scope="row">
@@ -434,7 +441,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
         </td>
         <td className="t dsel" data-d={0}>
           {MINI_SPEC[r[0]] && <p className="gspec">{MINI_SPEC[r[0]]}</p>}
-          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} placeholder={kine ? 'Escribe o elige los ejercicios' : (MINI_HINT[r[0]] ?? 'Escribe aquí el ejercicio')} onChange={setCell} onFocus={focusCell} rows={2} />
+          <Cell k={`${r[0]}|t`} value={val(`${r[0]}|t`)} ro={ro} label={`Ejercicio ${r[1]}`} placeholder={kine ? 'Escribe o elige los ejercicios' : (MINI_HINT[block] ?? 'Escribe aquí el ejercicio')} onChange={setCell} onFocus={focusCell} rows={2} />
           {!ro && (
             <div className="cellx no-print">
               {kine ? (
@@ -465,21 +472,26 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
               <DrawThumb drawing={drawing} label={`Dibujo de ${r[1]}`} onClick={ro ? undefined : () => act.draw(r[0])} />
             </div>
           ) : null}
+          {more && (
+            <div className="cellx no-print">
+              <button type="button" className="dbtn plus" onClick={() => act.another(block)}>
+                + Otro ejercicio en este bloque
+              </button>
+            </div>
+          )}
         </td>
       </tr>
     );
   };
 
-  const groupRows = (k: string, rows: readonly [string, string][], cls: string, add: string) => {
-    const sel = doc.rows[`s_${k}`] ?? [];
-    const shown = rows.filter((r) => sel.includes(r[0]) || has(r[0]));
+  const groupRows = ({ k, rows, items, add }: (typeof SECS)[number], cls: string) => {
     return (
       <>
-        {shown.map((r) => row(r as [string, string], cls === 'sec-tec' && r[0] === 'gym' ? 'sec-fis' : cls, `s_${k}`))}
+        {items.map((r) => row(r, cls === 'sec-tec' && blockOf(r[0]) === 'gym' ? 'sec-fis' : cls, `s_${k}`))}
         {!ro && (
           <AddRowLine
-            sec={{ c: cls, r: rows as [string, string][] }}
-            shownIds={shown.map((r) => r[0])}
+            sec={{ c: cls, r: rows }}
+            shownIds={items.map((r) => blockOf(r[0]))}
             span={span}
             onAdd={(id) => addRow(`s_${k}`, id)}
             labelAdd={`Agregar ${add}`}
@@ -527,7 +539,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
             {SECS.slice(0, 2).map((s) => (
               <SectionRows key={s.k}>
                 <SecRow s={s} span={span} collapsed={col.is(s.t)} onToggle={() => col.toggle(s.t)} />
-                {!col.is(s.t) && groupRows(s.k, s.rows, s.c, s.add)}
+                {!col.is(s.t) && groupRows(s, s.c)}
               </SectionRows>
             ))}
             <tr className="total">
@@ -539,7 +551,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
               </td>
             </tr>
             <SecRow s={SECS[2]} span={span} collapsed={col.is(SECS[2].t)} onToggle={() => col.toggle(SECS[2].t)} />
-            {!col.is(SECS[2].t) && groupRows('c', SECS[2].rows, 'sec-tec', SECS[2].add)}
+            {!col.is(SECS[2].t) && groupRows(SECS[2], 'sec-tec')}
             <SecRow
               s={{
                 t: isMini(doc.category) ? 'Prevención de lesiones, como juego (opcional)' : 'Kinesiología · prevención de lesiones (20 min al finalizar la sesión)',

@@ -109,7 +109,7 @@ export interface PlanDoc extends BaseDoc {
   date: string;
   tStart: string;
   tEnd: string;
-  /** Celdas de texto: mensual `fila_semana`, semanal `fila_día`, sesión `fila|m` y `fila|t`, anual `fila_mes`. */
+  /** Celdas de texto: mensual `fila_semana`, semanal `fila_día`, sesión `fila|m` y `fila|t` (desde el 2.º ejercicio de un bloque, `fila~2|t`), anual `fila_mes`. */
   cells: Record<string, string>;
   /** Filas opcionales que se agregaron: 'tec', 'tac', 's_a', 's_b', 's_c'. */
   rows: Record<string, string[]>;

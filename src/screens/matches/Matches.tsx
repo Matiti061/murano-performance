@@ -23,7 +23,7 @@ export function MatchesScreen() {
   return (
     <HomeFrame section="partidos">
       <div className="calbar">
-        <b className="caltit">Partidos · {category}</b>
+        <h1 className="caltit">Partidos · {category}</h1>
         <Button variant="accent" icon={Plus} style={{ marginLeft: 'auto' }} onClick={() => setCreating(true)} disabled={!category}>
           Plan de juego
         </Button>

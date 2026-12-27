@@ -237,6 +237,8 @@ export const S_TOP: [string, string][] = [
   ['actb', 'Activación con balón o trabajo técnico'],
   ['sin1', 'Sintético 1'],
   ['sin2', 'Sintético 2'],
+  ['sin3', 'Sintético 3'],
+  ['sin4', 'Sintético 4'],
 ];
 export const S_GLOBAL: [string, string][] = [
   ['alta', 'Alta intensidad'],
@@ -254,7 +256,7 @@ export const KINE: [string, string, number][] = [
   ['kest', 'Estiramiento (5 min)', 5],
 ];
 /** Filas que cuentan como tiempo de cancha. */
-export const CANCHA = ['tec1', 'act', 'actb', 'sin1', 'sin2', 'alta', 'sinp', 'conp', 'blo', ...MINI_ROWS.map((r) => r[0])];
+export const CANCHA = ['tec1', 'act', 'actb', 'sin1', 'sin2', 'sin3', 'sin4', 'alta', 'sinp', 'conp', 'blo', ...MINI_ROWS.map((r) => r[0])];
 
 export const KX: Record<string, { t: string; hint: string; ex: string[] }> = {
   kmov: {
@@ -292,7 +294,14 @@ export const KX: Record<string, { t: string; hint: string; ex: string[] }> = {
 };
 
 export const ALL_SESSION_ROWS: [string, string][] = [...S_TOP, ...S_GLOBAL, ...S_EXTRA, ...MINI_ROWS, ...KINE.map((k) => [k[0], k[1]] as [string, string])];
-export const rowLabel = (id: string) => ALL_SESSION_ROWS.find((r) => r[0] === id)?.[1] ?? id;
+
+/** Un bloque puede llevar varios ejercicios: el primero usa el id del bloque ("sin1") y los siguientes "sin1~2", "sin1~3"… */
+export const blockOf = (id: string) => id.split('~')[0];
+export const rowLabel = (id: string) => {
+  const [block, n] = id.split('~');
+  const label = ALL_SESSION_ROWS.find((r) => r[0] === block)?.[1] ?? block;
+  return n ? `${label} · ejercicio ${n}` : label;
+};
 
 export interface SessionSection {
   k: 'a' | 'b' | 'c';
@@ -320,6 +329,61 @@ const SESSION_MINI: SessionSection[] = [
 export function sessionSections(category: string, inUse: (id: string) => boolean): SessionSection[] {
   const [own, other] = isMini(category) ? [SESSION_MINI, SESSION] : [SESSION, SESSION_MINI];
   return own.map((s, i) => ({ ...s, rows: [...s.rows, ...other[i].rows.filter((r) => inUse(r[0]))] }));
+}
+
+type Blocks = Pick<PlanDoc, 'cells' | 'rows' | 'draw'>;
+
+/** Ejercicios de un bloque, en orden: los agregados y los que tienen texto, minutos o dibujo. */
+export function blockRows(p: Blocks, block: string): string[] {
+  const nums = new Set<number>();
+  const add = (id: string) => {
+    const [b, n] = id.split('~');
+    if (b === block) nums.add(n ? Number(n) || 1 : 1);
+  };
+  Object.values(p.rows).forEach((l) => l.forEach(add));
+  Object.entries(p.cells).forEach(([k, v]) => v.trim() && add(k.split('|')[0]));
+  Object.entries(p.draw).forEach(([k, d]) => d.shapes.length && add(k));
+  return [...nums].sort((a, b) => a - b).map((n) => (n === 1 ? block : `${block}~${n}`));
+}
+
+/** Bloques de la sesión con sus ejercicios, para la hoja, el PDF y la vista de cancha. */
+export function sessionBlocks(p: Blocks & Pick<PlanDoc, 'category'>): (SessionSection & { items: [string, string][] })[] {
+  return sessionSections(p.category, (id) => blockRows(p, id).length > 0).map((s) => ({
+    ...s,
+    items: s.rows.flatMap((r) => blockRows(p, r[0]).map((id) => [id, rowLabel(id)] as [string, string])),
+  }));
+}
+
+/** Agrega un ejercicio más al bloque. Devuelve su id para poder llenarlo. */
+export function addBlockRow(p: PlanDoc, block: string): { doc: PlanDoc; id: string } {
+  const last = blockRows(p, block).at(-1);
+  const id = last ? `${block}~${(Number(last.split('~')[1]) || 1) + 1}` : block;
+  const g = `s_${[...SESSION, ...SESSION_MINI].find((s) => s.rows.some((r) => r[0] === block))?.k ?? 'a'}`;
+  return { id, doc: { ...p, rows: { ...p.rows, [g]: [...(p.rows[g] ?? []).filter((x) => x !== id), id] } } };
+}
+
+/** Quita un ejercicio con su texto, minutos y dibujo; los que siguen en el bloque suben un lugar. */
+export function removeBlockRow(p: PlanDoc, id: string): PlanDoc {
+  const block = blockOf(id);
+  const to = new Map(
+    blockRows(p, block)
+      .filter((x) => x !== id)
+      .map((x, i) => [x, i ? `${block}~${i + 1}` : block]),
+  );
+  const move = (x: string) => (blockOf(x) === block ? to.get(x) : x);
+  const cells: PlanDoc['cells'] = {};
+  for (const [k, v] of Object.entries(p.cells)) {
+    const [row, part] = k.split('|');
+    const next = part === undefined ? row : move(row);
+    if (next) cells[part === undefined ? k : `${next}|${part}`] = v;
+  }
+  const draw: PlanDoc['draw'] = {};
+  for (const [k, d] of Object.entries(p.draw)) {
+    const next = move(k);
+    if (next) draw[next] = d;
+  }
+  const rows = Object.fromEntries(Object.entries(p.rows).map(([g, l]) => [g, l.map(move).filter((x): x is string => Boolean(x))]));
+  return { ...p, cells, draw, rows };
 }
 
 /** Filas de la mensual o semanal según la categoría (las que ya tienen texto no se ocultan). */
@@ -503,8 +567,19 @@ export function availMin(p: Pick<PlanDoc, 'tStart' | 'tEnd'>) {
   return a !== null && b !== null && b > a ? b - a : 0;
 }
 
+/** Minutos de cada bloque, sumando todos sus ejercicios. */
+export function blockMins(cells: Record<string, string>) {
+  const sum: Record<string, number> = {};
+  for (const [k, v] of Object.entries(cells)) {
+    if (!k.endsWith('|m')) continue;
+    const block = blockOf(k.slice(0, -2));
+    sum[block] = (sum[block] ?? 0) + (parseInt(v, 10) || 0);
+  }
+  return (block: string) => sum[block] ?? 0;
+}
+
 export function dayMins(cells: Record<string, string>) {
-  const n = (k: string) => parseInt(cells[`${k}|m`] ?? '', 10) || 0;
+  const n = blockMins(cells);
   let cancha = 0;
   CANCHA.forEach((k) => (cancha += n(k)));
   cancha += n('tec2');
@@ -560,6 +635,8 @@ export const FUND_GUESS: Record<string, string> = {
   actb: 'Activación',
   sin1: 'Ejercicios sintéticos',
   sin2: 'Ejercicios sintéticos',
+  sin3: 'Ejercicios sintéticos',
+  sin4: 'Ejercicios sintéticos',
   alta: 'Ejercicios globales',
   sinp: 'Ejercicios globales',
   conp: 'Ejercicios globales',

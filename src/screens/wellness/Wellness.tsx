@@ -20,17 +20,21 @@ export function WellnessScreen({ token }: { token?: string }) {
   const sel = list.find((s) => s.id === token);
 
   return (
-    <HomeFrame section="wellness">
+    <HomeFrame
+      section="wellness"
+      title="Wellness y encuestas"
+      actions={
+        backend?.kind === 'cloud' && (
+          <Button variant="accent" onClick={() => setCreating(true)} disabled={!category}>
+            + Nuevo link
+          </Button>
+        )
+      }
+    >
       {backend?.kind !== 'cloud' ? (
         <p className="mwarn">Las encuestas por link necesitan una cuenta: la app está en modo «sin cuenta». Inicia sesión desde Ajustes para usarlas.</p>
       ) : (
         <>
-          <div className="calbar">
-            <b className="caltit">Wellness y encuestas · {category}</b>
-            <Button variant="accent" style={{ marginLeft: 'auto' }} onClick={() => setCreating(true)} disabled={!category}>
-              + Nuevo link
-            </Button>
-          </div>
           {!list.length ? (
             <p className="hint">
               Aún no hay encuestas. Crea un link y compártelo por WhatsApp con tu categoría antes del entrenamiento. También puedes crearlo desde cada sesión, en

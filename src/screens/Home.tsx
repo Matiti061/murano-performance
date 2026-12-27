@@ -48,7 +48,7 @@ export function Home({ route }: { route: string[] }) {
   const ym = route[0] === 'mes' ? (route[1] ?? '') : null;
   const week = route[0] === 'mes' && route[2] ? Number(route[2]) : null;
   return (
-    <HomeFrame section="" top={!ym && !atRoot ? <Dashboard /> : undefined}>
+    <HomeFrame section="" bento={!ym && !atRoot} top={!ym && !atRoot ? <Dashboard /> : undefined}>
       <Gallery atRoot={atRoot} ym={ym} week={week} />
     </HomeFrame>
   );

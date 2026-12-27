@@ -121,7 +121,15 @@ export function CalendarScreen() {
     setEdit({ id: '', title: '', type: 'entrenamiento', category: staff ? '' : category, date: iso, endDate: '', time: '', timeEnd: '', place: '', notes: '', updatedAt: 0 });
 
   return (
-    <HomeFrame section="calendario">
+    <HomeFrame
+      section="calendario"
+      title="Calendario"
+      actions={
+        <Button variant="accent" onClick={() => newEvent(date)}>
+          + Evento
+        </Button>
+      }
+    >
       <div className="calbar">
         <div style={{ display: 'flex', gap: 4 }}>
           <Button aria-label="Anterior" onClick={() => move(-1)}>
@@ -149,9 +157,6 @@ export function CalendarScreen() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <Button variant="accent" onClick={() => newEvent(date)}>
-          + Evento
-        </Button>
       </div>
       <div className="evlg">
         <span>
@@ -299,6 +304,7 @@ function EventDialog({ ev, onClose, onPlan }: { ev: ClubEvent | null; onClose: (
       open={Boolean(ev)}
       onClose={onClose}
       title={ev.id ? 'Evento' : 'Nuevo evento'}
+      guard="auto"
       footer={
         <>
           <Button onClick={onClose}>Cerrar</Button>

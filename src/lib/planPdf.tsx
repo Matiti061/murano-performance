@@ -20,7 +20,7 @@ import {
   MONTHLY,
   monthWeeks,
   planSections,
-  sessionSections,
+  sessionBlocks,
   weekRange,
   WEEKLY,
   type SecClass,
@@ -122,7 +122,7 @@ async function sessionTable(d: PlanDoc): Promise<Table> {
   const v = (k: string) => (d.cells[k] ?? '').trim();
   const has = (id: string) => Boolean(v(`${id}|m`) || v(`${id}|t`) || d.draw[id]?.shapes.length);
   const secs: { t: string; c: SecClass; rows: [string, string][] }[] = [
-    ...sessionSections(d.category, has),
+    ...sessionBlocks(d).map((s) => ({ ...s, rows: s.items })),
     { t: 'Kinesiología · prevención de lesiones', c: 'sec-kin', rows: KINE.map((k) => [k[0], k[1]]) },
   ];
   const images = new Map<string, { data: string; ratio: number }>();

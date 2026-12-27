@@ -45,6 +45,7 @@ export function ObjDialog({
       open={open}
       onClose={onClose}
       title={title}
+      guard="auto"
       size="sm"
       footer={
         <>
@@ -101,6 +102,7 @@ export function KinePickDialog({ row, text, onSave, onClose }: { row: string | n
       open={Boolean(row)}
       onClose={onClose}
       title={x.t}
+      guard="auto"
       size="sm"
       footer={
         <>

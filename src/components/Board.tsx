@@ -20,6 +20,7 @@ import { IconButton, Segmented } from './ui';
 import { useFeedback } from './feedback';
 import type { CourtView, Drawing, Shape } from '../data/types';
 import { useI18n, type TKey } from '../lib/i18n';
+import { useOverlay } from '../lib/overlay';
 import { clamp, uid } from '../lib/util';
 
 type Tool = 'select' | 'playerA' | 'playerB' | 'ball' | 'cone' | 'move' | 'pass' | 'pen' | 'text' | 'eraser';
@@ -282,30 +283,7 @@ export function Board({
   }, [onClose, view]);
 
   // Botón "atrás" del celular: cierra la pizarra guardando, en lugar de salir de la pantalla
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  const mounted = useRef(false);
-  useEffect(() => {
-    if (!open) return;
-    mounted.current = true;
-    if (!window.history.state?.mvBoard) window.history.pushState({ mvBoard: true }, '');
-    const onPop = () => {
-      // Con una ventana encima, "atrás" cierra solo esa ventana
-      if (document.querySelector('.board ~ .modal-backdrop')) {
-        window.history.pushState({ mvBoard: true }, '');
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      } else closeRef.current();
-    };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      mounted.current = false;
-      window.removeEventListener('popstate', onPop);
-      // Diferido: si el efecto se vuelve a montar enseguida (modo estricto de React) no se toca el historial
-      setTimeout(() => {
-        if (!mounted.current && window.history.state?.mvBoard) window.history.back();
-      }, 0);
-    };
-  }, [open]);
+  useOverlay(open, close);
 
   // Teclado: deshacer/rehacer, borrar, cerrar
   useEffect(() => {

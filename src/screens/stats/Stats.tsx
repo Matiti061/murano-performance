@@ -62,7 +62,7 @@ export function StatsScreen() {
           if (f) void readFile(f);
         }}
       >
-        <b className="caltit">Estadística · {category}</b>
+        <h1 className="caltit">Estadística · {category}</h1>
         <div className="gtabs" role="tablist" style={{ margin: 0 }}>
           <button type="button" role="tab" aria-selected={tab === 'partidos'} onClick={() => setTab('partidos')}>
             Partidos

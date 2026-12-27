@@ -354,7 +354,7 @@ function Rotations({ sum, name }: { sum: ReturnType<typeof teamSummary>; name: s
           return (
             <div key={r.rot} className="anr">
               <span>P{r.rot}</span>
-              <i style={{ width: `${Math.round(((p ?? 0) / 100) * 52)}%`, background: 'var(--accent)' }} />
+              <i style={{ width: `${Math.round(((p ?? 0) / 100) * 52)}%`, background: 'var(--sky)' }} />
               <em>{p === null ? '–' : `${p}% (${r.bpWon}/${r.bpTot})`}</em>
             </div>
           );

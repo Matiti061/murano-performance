@@ -28,6 +28,8 @@ interface Item {
   time: string;
   fg: string;
   bg: string;
+  /** Color de la línea en la vista del día */
+  line: string;
   open: () => void;
   sub: string;
 }
@@ -66,6 +68,7 @@ export function CalendarScreen() {
             time: e.time,
             fg: t[2],
             bg: t[3],
+            line: t[2],
             sub: `${t[1]} · ${e.category || 'Todo el club'}${e.time ? ` · ${e.time}${e.timeEnd ? `–${e.timeEnd}` : ''}` : ''}${e.place ? ` · ${e.place}` : ''}`,
             open: () => setEdit(e),
           };
@@ -77,8 +80,9 @@ export function CalendarScreen() {
         short: 'Sesión',
         type: 'Sesión',
         time: p.tStart,
-        fg: '#ffffff',
-        bg: 'var(--accent)',
+        fg: 'var(--on-sec)',
+        bg: 'var(--s-tec)',
+        line: 'var(--s-tec)',
         sub: `Sesión planificada · ${p.name}${p.tStart ? ` · ${p.tStart}` : ''}`,
         open: () => navigate(`p/${p.id}`),
       }));
@@ -90,6 +94,7 @@ export function CalendarScreen() {
         time: p.tStart,
         fg: '#ffffff',
         bg: 'var(--navy)',
+        line: 'var(--navy)',
         sub: `Plan de juego · ${p.category}${p.tStart ? ` · ${p.tStart}` : ''}${p.gp?.place ? ` · ${p.gp.place}` : ''}`,
         open: () => navigate(`partidos/plan/${p.id}`),
       }));
@@ -248,7 +253,7 @@ export function CalendarScreen() {
         <div className="stack" style={{ gap: 6 }}>
           {itemsOn(date).length ? (
             itemsOn(date).map((it) => (
-              <button key={it.id} type="button" className="evrow" style={{ borderLeft: `4px solid ${it.bg === 'var(--accent)' ? 'var(--accent)' : it.fg}` }} onClick={it.open}>
+              <button key={it.id} type="button" className="evrow" style={{ borderLeft: `4px solid ${it.line}` }} onClick={it.open}>
                 <b>{it.title}</b>
                 <span>{it.sub}</span>
               </button>

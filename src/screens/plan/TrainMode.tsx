@@ -4,38 +4,12 @@ import { CourtThumb } from '../../components/Court';
 import { PlayCourt } from '../../components/PlayCourt';
 import { QuickBoard } from '../../components/QuickBoard';
 import { Button, IconButton } from '../../components/ui';
-import { blockRows, KINE, LIB_BASE, rowLabel, sessionBlocks } from '../../data/club';
+import { LIB_BASE } from '../../data/club';
 import { playOf } from '../../data/plays';
-import type { Drawing, PlanDoc } from '../../data/types';
+import { trainSteps, type Step } from '../../data/steps';
+import type { PlanDoc } from '../../data/types';
 import { goBack } from '../../lib/router';
 import { todayISO } from '../../lib/util';
-
-interface Step {
-  /** Bloque y nombre: si se quita o cambia el ejercicio, el siguiente no hereda su tiempo. */
-  id: string;
-  label: string;
-  title: string;
-  lines: string[];
-  min: number;
-  drawing?: Drawing;
-}
-
-/** Lo que se hace en la cancha, en orden: los ejercicios de la sesión que tienen algo escrito, minutos o dibujo. */
-export function trainSteps(doc: PlanDoc): Step[] {
-  const val = (k: string) => (doc.cells[k] ?? '').trim();
-  const ids = [...sessionBlocks(doc).flatMap((s) => s.items.map((r) => r[0])), ...KINE.flatMap((k) => blockRows(doc, k[0])), 'rec'];
-  return ids.flatMap((id) => {
-    const text = val(`${id}|t`);
-    const min = Math.max(0, parseInt(val(`${id}|m`), 10) || 0);
-    const drawing = doc.draw[id]?.shapes.length ? doc.draw[id] : undefined;
-    if (!text && !min && !drawing) return [];
-    const label = id === 'rec' ? 'Recuperación' : rowLabel(id);
-    const [first, ...rest] = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    // La primera línea es el nombre del ejercicio, salvo que sea una explicación larga
-    const named = Boolean(first) && first.length <= 80;
-    return [{ id: `${id}|${named ? first : ''}`, label, title: named ? first : label, lines: named ? rest : first ? [first, ...rest] : [], min, drawing }];
-  });
-}
 
 /** Tiempo de un ejercicio: lo acumulado, desde cuándo corre y los minutos que se le sumaron. */
 interface Clock {

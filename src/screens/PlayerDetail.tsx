@@ -43,7 +43,7 @@ export function PlayerDetail({ id }: { id: string }) {
         eyebrow={t(`pos.${player.position}` as TKey)}
         title={
           <span className="player-title">
-            <NumberBadge value={player.number} tone="accent" /> {player.name}
+            <NumberBadge value={player.number} tone="big" /> {player.name}
           </span>
         }
         subtitle={!player.active ? t('roster.inactive') : player.birthYear ? t('roster.born', { y: player.birthYear }) : undefined}

@@ -193,7 +193,7 @@ export function AnalysisScreen() {
             </div>
             <div className="anc">
               <h3>Carga por semana</h3>
-              <Cols a={weeks.map((w) => w.load)} labels={weeks.map((w) => w.label)} c1="var(--accent)" />
+              <Cols a={weeks.map((w) => w.load)} labels={weeks.map((w) => w.label)} c1="var(--s-tec)" />
               <p className="hint" style={{ marginTop: 8 }}>
                 Minutos reales × RPE
               </p>
@@ -235,7 +235,7 @@ export function AnalysisScreen() {
                 <>
                   <div style={{ fontSize: 34, fontWeight: 800, fontFamily: 'var(--font-display)' }}>{cumPct}%</div>
                   <div style={{ height: 10, background: 'var(--surface-sunken)', borderRadius: 5, overflow: 'hidden' }}>
-                    <i style={{ display: 'block', height: '100%', width: `${cumPct}%`, background: 'var(--accent)' }} />
+                    <i style={{ display: 'block', height: '100%', width: `${cumPct}%`, background: 'var(--ok)' }} />
                   </div>
                   <p className="hint" style={{ marginTop: 6 }}>
                     {t.cumOk} de {t.cumN} sesiones evaluadas cumplieron casi todo o todo el objetivo.

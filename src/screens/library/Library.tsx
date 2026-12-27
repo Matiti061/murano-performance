@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { SearchX } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import type { Exercise } from '../../data/types';
-import { Button } from '../../components/ui';
+import { Button, EmptyState } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { plural, uid } from '../../lib/util';
 import { FROM_U12 } from '../../data/club';
@@ -51,14 +52,19 @@ export function LibraryScreen() {
       <LibBar f={f} set={setF} />
       <p className="hint libn" aria-live="polite">
         {plural(list.length, 'ejercicio', 'ejercicios')}
-        {filtered && (
+        {filtered && list.length > 0 && (
           <button type="button" className="link" onClick={() => setF(emptyFilter())}>
             Quitar filtros
           </button>
         )}
       </p>
       {!list.length ? (
-        <p className="hint">No hay ejercicios con esos filtros.</p>
+        <EmptyState
+          icon={SearchX}
+          title="No encontramos ejercicios"
+          text="Prueba con otra palabra o quita los filtros."
+          action={<Button onClick={() => setF(emptyFilter())}>Quitar filtros</Button>}
+        />
       ) : (
         <ExList key={JSON.stringify(f)} list={list} onOpen={setView} />
       )}

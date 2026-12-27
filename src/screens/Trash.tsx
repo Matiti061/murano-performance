@@ -1,6 +1,7 @@
+import { Trash2 } from 'lucide-react';
 import { useTeam } from '../data/store';
 import { dShort, inUse, kindLabel, monthLabel } from '../data/club';
-import { Button } from '../components/ui';
+import { Button, EmptyState } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { HomeFrame } from './HomeFrame';
 
@@ -28,18 +29,20 @@ export function TrashScreen() {
   };
 
   return (
-    <HomeFrame section="papelera">
-      <h1 className="hsec">Papelera</h1>
-      <div className="hfilter">
-        <span className="hint">Lo que eliminas queda acá. Puedes restaurarlo o borrarlo para siempre.</span>
-        {list.length > 0 && (
+    <HomeFrame
+      section="papelera"
+      title="Papelera"
+      actions={
+        list.length > 0 && (
           <Button variant="danger" onClick={() => purge(list.map((p) => p.id))}>
             Vaciar papelera
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
+      {list.length > 0 && <p className="hint secnote">Lo que eliminas queda acá. Puedes restaurarlo o borrarlo para siempre.</p>}
       {!list.length ? (
-        <p className="hint hempty">La papelera está vacía.</p>
+        <EmptyState icon={Trash2} title="La papelera está vacía" text="Si eliminas una planificación por error, la encontrarás aquí para recuperarla." />
       ) : (
         <div className="hgrid">
           {list.map((p) => (

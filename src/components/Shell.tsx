@@ -93,9 +93,9 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
             <span className="cat-label">{category || 'Sin categoría'}</span>
             <ChevronDown size={16} aria-hidden />
           </button>
-          <button type="button" className="tbtn" onClick={() => setBoardOpen(true)} title="Pizarra digital para explicar en el entrenamiento o el partido">
+          <button type="button" className="tbtn" onClick={() => setBoardOpen(true)} aria-label="Pizarra" title="Pizarra digital para explicar en el entrenamiento o el partido">
             <Presentation size={16} aria-hidden />
-            Pizarra
+            <span className="tlabel">Pizarra</span>
           </button>
           <button type="button" className="tbtn desk" onClick={() => setGuideOpen(true)} aria-label="Guía de planificación" title="Guía de planificación">
             ?
@@ -231,7 +231,7 @@ export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () =
         <div className="stack">
           {grouped.map(([g, list]) => (
             <div key={g}>
-              <p className="hsec" style={{ margin: '0 0 6px' }}>
+              <p className="subhead" style={{ margin: '0 0 6px' }}>
                 {g}
               </p>
               <div className="menu-list">
@@ -258,7 +258,7 @@ export function CategoryPicker({ open, onClose }: { open: boolean; onClose: () =
       )}
       {(teams.length > 1 || local) && (
         <div style={{ marginTop: 16 }}>
-          <p className="hsec" style={{ margin: '0 0 6px' }}>
+          <p className="subhead" style={{ margin: '0 0 6px' }}>
             Club
           </p>
           <div className="menu-list">

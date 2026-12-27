@@ -325,7 +325,7 @@ input[type='time'].input {
   flex-wrap: wrap;
 }
 .page-header-text {
-  flex: 1 1 240px;
+  flex: 1 1 150px;
   min-width: 0;
 }
 .page-back {
@@ -343,10 +343,8 @@ input[type='time'].input {
   flex-wrap: wrap;
 }
 .eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-3);
   margin-bottom: 4px;
 }
@@ -387,11 +385,7 @@ input[type='time'].input {
   gap: 8px;
 }
 .section-head h2 {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-2);
-  font-weight: 700;
+  font: 700 16px var(--font-display);
 }
 .card {
   background: var(--surface);
@@ -403,7 +397,7 @@ input[type='time'].input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 16px;
 }
 .subhead {
   font-size: 13px;
@@ -575,7 +569,7 @@ input[type='time'].input {
   padding: 14px 12px 6px 20px;
 }
 .modal-head h2 {
-  font-size: 17px;
+  font-size: 16px;
 }
 .modal-body {
   padding: 8px 20px 20px;
@@ -931,7 +925,7 @@ input[type='time'].input {
   padding: 0 5px;
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--st) 16%, var(--surface));
-  color: color-mix(in srgb, var(--st) 80%, var(--text));
+  color: color-mix(in srgb, var(--st) 55%, var(--text));
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;

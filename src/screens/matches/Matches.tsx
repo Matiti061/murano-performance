@@ -3,7 +3,7 @@ import { ClipboardList, Plus } from 'lucide-react';
 import { useTeam } from '../../data/store';
 import { gpOf } from '../../data/gameplan';
 import type { Match, PlanDoc } from '../../data/types';
-import { Button } from '../../components/ui';
+import { Button, EmptyState } from '../../components/ui';
 import { navigate } from '../../lib/router';
 import { todayISO } from '../../lib/util';
 import { HomeFrame } from '../HomeFrame';
@@ -21,26 +21,34 @@ export function MatchesScreen() {
   const played = plans.filter((p) => !next.includes(p));
 
   return (
-    <HomeFrame section="partidos">
-      <div className="calbar">
-        <h1 className="caltit">Partidos · {category}</h1>
-        <Button variant="accent" icon={Plus} style={{ marginLeft: 'auto' }} onClick={() => setCreating(true)} disabled={!category}>
-          Plan de juego
-        </Button>
-      </div>
+    <HomeFrame
+      section="partidos"
+      title="Partidos"
+      sub={category}
+      actions={
+        plans.length > 0 && (
+          <Button variant="accent" icon={Plus} onClick={() => setCreating(true)} disabled={!category}>
+            Plan de juego
+          </Button>
+        )
+      }
+    >
       {!plans.length && (
-        <div className="dcard" style={{ maxWidth: 640 }}>
-          <h3>Prepara tu próximo partido</h3>
-          <p className="dmeta">
-            <b>Antes:</b> crea un plan de juego con tu ficha, las rotaciones del rival y sus atacantes. <b>Durante:</b> ábrelo en el celular con «En la cancha».{' '}
-            <b>Después:</b> marca qué se cumplió y qué hay que entrenar.
-          </p>
-          <div className="dbtns">
+        <EmptyState
+          icon={ClipboardList}
+          title="Prepara tu próximo partido"
+          text={
+            <>
+              <b>Antes:</b> crea un plan de juego con tu ficha, las rotaciones del rival y sus atacantes. <b>Durante:</b> ábrelo en el celular con «En la cancha».{' '}
+              <b>Después:</b> marca qué se cumplió y qué hay que entrenar.
+            </>
+          }
+          action={
             <Button variant="accent" icon={Plus} onClick={() => setCreating(true)} disabled={!category}>
               Crear el primer plan
             </Button>
-          </div>
-        </div>
+          }
+        />
       )}
       <List title="Próximos" plans={next} matches={matches} />
       <List title="Jugados" plans={played} matches={matches} />
@@ -53,7 +61,7 @@ function List({ title, plans, matches }: { title: string; plans: PlanDoc[]; matc
   if (!plans.length) return null;
   return (
     <>
-      <h3 className="hsec">{title}</h3>
+      <h2 className="hsec">{title}</h2>
       <div className="hgrid">
         {plans.map((p) => (
           <PlanCard key={p.id} p={p} matches={matches} />

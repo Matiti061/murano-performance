@@ -393,7 +393,8 @@ export const es = {
   'attendance.recorded': 'Sesiones registradas',
   'attendance.missing': '{n} sesiones pasadas sin asistencia',
   'attendance.matrix': 'Planilla',
-  'attendance.noSessions': 'No hay sesiones en este período.',
+  'attendance.noSessions': 'No hay sesiones en este período',
+  'attendance.noSessionsText': 'Elige otro período o toca «Tomar asistencia» para registrar la de hoy.',
   'attendance.unmarked': 'Sin registrar',
 
   'roster.title': 'Plantel',

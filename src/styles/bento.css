@@ -129,7 +129,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -184,7 +184,7 @@
   font: 600 14px var(--font-body);
 }
 .bt-week small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .bt-week > button:hover {
@@ -316,7 +316,7 @@
   }
   .bt-cal .bt-name,
   .bt-set .bt-name {
-    font-size: 14.5px;
+    font-size: 15px;
   }
 }
 @media (max-width: 760px) {
@@ -361,7 +361,7 @@
   }
   .bt-cat .bt-name,
   .bt-plan .bt-name {
-    font-size: 19px;
+    font-size: 18px;
   }
   .bt-set {
     align-items: center;

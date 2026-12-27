@@ -16,7 +16,7 @@
   color: var(--text-3);
 }
 .mp-head h1 {
-  font-size: 26px;
+  font-size: 22px;
   overflow-wrap: anywhere;
 }
 .mp-head p {
@@ -34,9 +34,6 @@
 }
 .mp-tabs {
   margin: 14px 0 12px;
-}
-.mp-tabs button {
-  min-height: 42px;
 }
 .mp-cols {
   display: grid;
@@ -153,7 +150,7 @@
   border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font: 700 19px var(--font-display);
+  font: 700 18px var(--font-display);
   text-align: center;
 }
 .mp-net {
@@ -255,7 +252,7 @@
   align-items: center;
   gap: 4px 6px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .mp-leg i {
@@ -277,7 +274,7 @@
 }
 .mp-check span {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-2);
   white-space: pre-line;
 }
@@ -337,7 +334,7 @@
 .mp-line span,
 .mp-front > span {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-3);
 }
 .mp-line b {
@@ -369,12 +366,12 @@
 }
 .mp-front li b {
   display: block;
-  font: 700 19px var(--font-display);
+  font: 700 18px var(--font-display);
   overflow-wrap: anywhere;
 }
 .mp-front li small {
   display: block;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -431,7 +428,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--text-2);
-  font: 700 17px var(--font-display);
+  font: 700 16px var(--font-display);
   cursor: pointer;
 }
 .tr-nums button.used {
@@ -477,7 +474,7 @@
 }
 .tr-key span {
   display: block;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
 }

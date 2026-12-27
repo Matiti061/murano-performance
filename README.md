@@ -18,7 +18,7 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 | **Wellness** | Link por WhatsApp antes de entrenar: cada jugadora escribe su nombre (o lo elige si está en el plantel) y responde el formulario de wellness del club (horas y calidad de sueño, fatiga, dolor, estrés, ánimo, molestias y preparación). El cuerpo técnico ve quién falta, promedios y alertas. También autoevaluación y opinión del entrenamiento. |
 | **Partidos** | Plan de juego de cada partido: ficha, rotaciones del rival según su armador, atacantes con sus direcciones, vista de cancha para el celular, PDF para la charla y evaluación. Las rotaciones y los atacantes se pueden llenar con archivos .dvw del rival. |
 | **Estadística** | Importa partidos scouteados en DataVolley (archivos .dvw): puntos, saque, recepción, ataque y bloqueo por jugador, side-out y break por rotación, ataque por zona y por combinación, evolución del marcador y acumulado de la temporada del equipo. |
-| **Análisis** | Minutos planificados y ejecutados, presentes y RPE tomados de la asistencia, carga (minutos × RPE), minutos por fundamento según cada ejercicio, distribución de contenidos y cumplimiento de objetivos. |
+| **Análisis** | Minutos planificados y ejecutados por semana (con su número sobre cada barra), presentes y RPE tomados de la asistencia, carga (minutos × RPE), minutos por fundamento según cada ejercicio, distribución de contenidos y cumplimiento de objetivos. |
 | **Ajustes** | Club y categorías, código de invitación, entrenadores con rol (supervisor, entrenador, kinesiólogo) y categorías asignadas, tema, respaldo. |
 
 ## Cómo se guardan los datos

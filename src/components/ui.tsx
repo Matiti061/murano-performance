@@ -253,7 +253,7 @@ export function EmptyState({
 }: {
   icon: LucideIcon;
   title: string;
-  text?: string;
+  text?: ReactNode;
   action?: ReactNode;
 }) {
   return (

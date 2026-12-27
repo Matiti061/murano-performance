@@ -3,6 +3,7 @@ import { useApp, useTeam } from '../../data/store';
 import { surveyRoster } from '../../data/surveyNames';
 import { SV_COMMENT, svAlerts, svAnswer, svAvg, svLevel, svQuestions, svSummary, playerWords } from '../../data/club';
 import type { Survey } from '../../data/types';
+import { Bars } from '../../components/Charts';
 import { Button, Spinner } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { downloadText } from '../../lib/util';
@@ -159,17 +160,13 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
             {!compact && list.length > 0 && scales.length > 0 && (
               <div className="anc">
                 <h3>Promedios (1 a 5)</h3>
-                {scales.map((q) => {
-                  const a = svAvg(list, q.id) ?? 0;
-                  const bad = q.highIsBad ? a >= 3.5 : a <= 2.5;
-                  return (
-                    <div key={q.id} className="anr">
-                      <span title={q.text}>{q.short}</span>
-                      <i style={{ width: `${Math.round((a / 5) * 52)}%`, background: bad ? 'var(--s-com)' : 'var(--s-tec)' }} />
-                      <em>{a}</em>
-                    </div>
-                  );
-                })}
+                <Bars
+                  rows={scales.map((q) => {
+                    const a = svAvg(list, q.id) ?? 0;
+                    const bad = q.highIsBad ? a >= 3.5 : a <= 2.5;
+                    return { label: q.short, title: q.text, pct: (a / 5) * 100, text: `${String(a).replace('.', ',')}${bad ? ' · revisar' : ''}`, color: bad ? 'var(--s-com)' : 'var(--ch-real)' };
+                  })}
+                />
               </div>
             )}
             {!compact && list.length > 0 && (

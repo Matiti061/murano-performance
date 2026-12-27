@@ -21,7 +21,8 @@
   --accent: #f26a21;
   --accent-strong: #d9581a;
   --accent-soft: #fde8db;
-  --on-accent: #ffffff;
+  /* Azul marino sobre naranjo: se lee mejor que el blanco (5,4 contra 3,1) */
+  --on-accent: #0b1f3a;
   --on-sec: #ffffff;
   --yellow: #ffd23f;
 
@@ -31,7 +32,7 @@
   --s-fis: #c2561a;
   --s-gru: #4f4aa0;
   --s-com: #a8323a;
-  --s-kin: #0f8a9d;
+  --s-kin: #0b7686;
 
   --ok: #1b7a3a;
   --ok-soft: #e3f4ea;
@@ -39,7 +40,7 @@
   --warn-soft: #fff3d6;
   --bad: #b3261e;
   --bad-soft: #fdecea;
-  --info: #0a6fb0;
+  --info: #0a66a3;
   --info-soft: #d9ecfa;
 
   /* Estados de asistencia */
@@ -48,6 +49,10 @@
   --st-A: #b3261e;
   --st-E: #0a6fb0;
   --st-I: #6f55c9;
+
+  /* Gráficos: planificado y realizado */
+  --ch-plan: #4f9fe0;
+  --ch-real: #0a5a94;
 
   --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
@@ -104,8 +109,10 @@
   --warn-soft: #362812;
   --bad: #f07070;
   --bad-soft: #3a1818;
-  --info: #5aa0ee;
+  --info: #7db8f5;
   --info-soft: #12405f;
+  --ch-plan: #3d6fa8;
+  --ch-real: #5aa0ee;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);

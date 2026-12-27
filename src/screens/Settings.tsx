@@ -211,7 +211,7 @@ export function SettingsScreen() {
                 )}
               </div>
               <Button icon={UserRound} onClick={() => setMeOpen(true)}>
-                Mis datos (nombre y días de entrenamiento)
+                Mis datos
               </Button>
             </div>
           )}

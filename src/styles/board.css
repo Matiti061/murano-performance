@@ -254,7 +254,7 @@
 }
 .tool.is-active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .tool-playerA svg {
   color: inherit;

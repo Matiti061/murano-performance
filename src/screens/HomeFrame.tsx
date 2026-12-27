@@ -12,11 +12,12 @@ import { ImportDialog } from './ImportDialog';
 /**
  * Marco de las secciones: pestañas (en el computador) y el contenido.
  * Con `bento` es el inicio: encabezado, tarjetas de acceso y aviso de la guía.
- * En las demás secciones solo va su nombre (`title`) y su botón (`actions`).
+ * En las demás secciones solo va su nombre (`title`, con la categoría en `sub`) y su botón (`actions`).
  */
 export function HomeFrame({
   section,
   title,
+  sub,
   actions,
   top,
   bento,
@@ -24,6 +25,7 @@ export function HomeFrame({
 }: {
   section: string;
   title?: string;
+  sub?: string;
   actions?: ReactNode;
   top?: ReactNode;
   bento?: boolean;
@@ -115,7 +117,9 @@ export function HomeFrame({
       </div>
       {title && (
         <div className="sech">
-          <h1>{title}</h1>
+          <h1>
+            {title} {sub && <small className="tcat">{sub}</small>}
+          </h1>
           {actions}
         </div>
       )}

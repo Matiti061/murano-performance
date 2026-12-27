@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { FileUp, Trash2, Volleyball } from 'lucide-react';
+import { BarChart3, FileUp, Trash2, Volleyball } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { decodeDvw, parseDvw, parseScout, playerStats, pct, setsWon, attEff, recPos, type DvData, type Side } from '../../data/dvw';
 import type { Match } from '../../data/types';
-import { Button } from '../../components/ui';
+import { ActionMenu, MenuButton, type Menu } from '../../components/ActionMenu';
+import { Button, EmptyState } from '../../components/ui';
 import { Modal } from '../../components/Modal';
 import { useFeedback } from '../../components/feedback';
 import { navigate } from '../../lib/router';
@@ -40,6 +41,7 @@ export function StatsScreen() {
   const { confirm, toast } = useFeedback();
   const [preview, setPreview] = useState<{ dv: DvData; file: string } | null>(null);
   const [tab, setTab] = useState<'partidos' | 'acumulado'>('partidos');
+  const [menu, setMenu] = useState<Menu | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const list = useMemo(() => [...matches].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt), [matches]);
 
@@ -52,10 +54,27 @@ export function StatsScreen() {
     }
   };
 
+  const drop = async (m: Match) => {
+    if (await confirm({ title: 'Eliminar partido', text: `Se borra la estadística de «${m.dv.teams[0].name} vs ${m.dv.teams[1].name}». El archivo original no se toca.`, confirmLabel: 'Eliminar', danger: true })) {
+      remove('matches', m.id);
+      toast('Partido eliminado', 'success');
+    }
+  };
+
   return (
-    <HomeFrame section="estadistica">
+    <HomeFrame
+      section="estadistica"
+      title="Estadística"
+      sub={category}
+      actions={
+        list.length > 0 && (
+          <Button variant="accent" icon={FileUp} onClick={() => fileRef.current?.click()} disabled={!category}>
+            Importar .dvw
+          </Button>
+        )
+      }
+    >
       <div
-        className="calbar"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -63,18 +82,16 @@ export function StatsScreen() {
           if (f) void readFile(f);
         }}
       >
-        <h1 className="caltit">Estadística · {category}</h1>
-        <div className="gtabs" role="tablist" style={{ margin: 0 }}>
-          <button type="button" role="tab" aria-selected={tab === 'partidos'} onClick={() => setTab('partidos')}>
-            Partidos
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'acumulado'} onClick={() => setTab('acumulado')}>
-            Acumulado del equipo
-          </button>
-        </div>
-        <Button variant="accent" icon={FileUp} style={{ marginLeft: 'auto' }} onClick={() => fileRef.current?.click()} disabled={!category}>
-          Importar partido (.dvw)
-        </Button>
+        {list.length > 0 && (
+          <div className="gtabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'partidos'} onClick={() => setTab('partidos')}>
+              Partidos
+            </button>
+            <button type="button" role="tab" aria-selected={tab === 'acumulado'} onClick={() => setTab('acumulado')}>
+              Acumulado del equipo
+            </button>
+          </div>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -86,49 +103,49 @@ export function StatsScreen() {
             if (f) void readFile(f);
           }}
         />
-      </div>
-
-      {tab === 'partidos' ? (
-        !list.length ? (
-          <div className="dcard" style={{ maxWidth: 640 }}>
-            <h3>Cómo funciona</h3>
-            <p className="dmeta">
-              Importa el archivo <b>.dvw</b> de un partido scouteado en DataVolley (o en apps compatibles, como VolleyStation o Click&amp;Scout). La app calcula
-              puntos, saque, recepción, ataque, bloqueo, side-out y break por rotación, ataques por zona y la evolución del marcador. El partido queda guardado
-              en la categoría para todo el cuerpo técnico.
-            </p>
-            <div className="dbtns">
+        {!list.length ? (
+          <EmptyState
+            icon={BarChart3}
+            title="Importa tu primer partido"
+            text={
+              <>
+                Usa el archivo <b>.dvw</b> de un partido scouteado en DataVolley, VolleyStation o Click&amp;Scout. La app calcula puntos, saque, recepción, ataque, bloqueo,
+                side-out y break por rotación. Queda guardado en la categoría para todo el cuerpo técnico.
+              </>
+            }
+            action={
               <Button variant="accent" icon={FileUp} onClick={() => fileRef.current?.click()} disabled={!category}>
-                Importar el primer partido
+                Importar .dvw
               </Button>
-            </div>
-          </div>
-        ) : (
+            }
+          />
+        ) : tab === 'partidos' ? (
           <div className="hgrid">
             {list.map((m) => (
               <MatchCard
                 key={m.id}
                 m={m}
-                onDelete={async () => {
-                  if (await confirm({ title: 'Eliminar partido', text: `Se borra la estadística de «${m.dv.teams[0].name} vs ${m.dv.teams[1].name}». El archivo original no se toca.`, confirmLabel: 'Eliminar', danger: true })) {
-                    remove('matches', m.id);
-                    toast('Partido eliminado', 'success');
-                  }
-                }}
+                onMenu={() =>
+                  setMenu({
+                    title: `${m.dv.teams[0].name} vs ${m.dv.teams[1].name}`,
+                    items: [{ icon: Trash2, title: 'Eliminar', text: 'Borra la estadística de este partido', danger: true, run: () => void drop(m) }],
+                  })
+                }
               />
             ))}
           </div>
-        )
-      ) : (
-        <Accumulated matches={list} />
-      )}
+        ) : (
+          <Accumulated matches={list} />
+        )}
+      </div>
+      <ActionMenu menu={menu} onClose={() => setMenu(null)} />
 
       <ImportPreview preview={preview} onClose={() => setPreview(null)} />
     </HomeFrame>
   );
 }
 
-function MatchCard({ m, onDelete }: { m: Match; onDelete: () => void }) {
+function MatchCard({ m, onMenu }: { m: Match; onMenu: () => void }) {
   const parsed = useMemo(() => parseScout(m.dv.scout), [m.dv.scout]);
   const [h, v] = setsWon(m.dv, parsed);
   const ours = sideOf(m);
@@ -149,9 +166,7 @@ function MatchCard({ m, onDelete }: { m: Match; onDelete: () => void }) {
         </span>
         <span className="hc-foot">{[m.dv.league, m.dv.phase].filter(Boolean).join(' · ') || m.file}</span>
       </button>
-      <button type="button" className="hcdel" onClick={onDelete} aria-label="Eliminar partido" title="Eliminar">
-        <Trash2 size={16} aria-hidden />
-      </button>
+      <MenuButton label={`${m.dv.teams[0].name} vs ${m.dv.teams[1].name}`} onClick={onMenu} />
     </div>
   );
 }
@@ -291,7 +306,13 @@ function Accumulated({ matches }: { matches: Match[] }) {
   }, [ours]);
 
   if (!ours.length)
-    return <p className="hint">Para ver el acumulado, importa partidos e indica cuál es tu equipo en cada uno.</p>;
+    return (
+      <EmptyState
+        icon={BarChart3}
+        title="Falta indicar cuál es tu equipo"
+        text="Abre un partido y elígelo en «Mi equipo». Aquí se suman los puntos, el saque, la recepción y el ataque de todos esos partidos."
+      />
+    );
   const won = ours.filter((m) => {
     const [h, v] = setsWon(m.dv, parseScout(m.dv.scout));
     return m.ours === 'home' ? h > v : v > h;

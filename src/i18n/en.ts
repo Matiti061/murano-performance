@@ -395,7 +395,8 @@ export const en: Dict = {
   'attendance.recorded': 'Sessions recorded',
   'attendance.missing': '{n} past sessions without attendance',
   'attendance.matrix': 'Register',
-  'attendance.noSessions': 'No sessions in this period.',
+  'attendance.noSessions': 'No sessions in this period',
+  'attendance.noSessionsText': 'Choose another period or tap “Take attendance” to record today.',
   'attendance.unmarked': 'Not recorded',
 
   'roster.title': 'Roster',

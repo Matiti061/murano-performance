@@ -81,6 +81,8 @@ export function AttendanceOverview() {
 
       {roster.length === 0 ? (
         <EmptyState icon={Users} title={t('attendance.noPlayers')} text={t('attendance.noPlayersText', playerWords(category))} action={<Button onClick={() => navigate('plantel')}>{t('nav.roster')}</Button>} />
+      ) : !pastSessions.length ? (
+        <EmptyState icon={ClipboardCheck} title={t('attendance.noSessions')} text={t('attendance.noSessionsText')} />
       ) : (
         <>
           <div className="att-overview-stats">

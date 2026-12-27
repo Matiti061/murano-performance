@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronRight, MoreVertical, Repeat, Trash2, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, Repeat, Trash2 } from 'lucide-react';
 import { useTeam } from '../data/store';
 import {
   addDaysD,
@@ -22,11 +22,12 @@ import type { DocKind, PlanDoc } from '../data/types';
 import { navigate } from '../lib/router';
 import { plural, todayISO } from '../lib/util';
 import { useFeedback } from '../components/feedback';
-import { Modal } from '../components/Modal';
+import { ActionMenu, MenuButton, type Menu, type MenuItem } from '../components/ActionMenu';
+import { Button, EmptyState } from '../components/ui';
 import { HomeFrame } from './HomeFrame';
 import { Dashboard } from './Dashboard';
 import { usePlanActions } from './plan/actions';
-import { TemplateChooser } from './plan/NewPlan';
+import { NewPlanSheet, TemplateChooser } from './plan/NewPlan';
 
 /** "1 mensual · 9 sesiones" */
 function countLabel(rows: Pick<PlanDoc, 'kind'>[]) {
@@ -60,6 +61,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
   const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
   const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl && inUse(p)), [docs]);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [first, setFirst] = useState(false);
   const today = todayISO();
 
   const toTrash = (ids: string[], label: string) => {
@@ -123,27 +125,8 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
   const extras = (
     <>
       <TemplateChooser target={tplFor} onClose={() => setTplFor(null)} />
-      <Modal open={Boolean(menu)} onClose={() => setMenu(null)} title={menu?.title ?? ''} size="sm">
-        <div className="bsh sm">
-          {menu?.items.map(({ icon: Icon, title, text, danger, run }) => (
-            <button
-              key={title}
-              type="button"
-              className={danger ? 'is-bad' : undefined}
-              onClick={() => {
-                setMenu(null);
-                run();
-              }}
-            >
-              <Icon size={24} aria-hidden />
-              <div>
-                <b>{title}</b>
-                <span>{text}</span>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Modal>
+      <ActionMenu menu={menu} onClose={() => setMenu(null)} />
+      <NewPlanSheet open={first} onClose={() => setFirst(false)} />
     </>
   );
 
@@ -164,7 +147,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
         <div className="sech">
           <h1>Planificaciones</h1>
         </div>
-        {!myCats.length && <p className="hint hempty">Todavía no tienes categorías asignadas.</p>}
+        {!myCats.length && <p className="hint">Todavía no tienes categorías asignadas.</p>}
         {category && myCats.includes(category) && (
           <div className="plist one">
             <Row
@@ -226,7 +209,16 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
           )}
         </div>
         {!keys.length ? (
-          <p className="hint hempty">Esta categoría todavía no tiene planificaciones. Crea la primera con el botón naranjo.</p>
+          <EmptyState
+            icon={ClipboardList}
+            title="Todavía no hay planificaciones"
+            text="Parte por la mensual para ordenar el mes, o crea directo la sesión de un día."
+            action={
+              <Button variant="accent" onClick={() => setFirst(true)}>
+                Crear la primera
+              </Button>
+            }
+          />
         ) : (
           <div className="plist">
             {keys.map((m) => {
@@ -403,18 +395,6 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
   );
 }
 
-interface MenuItem {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  danger?: boolean;
-  run: () => void;
-}
-interface Menu {
-  title: string;
-  items: MenuItem[];
-}
-
 /** Estado de una planificación, solo cuando dice algo: el borrador es lo normal. */
 function Tags({ r }: { r: PlanDoc }) {
   if (r.status === 'borrador' && !r.eval?.done) return null;
@@ -465,11 +445,7 @@ function Row({
         {side}
         {!onMenu && <ChevronRight size={18} className="prow-chev" aria-hidden />}
       </button>
-      {onMenu && (
-        <button type="button" className="prow-menu" onClick={onMenu} aria-haspopup="dialog" aria-label={`Opciones de ${label ?? title}`}>
-          <MoreVertical size={20} aria-hidden />
-        </button>
-      )}
+      {onMenu && <MenuButton label={label ?? title} onClick={onMenu} />}
     </div>
   );
 }

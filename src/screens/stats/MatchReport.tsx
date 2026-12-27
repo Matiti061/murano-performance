@@ -23,7 +23,8 @@ import {
   type Skill,
 } from '../../data/dvw';
 import type { Match } from '../../data/types';
-import { Button, Spinner } from '../../components/ui';
+import { Bars } from '../../components/Charts';
+import { Button, Segmented, Spinner } from '../../components/ui';
 import { navigate } from '../../lib/router';
 import { printWith } from '../../lib/print';
 import { NotFound } from '../NotFound';
@@ -125,12 +126,16 @@ function Report({ m, onOurs }: { m: Match; onOurs: (o: Match['ours']) => void })
       </div>
 
       {tab !== 'resumen' && tab !== 'marcador' && (
-        <div className="gtabs no-print" role="tablist" aria-label="Equipo">
-          {([0, 1] as const).map((s) => (
-            <button key={s} type="button" role="tab" aria-selected={side === s} onClick={() => setSide(s)}>
-              {names[s]}
-            </button>
-          ))}
+        <div className="no-print" style={{ marginBottom: 12 }}>
+          <Segmented
+            label="Equipo"
+            value={side ? '1' : '0'}
+            onChange={(v) => setSide(v === '1' ? 1 : 0)}
+            options={[
+              { value: '0', label: names[0] },
+              { value: '1', label: names[1] },
+            ]}
+          />
         </div>
       )}
 
@@ -333,33 +338,25 @@ function Rotations({ sum, name }: { sum: ReturnType<typeof teamSummary>; name: s
     <div className="ang">
       <div className="anc">
         <h3>Side-out por rotación · {name}</h3>
-        {sum.byRotation.map((r) => {
-          const p = pct(r.soWon, r.soTot);
-          return (
-            <div key={r.rot} className="anr">
-              <span>P{r.rot}</span>
-              <i style={{ width: `${Math.round(((p ?? 0) / 100) * 52)}%`, background: 'var(--s-tec)' }} />
-              <em>{p === null ? '–' : `${p}% (${r.soWon}/${r.soTot})`}</em>
-            </div>
-          );
-        })}
-        <p className="hint">
+        <Bars
+          rows={sum.byRotation.map((r) => {
+            const p = pct(r.soWon, r.soTot);
+            return { label: `P${r.rot}`, pct: p ?? 0, text: p === null ? '–' : `${p}% (${r.soWon}/${r.soTot})`, color: 'var(--ch-real)' };
+          })}
+        />
+        <p className="hint" style={{ marginTop: 10 }}>
           Total: {pct(sum.sideOut.won, sum.sideOut.tot) ?? '–'}% ({sum.sideOut.won}/{sum.sideOut.tot})
         </p>
       </div>
       <div className="anc">
         <h3>Break point por rotación · {name}</h3>
-        {sum.byRotation.map((r) => {
-          const p = pct(r.bpWon, r.bpTot);
-          return (
-            <div key={r.rot} className="anr">
-              <span>P{r.rot}</span>
-              <i style={{ width: `${Math.round(((p ?? 0) / 100) * 52)}%`, background: 'var(--sky)' }} />
-              <em>{p === null ? '–' : `${p}% (${r.bpWon}/${r.bpTot})`}</em>
-            </div>
-          );
-        })}
-        <p className="hint">
+        <Bars
+          rows={sum.byRotation.map((r) => {
+            const p = pct(r.bpWon, r.bpTot);
+            return { label: `P${r.rot}`, pct: p ?? 0, text: p === null ? '–' : `${p}% (${r.bpWon}/${r.bpTot})`, color: 'var(--ch-real)' };
+          })}
+        />
+        <p className="hint" style={{ marginTop: 10 }}>
           Total: {pct(sum.breakPt.won, sum.breakPt.tot) ?? '–'}% ({sum.breakPt.won}/{sum.breakPt.tot})
         </p>
       </div>

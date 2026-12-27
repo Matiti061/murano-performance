@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
+import { BarChart3 } from 'lucide-react';
 import { useTeam } from '../data/store';
-import { blockMins, monthLabel, ymNow } from '../data/club';
+import { Bars, WeekCols } from '../components/Charts';
+import { Button, EmptyState } from '../components/ui';
+import { plural } from '../lib/util';
+import { blockMins, monthLabel, monthWeeks, ymNow } from '../data/club';
 import type { Attendance, PlanDoc } from '../data/types';
 import { fundMinutes, libByName, NO_FUND } from '../data/funds';
 import { attendanceFacts, sessionFacts } from '../data/stats';
+import { navigate } from '../lib/router';
 import { HomeFrame } from './HomeFrame';
 
 const AN_CLS: [string, string[], string][] = [
@@ -57,27 +62,6 @@ function prep(p: PlanDoc, att: Attendance | undefined, lib: ReturnType<typeof li
   };
 }
 
-function Cols({ a, b, labels, c1, c2 }: { a: number[]; b?: number[]; labels: string[]; c1: string; c2?: string }) {
-  const m = Math.max(1, ...a, ...(b ?? []));
-  return (
-    <>
-      <div className="ancols">
-        {a.map((v, i) => (
-          <div key={i} title={`${labels[i]}: ${v}${b ? ` plan · ${b[i]} real` : ''}`}>
-            <i style={{ height: `${Math.round((v / m) * 100)}%`, background: c1, width: b ? undefined : '55%' }} />
-            {b && <i style={{ height: `${Math.round((b[i] / m) * 100)}%`, background: c2 }} />}
-          </div>
-        ))}
-      </div>
-      <div className="anlb">
-        {labels.map((l, i) => (
-          <span key={i}>{l}</span>
-        ))}
-      </div>
-    </>
-  );
-}
-
 /** Análisis de las sesiones de la categoría: volumen, carga, contenidos y cumplimiento. */
 export function AnalysisScreen() {
   const { docs, category, attendance, exercises } = useTeam();
@@ -122,17 +106,21 @@ export function AnalysisScreen() {
   const weeks = useMemo(() => {
     const m = new Map<string, Row[]>();
     set.forEach((r) => m.set(`${r.month}|${r.week}`, [...(m.get(`${r.month}|${r.week}`) ?? []), r]));
+    // En un mes van todas sus semanas, también las vacías; en la temporada, solo las que tienen sesiones
+    if (per !== 'all') monthWeeks(per).forEach((w) => m.has(`${per}|${w.n}`) || m.set(`${per}|${w.n}`, []));
     return [...m.keys()].sort().map((k) => {
       const l = m.get(k)!;
       const [mm, w] = k.split('|');
+      const real = l.filter((r) => r.real !== null);
+      const load = l.filter((r) => r.load !== null);
       return {
-        label: `S${w} ${mm ? monthLabel(mm).slice(0, 3) : ''}`,
-        plan: l.reduce((s, r) => s + r.plan, 0),
-        real: Math.round(l.reduce((s, r) => s + (r.real ?? 0), 0)),
-        load: l.reduce((s, r) => s + (r.load ?? 0), 0),
+        label: per === 'all' && mm ? `S${w} ${monthLabel(mm).slice(0, 3).toLowerCase()}` : `Sem. ${w}`,
+        plan: l.length ? l.reduce((s, r) => s + r.plan, 0) : null,
+        real: real.length ? Math.round(real.reduce((s, r) => s + r.real!, 0)) : null,
+        load: load.length ? load.reduce((s, r) => s + r.load!, 0) : null,
       };
     });
-  }, [set]);
+  }, [set, per]);
 
   const tot = t.cls.reduce((a, b) => a + b, 0) || 1;
   const fund = Object.entries(t.fund).sort((a, b) => Number(a[0] === NO_FUND) - Number(b[0] === NO_FUND) || b[1] - a[1]);
@@ -140,42 +128,73 @@ export function AnalysisScreen() {
   const cumPct = t.cumN ? Math.round((t.cumOk / t.cumN) * 100) : null;
 
   return (
-    <HomeFrame section="analisis">
-      <div className="calbar">
-        <h1 className="caltit">Análisis · {category}</h1>
-        <select className="input" style={{ width: 'auto' }} aria-label="Entrenador" value={coach} onChange={(e) => setCoach(e.target.value)}>
-          <option value="">Todos los entrenadores</option>
-          {coaches.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <select className="input" style={{ width: 'auto' }} aria-label="Período" value={per} onChange={(e) => setPer(e.target.value)}>
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m)}
-            </option>
-          ))}
-          <option value="all">Temporada completa</option>
-        </select>
-      </div>
-      {!set.length ? (
-        <p className="hint">No hay sesiones con esos filtros. El análisis usa las sesiones de cada día (tabla «Sesión») y su evaluación posterior.</p>
+    <HomeFrame
+      section="analisis"
+      title="Análisis"
+      sub={category}
+      actions={
+        rows.length > 0 && (
+          <div className="filters">
+            {coaches.length > 1 && (
+              <select className="input" aria-label="Entrenador" value={coach} onChange={(e) => setCoach(e.target.value)}>
+                <option value="">Todos los entrenadores</option>
+                {coaches.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            )}
+            <select className="input" aria-label="Período" value={per} onChange={(e) => setPer(e.target.value)}>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+              <option value="all">Temporada completa</option>
+            </select>
+          </div>
+        )
+      }
+    >
+      {!rows.length ? (
+        <EmptyState
+          icon={BarChart3}
+          title="Todavía no hay sesiones para analizar"
+          text="Planifica una sesión y, después de entrenar, evalúala. Aquí verás los minutos, la carga y lo que más has trabajado."
+          action={<Button onClick={() => navigate('')}>Ir a las planificaciones</Button>}
+        />
+      ) : !set.length ? (
+        <EmptyState
+          icon={BarChart3}
+          title="No hay sesiones con esos filtros"
+          text="Prueba con otro mes o con todos los entrenadores."
+          action={
+            <Button
+              onClick={() => {
+                setCoach('');
+                setPer('all');
+              }}
+            >
+              Ver la temporada completa
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="ank">
             {(
               [
-                ['Min planificados', t.plan],
-                ['Min ejecutados', t.ev ? Math.round(t.real) : '–'],
-                ['Sesiones', `${t.ses}${t.ev ? ` (${t.ev} evaluadas)` : ''}`],
-                ['Exigencia promedio (RPE)', t.rpeN ? dec1(t.rpeS / t.rpeN) : '–'],
-                ['Carga', t.load || '–'],
-                ['Presentes por sesión', t.presN ? dec1(t.pres / t.presN) : '–'],
+                ['Sesiones', t.ses, t.ev ? plural(t.ev, 'evaluada', 'evaluadas') : 'sin evaluar'],
+                ['Min planificados', t.plan, 'en total'],
+                ['Min ejecutados', t.ev ? Math.round(t.real) : '–', t.ev ? `en ${plural(t.ev, 'sesión', 'sesiones')}` : 'sin evaluar'],
+                ['Exigencia (RPE)', t.rpeN ? dec1(t.rpeS / t.rpeN) : '–', 'promedio, de 1 a 10'],
+                ['Carga', t.load || '–', 'minutos × RPE'],
+                ['Presentes', t.presN ? dec1(t.pres / t.presN) : '–', 'promedio por sesión'],
               ] as const
-            ).map(([l, v]) => (
+            ).map(([l, v, note]) => (
               <div key={l}>
                 <small>{l}</small>
-                <b>{v}</b>
+                <b>{typeof v === 'number' ? v.toLocaleString('es-CL') : v}</b>
+                <small>{note}</small>
               </div>
             ))}
           </div>
@@ -183,45 +202,38 @@ export function AnalysisScreen() {
             <b>RPE:</b> qué tan exigente fue la sesión, de 1 (muy suave) a 10 (máximo). <b>Carga:</b> minutos × RPE. Sirve para comparar semanas y no subir el
             esfuerzo de golpe.
           </p>
-          <div className="ang">
+          <div className="ang five">
             <div className="anc">
-              <h3>Volumen semanal (min)</h3>
-              <Cols a={weeks.map((w) => w.plan)} b={weeks.map((w) => w.real)} labels={weeks.map((w) => w.label)} c1="#85b7eb" c2="var(--navy)" />
-              <p className="hint" style={{ marginTop: 8 }}>
-                Celeste: planificado · Azul: ejecutado
-              </p>
+              <h3>Minutos por semana</h3>
+              <WeekCols
+                rows={weeks.map((w) => ({ label: w.label, values: [w.plan, w.real] }))}
+                series={[
+                  { name: 'Planificados', color: 'var(--ch-plan)' },
+                  { name: 'Ejecutados', color: 'var(--ch-real)' },
+                ]}
+              />
             </div>
             <div className="anc">
               <h3>Carga por semana</h3>
-              <Cols a={weeks.map((w) => w.load)} labels={weeks.map((w) => w.label)} c1="var(--s-tec)" />
-              <p className="hint" style={{ marginTop: 8 }}>
-                Minutos reales × RPE
-              </p>
+              <p className="hint">Minutos ejecutados × RPE</p>
+              <WeekCols rows={weeks.map((w) => ({ label: w.label, values: [w.load] }))} series={[{ name: 'Carga', color: 'var(--ch-real)' }]} />
             </div>
             <div className="anc">
               <h3>Distribución de contenidos</h3>
-              {AN_CLS.map(([label, , color], i) => (
-                <div key={label} className="anr">
-                  <span>{label}</span>
-                  <i style={{ width: `${Math.round((t.cls[i] / tot) * 52)}%`, background: color }} />
-                  <em>
-                    {t.cls[i]} · {Math.round((t.cls[i] / tot) * 100)}%
-                  </em>
-                </div>
-              ))}
+              <Bars
+                wide
+                rows={AN_CLS.map(([label, , color], i) => {
+                  const pct = Math.round((t.cls[i] / tot) * 100);
+                  return { label, pct, text: t.cls[i] ? `${t.cls[i]} min · ${pct}%` : 'Nada', color };
+                })}
+              />
             </div>
             <div className="anc">
               <h3>Minutos por fundamento</h3>
               {fund.length ? (
                 <>
-                  {fund.map(([k, v]) => (
-                    <div key={k} className="anr">
-                      <span>{k}</span>
-                      <i style={{ width: `${Math.round((v / fmax) * 52)}%`, background: 'var(--sky)' }} />
-                      <em>{Math.round(v)}</em>
-                    </div>
-                  ))}
-                  <p className="hint">Sale de cada ejercicio: su fundamento en la biblioteca, su título o su objetivo. Si no lo dice, usa los objetivos técnicos de la sesión.</p>
+                  <Bars rows={fund.map(([k, v]) => ({ label: k, pct: (v / fmax) * 100, text: `${Math.round(v)} min`, color: 'var(--ch-real)' }))} />
+                  <p className="hint" style={{ marginTop: 10 }}>Sale de cada ejercicio: su fundamento en la biblioteca, su título o su objetivo. Si no lo dice, usa los objetivos técnicos de la sesión.</p>
                 </>
               ) : (
                 <p className="hint">Sin minutos de cancha registrados.</p>
@@ -233,11 +245,13 @@ export function AnalysisScreen() {
                 <p className="hint">Aún no hay sesiones evaluadas.</p>
               ) : (
                 <>
-                  <div style={{ fontSize: 34, fontWeight: 800, fontFamily: 'var(--font-display)' }}>{cumPct}%</div>
-                  <div style={{ height: 10, background: 'var(--surface-sunken)', borderRadius: 5, overflow: 'hidden' }}>
-                    <i style={{ display: 'block', height: '100%', width: `${cumPct}%`, background: 'var(--ok)' }} />
+                  <div className="bigpct">
+                    <b>{cumPct}%</b>
+                    <i aria-hidden>
+                      <span style={{ width: `${cumPct}%` }} />
+                    </i>
                   </div>
-                  <p className="hint" style={{ marginTop: 6 }}>
+                  <p className="hint">
                     {t.cumOk} de {t.cumN} sesiones evaluadas cumplieron casi todo o todo el objetivo.
                   </p>
                 </>

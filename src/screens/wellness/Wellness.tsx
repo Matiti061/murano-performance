@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { HeartPulse } from 'lucide-react';
 import { Modal } from '../../components/Modal';
-import { Button } from '../../components/ui';
+import { Button, EmptyState } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
 import { SV_KIND, SV_NEW, playerWords } from '../../data/club';
@@ -24,7 +25,8 @@ export function WellnessScreen({ token }: { token?: string }) {
       section="wellness"
       title="Wellness y encuestas"
       actions={
-        backend?.kind === 'cloud' && (
+        backend?.kind === 'cloud' &&
+        list.length > 0 && (
           <Button variant="accent" onClick={() => setCreating(true)} disabled={!category}>
             + Nuevo link
           </Button>
@@ -32,14 +34,25 @@ export function WellnessScreen({ token }: { token?: string }) {
       }
     >
       {backend?.kind !== 'cloud' ? (
-        <p className="mwarn">Las encuestas por link necesitan una cuenta: la app está en modo «sin cuenta». Inicia sesión desde Ajustes para usarlas.</p>
+        <EmptyState
+          icon={HeartPulse}
+          title="Para usar las encuestas necesitas una cuenta"
+          text="Con tu cuenta creas un link, lo compartes por WhatsApp y ves cómo llega cada persona al entrenamiento."
+          action={<Button onClick={() => navigate('ajustes')}>Iniciar sesión en Ajustes</Button>}
+        />
       ) : (
         <>
           {!list.length ? (
-            <p className="hint">
-              Aún no hay encuestas. Crea un link y compártelo por WhatsApp con tu categoría antes del entrenamiento. También puedes crearlo desde cada sesión, en
-              «Asistencia y wellness».
-            </p>
+            <EmptyState
+              icon={HeartPulse}
+              title="Todavía no hay encuestas"
+              text="Crea un link y compártelo por WhatsApp con tu categoría antes del entrenamiento. También puedes crearlo desde cada sesión, en «Asistencia y wellness»."
+              action={
+                <Button variant="accent" onClick={() => setCreating(true)} disabled={!category}>
+                  + Nuevo link
+                </Button>
+              }
+            />
           ) : (
             <div className="svl" role="list">
               {list.map((s) => (

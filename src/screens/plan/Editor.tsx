@@ -18,7 +18,6 @@ import {
   moveSession,
   parentObj,
   removeBlockRow,
-  repeatDate,
   rowLabel,
   weekRange,
   MONTHLY,
@@ -46,7 +45,8 @@ import { AuthorNote, EditorsDialog } from './Permissions';
 import { EvalBox } from './EvalBox';
 import { usePlanActions } from './actions';
 import { TemplateChooser } from './NewPlan';
-import { TrainMode, trainSteps } from './TrainMode';
+import { TrainMode } from './TrainMode';
+import { repeatInfo, trainSteps } from '../../data/steps';
 import { ExerciseDialog, LibraryPicker, blankExercise } from '../library/parts';
 import { AttendanceSheet } from '../session/AttendanceSheet';
 import { SessionWellness } from '../wellness/SessionWellness';
@@ -247,9 +247,10 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   };
 
   // ---- Repetir la sesión ----
-  const nextDate = doc.kind === 'session' && !doc.tpl && !isNew && trainSteps(doc).length > 0 ? repeatDate(doc, todayIso) : '';
-  const nextLabel = nextDate ? new Date(`${nextDate}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : '';
-  const nextTitle = nextDate && doc.date && isoDate(addDaysD(new Date(`${doc.date}T00:00`), 7)) !== nextDate ? 'Repetir esta sesión' : 'Repetir la próxima semana';
+  const next = isNew ? null : repeatInfo(doc, todayIso);
+  const nextDate = next?.date ?? '';
+  const nextLabel = next?.label ?? '';
+  const nextTitle = next?.title ?? '';
   const repeat = () => {
     setMore(false);
     const busy = repeatOn(doc, nextDate);

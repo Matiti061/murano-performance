@@ -123,26 +123,87 @@ export function ExList({ list, onOpen, onPick }: { list: Exercise[]; onOpen: (x:
   );
 }
 
-/** Dibujo del ejercicio y, si la tiene, su jugada animada. */
-function ExerciseDrawing({ x }: { x: Exercise }) {
+/** Ficha: el dibujo al lado del objetivo y las consignas; abajo, el detalle. */
+function ExerciseCard({ x }: { x: Exercise }) {
   const play = playOf(x);
-  const [on, setOn] = useState(false);
+  const [show, setShow] = useState<'side' | 'big' | 'play'>('side');
+  const has = Boolean(x.drawing?.shapes.length);
+  const lead = Boolean(x.objective || x.cues);
+  const facts = (
+    [
+      ['Participantes', x.players],
+      ['Volumen', x.volume],
+      ['Intensidad', x.intensity],
+      ['Materiales', x.materials],
+      ['Categorías', x.cats || 'Todas'],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
+  const part = (l: string, v?: string) =>
+    v ? (
+      <section key={l}>
+        <h3>{l}</h3>
+        <p className="prewrap">{v}</p>
+      </section>
+    ) : null;
+  const how = part('Cómo se hace', x.desc);
+
   return (
-    <div style={{ margin: '10px 0', maxWidth: 420 }}>
-      {play && on ? (
-        <PlayCourt play={play} label={`Jugada de ${x.name}`} onClose={() => setOn(false)} />
-      ) : (
-        <>
-          <div className="exthumb">
-            <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
-          </div>
-          {play && (
-            <Button variant="accent" onClick={() => setOn(true)} style={{ marginTop: 10 }}>
-              ▶ Ver jugada
-            </Button>
+    <div className={`exf ${has ? `has-pic is-${show}` : ''}`}>
+      {has && (
+        <div className="exf-pic">
+          {play && show === 'play' ? (
+            <PlayCourt play={play} label={`Jugada de ${x.name}`} onClose={() => setShow('side')} />
+          ) : (
+            <>
+              <div className="exthumb">
+                <CourtThumb drawing={x.drawing} label={`Dibujo de ${x.name}`} />
+              </div>
+              {play && (
+                <Button variant="accent" block onClick={() => setShow('play')}>
+                  ▶ Ver jugada
+                </Button>
+              )}
+              <Button className="exf-zoom" block onClick={() => setShow(show === 'big' ? 'side' : 'big')}>
+                {show === 'big' ? 'Achicar dibujo' : 'Ampliar dibujo'}
+              </Button>
+            </>
           )}
-        </>
+        </div>
       )}
+      <div className="exf-lead">
+        {part('Objetivo', x.objective)}
+        {x.cues && (
+          <section className="exf-cues">
+            <h3>Consignas</h3>
+            <p className="prewrap">{x.cues}</p>
+          </section>
+        )}
+        {!lead && how}
+      </div>
+      <div className="exf-more">
+        {lead && how}
+        {part('Variantes', x.variants)}
+        {part('Progresiones', x.progressions)}
+        <dl className="exf-facts">
+          {facts.map(([l, v]) => (
+            <div key={l}>
+              <dt>{l}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {x.link && (
+          <a className="link" href={x.link} target="_blank" rel="noopener noreferrer">
+            Abrir imagen o video
+          </a>
+        )}
+        {x.base && has && (
+          <details className="exf-key">
+            <summary>Qué significa el dibujo</summary>
+            <p>{DRAW_KEY}</p>
+          </details>
+        )}
+      </div>
     </div>
   );
 }
@@ -150,46 +211,12 @@ function ExerciseDrawing({ x }: { x: Exercise }) {
 /** Ficha completa de un ejercicio. */
 export function ExerciseView({ x, onClose, footer }: { x: Exercise | null; onClose: () => void; footer?: React.ReactNode }) {
   if (!x) return null;
-  const row = (l: string, v?: string | number) =>
-    v ? (
-      <tr key={l}>
-        <th>{l}</th>
-        <td className="prewrap">{v}</td>
-      </tr>
-    ) : null;
   return (
     <Modal open={Boolean(x)} onClose={onClose} title={x.name} size="lg" footer={footer ?? <Button onClick={onClose}>Cerrar</Button>}>
       <p className="exa">
-        {x.fundamento}
-        {x.base ? ' · Base del club' : ` · Autor: ${x.author || '—'}`}
+        {[x.fundamento, x.level, x.minutes ? `${x.minutes} min` : '', x.base ? 'Base del club' : `De ${x.author || 'tu club'}`].filter(Boolean).join(' · ')}
       </p>
-      {x.drawing?.shapes.length ? (
-        <ExerciseDrawing key={x.id} x={x} />
-      ) : null}
-      {x.base && x.drawing && <p className="hint">{DRAW_KEY}</p>}
-      <table className="ktab" style={{ marginTop: 8 }}>
-        <tbody>
-          {row('Objetivo', x.objective)}
-          {row('Descripción', x.desc)}
-          {row('Categorías recomendadas', x.cats || 'Todas')}
-          {row('Nivel', x.level)}
-          {row('Participantes', x.players)}
-          {row('Materiales', x.materials)}
-          {row('Duración', x.minutes ? `${x.minutes} min` : '')}
-          {row('Volumen / repeticiones', x.volume)}
-          {row('Intensidad', x.intensity)}
-          {row('Variantes', x.variants)}
-          {row('Progresiones', x.progressions)}
-          {row('Consignas técnicas', x.cues)}
-        </tbody>
-      </table>
-      {x.link && (
-        <p style={{ marginTop: 10 }}>
-          <a className="link" href={x.link} target="_blank" rel="noopener noreferrer">
-            Abrir imagen o video
-          </a>
-        </p>
-      )}
+      <ExerciseCard key={x.id} x={x} />
     </Modal>
   );
 }

@@ -735,7 +735,7 @@
 }
 .tabs a.is-active {
   color: var(--text);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--sky);
 }
 .tab-count {
   font-size: 12px;

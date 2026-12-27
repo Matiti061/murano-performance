@@ -309,7 +309,7 @@ export function Section({ title, action, children, className = '' }: { title?: R
   );
 }
 
-export function NumberBadge({ value, tone = 'navy' }: { value?: number | string; tone?: 'navy' | 'accent' | 'muted' }) {
+export function NumberBadge({ value, tone = 'navy' }: { value?: number | string; tone?: 'navy' | 'big' | 'muted' }) {
   return <span className={`num-badge num-${tone}`}>{value ?? '–'}</span>;
 }
 

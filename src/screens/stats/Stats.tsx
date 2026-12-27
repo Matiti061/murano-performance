@@ -9,6 +9,7 @@ import { useFeedback } from '../../components/feedback';
 import { navigate } from '../../lib/router';
 import { uid } from '../../lib/util';
 import { HomeFrame } from '../HomeFrame';
+import { playerWords } from '../../data/club';
 
 /** Fecha del .dvw (dd/mm/aaaa, mm/dd/aaaa o aaaa/mm/dd) en formato ISO. */
 export function dvDateISO(raw: string): string {
@@ -258,6 +259,7 @@ function ImportPreview({ preview, onClose }: { preview: { dv: DvData; file: stri
 
 /** Totales de la temporada del equipo del club (por jugador). */
 function Accumulated({ matches }: { matches: Match[] }) {
+  const { category } = useTeam();
   const ours = matches.filter((m) => m.ours);
   const rows = useMemo(() => {
     const map = new Map<string, { number: number | null; name: string; matches: number; sets: number; pts: number; sTot: number; sErr: number; sPts: number; rTot: number; rErr: number; rPos: number; rPerf: number; aTot: number; aErr: number; aBlo: number; aPts: number; bPts: number }>();
@@ -316,7 +318,7 @@ function Accumulated({ matches }: { matches: Match[] }) {
           <thead>
             <tr>
               <th colSpan={2} className="l">
-                Jugador
+                {playerWords(category).One}
               </th>
               <th>PJ</th>
               <th>Sets</th>
@@ -374,7 +376,7 @@ function Accumulated({ matches }: { matches: Match[] }) {
         </table>
       </div>
       <p className="hint" style={{ marginTop: 8 }}>
-        Suma los partidos de esta categoría en los que indicaste cuál es tu equipo. Cada jugadora se reconoce por su número y su nombre en el archivo de DataVolley.
+        Suma los partidos de esta categoría en los que indicaste cuál es tu equipo. Cada {playerWords(category).one} se reconoce por su número y su nombre en el archivo de DataVolley.
       </p>
     </>
   );

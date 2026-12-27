@@ -1,7 +1,7 @@
 import { Copy, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { surveyRoster } from '../../data/surveyNames';
-import { SV_COMMENT, svAlerts, svAnswer, svAvg, svLevel, svQuestions, svSummary } from '../../data/club';
+import { SV_COMMENT, svAlerts, svAnswer, svAvg, svLevel, svQuestions, svSummary, playerWords } from '../../data/club';
 import type { Survey } from '../../data/types';
 import { Button, Spinner } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
@@ -56,7 +56,7 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
           {survey.title} · {category}
         </h3>
         <div className="svlink">
-          <input readOnly value={url} aria-label="Link para las jugadoras" onFocus={(e) => e.target.select()} />
+          <input readOnly value={url} aria-label="Link para el equipo" onFocus={(e) => e.target.select()} />
           <Button
             icon={Copy}
             onClick={async () => {
@@ -248,7 +248,7 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
               )}
             </div>
           )}
-          <p className="hint">Las respuestas las ve solo el cuerpo técnico del club. Los resultados son una guía para conversar con cada jugadora, no un diagnóstico.</p>
+          <p className="hint">Las respuestas las ve solo el cuerpo técnico del club. Los resultados son una guía para conversar con cada {playerWords(category).one}, no un diagnóstico.</p>
         </>
       )}
     </div>

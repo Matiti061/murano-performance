@@ -1283,6 +1283,49 @@ table.grid tr.sec th {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+.secadd {
+  float: right;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.secadd:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+.secadd:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.secnone {
+  float: right;
+  line-height: 30px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.85;
+}
+table.grid tr.slim td {
+  padding: 6px 10px;
+  text-align: left;
+}
+.kbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .sectog .car {
   font-size: 16px;
   width: 18px;
@@ -1938,6 +1981,15 @@ table.grid tr.addrow td {
 .calc.out {
   opacity: 0.55;
 }
+/* El día vacío se toca en cualquier parte */
+.cald:only-child {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+}
+.calc:hover {
+  border-color: var(--border-strong);
+}
 .calc.today {
   border: 2px solid var(--accent);
 }
@@ -1964,6 +2016,144 @@ table.grid tr.addrow td {
   display: block;
   width: 100%;
   color: #fff;
+}
+.calev small {
+  font-size: inherit;
+}
+.week .calc {
+  min-height: 140px;
+}
+.anx {
+  margin: 0 0 12px;
+}
+.calhint {
+  margin: 8px 0 0;
+}
+/* Botones cómodos de tocar en el celular */
+@media (max-width: 760px) {
+  .btn-md,
+  .btn-sm,
+  .libbar input[type='search'],
+  .libbar select,
+  .ckone,
+  .tbtn,
+  .gtabs button,
+  main .segmented button {
+    min-height: 44px;
+  }
+  .hcrumb button {
+    min-height: 36px;
+  }
+  .hcdel {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .libbar input[type='search'] {
+    flex: 1 1 100%;
+  }
+  .libbar select {
+    flex: 1 1 40%;
+    min-width: 0;
+  }
+}
+.calday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+@media (max-width: 760px) {
+  .calbar .btn,
+  .calbar .segmented button,
+  .calbar select {
+    min-height: 44px;
+  }
+  .calbar .btn {
+    min-width: 44px;
+  }
+  .calbar .caltit {
+    flex: 1;
+  }
+  .calbar .segmented {
+    display: flex;
+    width: 100%;
+  }
+  .calbar .segmented button {
+    flex: 1;
+    justify-content: center;
+  }
+  .calbar select {
+    width: 100% !important;
+  }
+  .calday .btn {
+    flex: 1;
+    min-height: 48px;
+  }
+  .cald {
+    min-height: 30px;
+  }
+  .cald.more {
+    min-height: 26px;
+    font-size: 11px;
+  }
+  .month .calc {
+    min-height: 78px;
+    padding: 2px;
+  }
+  .month .calev {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 28px;
+    padding: 2px 3px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .month .calev small {
+    display: block;
+  }
+  /* La semana se lee hacia abajo, un renglón por día */
+  .calg.week {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .week .calc {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 0 8px;
+    min-height: 52px;
+    padding: 4px;
+  }
+  .week .cald {
+    grid-row: 1 / span 9;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .week .cald:only-child {
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .week .cald:only-child::after {
+    content: '+';
+    padding: 0 10px;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text-3);
+  }
+  .week .calev + .calev {
+    margin-top: 4px;
+  }
+  .week .calev {
+    grid-column: 2;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
 }
 .evlg {
   display: flex;
@@ -2542,7 +2732,51 @@ table.grid tr.addrow td {
     margin-top: 8px;
   }
   .cards table.grid tbody tr.sec th {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 6px 0 12px;
     border-radius: 10px;
+    letter-spacing: 0.1em;
+  }
+  .cards .sectog {
+    flex: 1;
+    min-height: 48px;
+  }
+  .cards .secadd {
+    float: none;
+    min-height: 44px;
+    margin: 2px 0;
+  }
+  .cards .secnone {
+    padding-right: 8px;
+  }
+  .cards table.grid tbody tr.slim {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .cards table.grid tbody tr.slim th.lab {
+    width: auto;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .cards table.grid tbody tr.slim td {
+    width: auto;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+  }
+  .cards tr.slim .btn {
+    height: 44px;
+  }
+  .cards table.grid tbody tr.time th.lab {
+    flex: none;
+  }
+  .cards table.grid tbody tr.time td {
+    flex: 1;
+    padding: 10px 12px;
   }
   .cards table.grid th.lab {
     position: static;
@@ -2617,7 +2851,7 @@ table.grid tr.addrow td {
     background: transparent;
   }
   .cards table.grid.s td.n input {
-    text-align: left;
+    text-align: center;
     border: 1px solid var(--border);
     border-radius: 8px;
     max-width: 140px;
@@ -2965,13 +3199,14 @@ table.grid tr.addrow td {
 @media (max-width: 760px) {
   .cards table.grid.s td.n::before {
     content: 'Minutos';
-    display: block;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--text-3);
-    margin-bottom: 2px;
   }
   .cards table.grid.s td.n {
-    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 4px 12px;
   }
 }
 [data-theme='dark'] .logo-full {

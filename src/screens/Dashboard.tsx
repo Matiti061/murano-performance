@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { HeartPulse, Link2 } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { hasContent, inUse, nextSession, svAlerts, todayLabel } from '../data/club';
+import { hasContent, inUse, nextSession, svAlerts, todayLabel, playerWords } from '../data/club';
 import { teamAttendancePct } from '../data/stats';
 import { addDays, todayISO } from '../lib/util';
 import { navigate } from '../lib/router';
@@ -52,7 +52,7 @@ export function Dashboard() {
         </button>
         <button type="button" className="hstat ok" onClick={() => navigate('plantel')}>
           <b>{active.length}</b>
-          <span>Jugadores activos</span>
+          <span>{`${playerWords(category).Many} activ${playerWords(category).o}s`}</span>
         </button>
         <button type="button" className="hstat" onClick={() => navigate('carpetas')}>
           <b>{myCats.length}</b>
@@ -67,7 +67,7 @@ export function Dashboard() {
           <div className="dcard well">
             <h3>Wellness</h3>
             <p className="dmeta">
-              Los links de wellness para las jugadoras necesitan una cuenta (la app está en modo «sin cuenta»). Inicia sesión desde Ajustes para usarlos.
+              Los links de wellness para {playerWords(category).the} {playerWords(category).many} necesitan una cuenta (la app está en modo «sin cuenta»). Inicia sesión desde Ajustes para usarlos.
             </p>
           </div>
         )}
@@ -110,7 +110,7 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dtitle">{next ? 'Sin encuesta para la próxima sesión' : 'Sin encuesta para hoy'}</p>
         <p className="dmeta">
-          Crea un link y compártelo por WhatsApp: cada jugadora escribe o elige su nombre y responde el wellness del club (sueño, fatiga, dolor, estrés, ánimo,
+          Crea un link y compártelo por WhatsApp: cada {playerWords(category).one} escribe o elige su nombre y responde el wellness del club (sueño, fatiga, dolor, estrés, ánimo,
           molestias y preparación).
         </p>
         <div className="dbtns">

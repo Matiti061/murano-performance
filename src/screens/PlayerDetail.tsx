@@ -9,6 +9,7 @@ import { navigate } from '../lib/router';
 import { PlayerDialog } from './roster/PlayerDialog';
 import { STATUSES } from './session/AttendanceSheet';
 import { NotFound } from './NotFound';
+import { playerWords } from '../data/club';
 
 export function PlayerDetail({ id }: { id: string }) {
   const { t, fmtDate } = useI18n();
@@ -31,7 +32,7 @@ export function PlayerDetail({ id }: { id: string }) {
       return { ...a, records };
     });
     if (touched.length) saveMany('attendance', touched);
-    toast(t('roster.deleted'));
+    toast(t('roster.deleted', playerWords(player.category)));
     navigate('plantel', { replace: true });
   };
 

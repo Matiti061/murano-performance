@@ -28,6 +28,7 @@ import { navigate } from '../../lib/router';
 import { printWith } from '../../lib/print';
 import { NotFound } from '../NotFound';
 import { fmtDate, sideOf } from './Stats';
+import { playerWords } from '../../data/club';
 
 type Tab = 'resumen' | 'jugadores' | 'rotaciones' | 'ataque' | 'marcador';
 
@@ -97,7 +98,7 @@ function Report({ m, onOurs }: { m: Match; onOurs: (o: Match['ours']) => void })
           {(
             [
               ['resumen', 'Resumen'],
-              ['jugadores', 'Jugadores'],
+              ['jugadores', playerWords(m.category).Many],
               ['rotaciones', 'Rotaciones'],
               ['ataque', 'Ataque y saque'],
               ['marcador', 'Marcador'],
@@ -280,7 +281,7 @@ function PlayersTable({ players, team, name }: { players: PlayerStats[]; team: P
   return (
     <div className="stab-wrap">
       <table className="stab">
-        <caption className="sr-only">Estadística por jugador de {name}</caption>
+        <caption className="sr-only">Estadística individual de {name}</caption>
         <thead>
           <tr>
             <th colSpan={2} className="l">
@@ -296,7 +297,7 @@ function PlayersTable({ players, team, name }: { players: PlayerStats[]; team: P
           </tr>
           <tr className="sub">
             <th className="l">N°</th>
-            <th className="l">Jugador</th>
+            <th className="l">Nombre</th>
             <th />
             <th />
             <th>Tot</th>

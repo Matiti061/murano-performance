@@ -94,7 +94,7 @@ export function Rotations({ gp, ro, set }: GpProps) {
         )}
         <fieldset disabled={ro} className="mp-fs">
           <Switch checked={gp.auto} onChange={(auto) => set((g) => ({ ...g, auto }))} label="Juega con un solo armador/a (5-1)" />
-          {!gp.auto && <p className="hint">Con otro sistema la app no ubica a sus jugadores: escribe quiénes atacan en cada rotación.</p>}
+          {!gp.auto && <p className="hint">Con otro sistema la app no ubica al rival: escribe quiénes atacan en cada rotación.</p>}
         </fieldset>
       </section>
 

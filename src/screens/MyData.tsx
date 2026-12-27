@@ -45,7 +45,7 @@ export function MyDataDialog({ open, onClose }: { open: boolean; onClose: () => 
       </p>
       <label className="fld" style={{ marginTop: 12 }}>
         Tu nombre
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Ej. Yeraldin Güenchur" />
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Ej. Ana Ejemplo" />
       </label>
       <p style={{ margin: '14px 0 4px' }}>
         <b>Días de entrenamiento</b>

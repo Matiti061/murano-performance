@@ -8,11 +8,13 @@ import type { Position } from '../data/types';
 import { POSITIONS } from '../data/templates';
 import { useI18n, type TKey } from '../lib/i18n';
 import { PlayerDialog } from './roster/PlayerDialog';
+import { playerWords } from '../data/club';
 
 export function Roster() {
   const { t } = useI18n();
-  const { players, attendance, docs: sessions, save, saveMany, loaded } = useTeam();
+  const { category, players, attendance, docs: sessions, save, saveMany, loaded } = useTeam();
   const { toast } = useFeedback();
+  const pw = playerWords(category);
   const [filter, setFilter] = useState<'active' | 'inactive'>('active');
   const [sortBy, setSortBy] = useState<'number' | 'position'>('number');
   const [adding, setAdding] = useState(false);
@@ -40,10 +42,10 @@ export function Roster() {
     <div className="page roster">
       <PageHeader
         title={t('roster.title')}
-        subtitle={t('roster.subtitle', { n: players.filter((p) => p.active).length })}
+        subtitle={t('roster.subtitle', { n: players.filter((p) => p.active).length, ...pw })}
         actions={
           <Button variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>
-            {t('roster.add')}
+            {t('roster.add', pw)}
           </Button>
         }
       />
@@ -91,10 +93,10 @@ export function Roster() {
         <EmptyState
           icon={Users}
           title={t('roster.empty')}
-          text={t('roster.emptyText')}
+          text={t('roster.emptyText', pw)}
           action={
             <Button variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>
-              {t('roster.add')}
+              {t('roster.add', pw)}
             </Button>
           }
         />
@@ -142,7 +144,7 @@ export function Roster() {
         onSaveMany={(list) => {
           saveMany('players', list);
           setAdding(false);
-          toast(t('roster.addedMany', { n: list.length }));
+          toast(t('roster.addedMany', { n: list.length, ...pw }));
         }}
       />
     </div>

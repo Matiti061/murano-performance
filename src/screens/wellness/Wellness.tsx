@@ -3,7 +3,7 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
-import { SV_KIND, SV_NEW } from '../../data/club';
+import { SV_KIND, SV_NEW, playerWords } from '../../data/club';
 import type { WellnessKind } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { todayISO } from '../../lib/util';
@@ -120,8 +120,8 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
           ))}
         </fieldset>
         <p className="hint">{players.some((p) => p.active)
-            ? `Cada jugadora escribe su nombre y lo elige del plantel de ${category}.`
-            : `Cada jugadora escribe su nombre. Si cargas el plantel de ${category}, podrá elegirlo.`}{' '}
+            ? `Cada ${playerWords(category).one} escribe su nombre y lo elige del plantel de ${category}.`
+            : `Cada ${playerWords(category).one} escribe su nombre. Si cargas el plantel de ${category}, podrá elegirlo.`}{' '}
           El link no pide contraseña: compártelo solo con tu equipo y ciérralo al terminar.</p>
         {err && (
           <p className="form-error" role="alert">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui';
-import { availMin, dayMins, emptyEval, EV_CUM } from '../../data/club';
+import { availMin, dayMins, emptyEval, EV_CUM, playerWords } from '../../data/club';
 import { attendanceFacts } from '../../data/stats';
 import { useMedia } from '../../lib/hooks';
 import type { Attendance, PlanDoc, SessionEval } from '../../data/types';
@@ -16,6 +16,7 @@ const es = (n: number) => String(n).replace('.', ',');
 /** Evaluación posterior a la sesión: lo que ya está en la asistencia no se vuelve a pedir. */
 export function EvalBox({ doc, onChange, attendance, readOnly }: { doc: PlanDoc; readOnly?: boolean; onChange: (fn: (d: PlanDoc) => PlanDoc) => void; attendance?: Attendance }) {
   const e = doc.eval ?? emptyEval();
+  const pw = playerWords(doc.category);
   const [msg, setMsg] = useState('');
   // En el celular parte plegada: se completa después de entrenar
   const phone = useMedia('(max-width: 760px)');
@@ -91,13 +92,13 @@ export function EvalBox({ doc, onChange, attendance, readOnly }: { doc: PlanDoc;
                   {e.rpe !== undefined && (e.rpe < 1 || !Number.isInteger(e.rpe)) && <small>Guardado: {es(e.rpe)}</small>}
                   {e.rpe !== undefined && facts.rpe !== undefined && facts.rpe !== e.rpe && (
                     <button type="button" className="evlink" onClick={() => set({ rpe: undefined })}>
-                      Usar el promedio de los jugadores: {es(facts.rpe)}
+                      Usar el promedio de la asistencia: {es(facts.rpe)}
                     </button>
                   )}
                 </>
               ) : (
                 <p className="evauto">
-                  <b>{es(facts.rpe!)}</b> {facts.rpeN === 1 ? 'según el jugador que lo anotó' : `promedio de ${facts.rpeN} jugadores`} en la asistencia
+                  <b>{es(facts.rpe!)}</b> {facts.rpeN === 1 ? `según ${pw.a} ${pw.one}` : `promedio de ${facts.rpeN} ${pw.many}`} en la asistencia
                 </p>
               )}
             </div>
@@ -155,7 +156,7 @@ export function EvalBox({ doc, onChange, attendance, readOnly }: { doc: PlanDoc;
           </div>
           {load !== null && (
             <p className="evload" aria-live="polite">
-              Carga de la sesión: <b>{load}</b> <span className="hint">(minutos × RPE)</span>
+              Carga de la sesión: <b>{load}</b> <span className="hint">(minutos × RPE: sirve para comparar con otras sesiones)</span>
             </p>
           )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>

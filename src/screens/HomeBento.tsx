@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, HeartPulse, NotebookPen, Presentation, Settings, UsersRound, Volleyball, type LucideIcon } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { addDaysD, cap, dayMins, DAYS7, fmtMin, hasContent, isoDate, MESES, nextSession, rango, todayLabel, weekInfo } from '../data/club';
+import { addDaysD, cap, dayMins, DAYS7, fmtMin, hasContent, isoDate, MESES, nextSession, rango, todayLabel, weekInfo, playerWords } from '../data/club';
 import { CategoryPicker } from '../components/Shell';
 import { QuickBoard } from '../components/QuickBoard';
 import { navigate } from '../lib/router';
@@ -41,7 +41,7 @@ export function HomeBento() {
           <b className="bt-name">
             <span>{category || 'Elegir'}</span> <ChevronDown size={20} aria-hidden />
           </b>
-          <span className="bt-sub">{active ? plural(active, 'jugador activo', 'jugadores activos') : 'Toca para cambiarla'}</span>
+          <span className="bt-sub">{active ? plural(active, `${playerWords(category).one} activ${playerWords(category).o}`, `${playerWords(category).many} activ${playerWords(category).o}s`) : 'Toca para cambiarla'}</span>
         </Tile>
 
         <section className="btile bt-plan" aria-label="Planificar">

@@ -6,6 +6,7 @@ import { POSITIONS } from '../../data/templates';
 import { useI18n, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/util';
 import { useTeam } from '../../data/store';
+import { playerWords } from '../../data/club';
 
 export function PlayerDialog({
   open,
@@ -81,7 +82,7 @@ export function PlayerDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title={player ? t('roster.edit') : t('roster.add')}
+      title={player ? t('roster.edit', playerWords(category)) : t('roster.add', playerWords(category))}
       guard="auto"
       footer={
         <>

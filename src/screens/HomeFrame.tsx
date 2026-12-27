@@ -1,78 +1,72 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTeam } from '../data/store';
-import { MESES, rango, todayLabel, weekInfo, hasContent, cap } from '../data/club';
 import { navigate } from '../lib/router';
 import { Button } from '../components/ui';
 import { SECTIONS } from '../components/Shell';
 import { GuideDialog, guideSeen, markGuideSeen } from './Guide';
 import { MyDataDialog } from './MyData';
+import { HomeBento } from './HomeBento';
 import { NewPlanDialog } from './plan/NewPlan';
 import { ImportDialog } from './ImportDialog';
 
-/** Barra "Semana X de Y" con el avance del mes. */
-export function WeekProgress() {
-  const w = weekInfo(new Date());
-  return (
-    <section className="prog no-print" aria-label="Semana actual">
-      <div className="pt">
-        <b>
-          Semana {w.n} de {w.total}
-        </b>{' '}
-        · {cap(MESES[w.month])} {w.year}
-        <span>
-          {rango(w)} · hoy {todayLabel(w.today)}
-        </span>
-      </div>
-      <ol className="pl">
-        {Array.from({ length: w.total }, (_, i) => i + 1).map((i) => (
-          <li key={i} className={i < w.n ? 'done' : i === w.n ? 'now' : ''} aria-current={i === w.n ? 'step' : undefined}>
-            Semana {i}
-            {i === w.n ? ' · estás aquí' : ''}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 /**
- * Marco del inicio: semana actual, encabezado, aviso de la guía y pestañas.
- * `top` se muestra entre el encabezado y las pestañas (estadísticas y dashboard).
+ * Marco de las secciones: pestañas (en el computador) y el contenido.
+ * Con `bento` es el inicio: encabezado, tarjetas de acceso y aviso de la guía.
+ * En las demás secciones solo va su nombre (`title`) y su botón (`actions`).
  */
-export function HomeFrame({ section, top, children }: { section: string; top?: ReactNode; children: ReactNode }) {
-  const { docs, myCats } = useTeam();
+export function HomeFrame({
+  section,
+  title,
+  actions,
+  top,
+  bento,
+  children,
+}: {
+  section: string;
+  title?: string;
+  actions?: ReactNode;
+  top?: ReactNode;
+  bento?: boolean;
+  children: ReactNode;
+}) {
+  const { myCats } = useTeam();
   const [guide, setGuide] = useState(false);
   const [me, setMe] = useState(false);
   const [imp, setImp] = useState(false);
   const [newMonth, setNewMonth] = useState(false);
   const [banner, setBanner] = useState(!guideSeen());
-  const done = useMemo(() => docs.filter((p) => !p.trash && !p.tpl && hasContent(p)).length, [docs]);
-  void done;
+  const head = (
+    <div className="hhead">
+      <div>
+        <h1>Inicio</h1>
+        <p>Tus planificaciones de entrenamiento en un solo lugar.</p>
+      </div>
+      <div className="hbtns">
+        <Button className="desk-only" onClick={() => setGuide(true)}>
+          Guía
+        </Button>
+        <Button className="desk-only" onClick={() => setMe(true)}>
+          Mis datos
+        </Button>
+        <Button className="desk-only" onClick={() => setImp(true)}>
+          Importar
+        </Button>
+        <Button variant="accent" onClick={() => setNewMonth(true)} disabled={!myCats.length}>
+          + Nueva planificación mensual
+        </Button>
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <WeekProgress />
-      <div className="hhead">
-        <div>
-          <h1>Inicio</h1>
-          <p>Tus planificaciones de entrenamiento en un solo lugar.</p>
-        </div>
-        <div className="hbtns">
-          <Button className="desk-only" onClick={() => setGuide(true)}>
-            Guía
-          </Button>
-          <Button className="desk-only" onClick={() => setMe(true)}>
-            Mis datos
-          </Button>
-          <Button className="desk-only" onClick={() => setImp(true)}>
-            Importar
-          </Button>
-          <Button variant="accent" onClick={() => setNewMonth(true)} disabled={!myCats.length}>
-            + Nueva planificación mensual
-          </Button>
-        </div>
-      </div>
-      {banner && (
+      {bento && (
+        <section className="hero no-print">
+          {head}
+          <HomeBento />
+        </section>
+      )}
+      {bento && banner && (
         <div className="gbanner">
           <div>
             <b>¿Primera vez aquí?</b>
@@ -119,6 +113,12 @@ export function HomeFrame({ section, top, children }: { section: string; top?: R
           </button>
         ))}
       </div>
+      {title && (
+        <div className="sech">
+          <h1>{title}</h1>
+          {actions}
+        </div>
+      )}
       {children}
       <GuideDialog open={guide} onClose={() => setGuide(false)} />
       <MyDataDialog open={me} onClose={() => setMe(false)} />

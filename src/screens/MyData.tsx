@@ -28,6 +28,7 @@ export function MyDataDialog({ open, onClose }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       title="Mis datos"
+      guard="auto"
       size="sm"
       footer={
         <>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { layerDepth } from './overlay';
 
 // Enrutador mínimo basado en el hash (#/semana/2026-01-05). Funciona en cualquier
 // hosting estático sin configurar redirecciones.
@@ -15,7 +16,9 @@ export function navigate(path: string, opts: { replace?: boolean } = {}) {
   const target = `#/${path.replace(/^\/+/, '')}`;
   if (opts.replace) window.history.replaceState(null, '', target);
   else {
-    window.history.pushState(null, '', target);
+    // Con una ventana abierta, la pantalla nueva ocupa el lugar de esa ventana en el historial
+    if (layerDepth()) window.history.replaceState(null, '', target);
+    else window.history.pushState(null, '', target);
     depth++;
   }
   window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -24,7 +27,7 @@ export function navigate(path: string, opts: { replace?: boolean } = {}) {
 export function goBack(fallback: string) {
   if (depth > 0) {
     depth--;
-    window.history.back();
+    window.history.go(-1 - layerDepth());
   } else navigate(fallback, { replace: true });
 }
 

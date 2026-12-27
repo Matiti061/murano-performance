@@ -82,6 +82,7 @@ export function PlayerDialog({
       open={open}
       onClose={onClose}
       title={player ? t('roster.edit') : t('roster.add')}
+      guard="auto"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

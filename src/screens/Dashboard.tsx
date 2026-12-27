@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ClipboardCheck, HeartPulse, Link2, PlayCircle } from 'lucide-react';
+import { ClipboardCheck, HeartPulse, Link2, PlayCircle, Volleyball } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
 import { dayMins, fmtMin, hasContent, inUse, svAlerts, todayLabel, weekInfo } from '../data/club';
 import { teamAttendancePct } from '../data/stats';
@@ -130,6 +130,11 @@ function NextSession({ next, fmtDate }: { next?: PlanDoc; fmtDate: (iso: string,
         <Button variant="accent" icon={PlayCircle} onClick={() => navigate(`p/${next.id}`)}>
           Abrir sesión
         </Button>
+        {isToday && m.total > 0 && (
+          <Button icon={Volleyball} onClick={() => navigate(`p/${next.id}/cancha`)}>
+            En la cancha
+          </Button>
+        )}
         <Button icon={ClipboardCheck} onClick={() => navigate(`p/${next.id}/asistencia`)}>
           Asistencia{marked ? ` ${marked}/${active}` : ''}
         </Button>

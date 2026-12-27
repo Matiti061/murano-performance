@@ -5,6 +5,7 @@ import type { DocKind, PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { deepClone, uid } from '../../lib/util';
 import { useApp } from '../../data/store';
+import { setFresh } from '../../data/fresh';
 
 /** Copia el contenido de una planificación a otra (sin fechas ni evaluación). */
 export function copyContent(src: PlanDoc, dst: PlanDoc): PlanDoc {
@@ -23,7 +24,7 @@ export function copyContent(src: PlanDoc, dst: PlanDoc): PlanDoc {
 
 /** Acciones comunes: abrir o crear una planificación en su lugar de la jerarquía. */
 export function usePlanActions() {
-  const { docs, category, save, me } = useTeam();
+  const { docs, category, save, me, team } = useTeam();
   const { account } = useApp();
   const coach = me.name || account?.name || '';
 
@@ -35,11 +36,13 @@ export function usePlanActions() {
       const tpl = tplId ? docs.find((x) => x.id === tplId) : undefined;
       if (tpl) p = copyContent(tpl, p);
       p.createdBy = account?.uid;
-      save('docs', p);
+      // Una sesión en blanco se guarda recién cuando se escribe algo en ella
+      if (kind === 'session' && !tpl) setFresh(team.id, p);
+      else save('docs', p);
       navigate(`p/${p.id}`);
       return p;
     },
-    [docs, category, coach, save, account?.uid],
+    [docs, category, coach, save, account?.uid, team.id],
   );
 
   /** Si ya existe, la abre; si no, la crea. Devuelve 'tpl' si hay plantillas para elegir. */

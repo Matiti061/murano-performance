@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTeam } from '../data/store';
-import { monthLabel, ymNow } from '../data/club';
+import { blockMins, monthLabel, ymNow } from '../data/club';
 import type { PlanDoc } from '../data/types';
 import { fundOf } from '../data/objectives';
 import { HomeFrame } from './HomeFrame';
 
 const AN_CLS: [string, string[], string][] = [
   ['Técnico', ['tec1', 'act', 'actb', 'tec2', 'mact', 'mbal', 'mtec', 'mcal'], 'var(--s-tec)'],
-  ['Táctico (sintéticos)', ['sin1', 'sin2'], 'var(--s-tac)'],
+  ['Táctico (sintéticos)', ['sin1', 'sin2', 'sin3', 'sin4'], 'var(--s-tac)'],
   ['Juego global y reducido', ['alta', 'sinp', 'conp', 'blo', 'm11', 'm22', 'm33', 'm44', 'mfin'], 'var(--s-com)'],
   ['Preparación física', ['gym'], 'var(--s-fis)'],
   ['Kinesiología', ['kmov', 'kfor', 'kest'], 'var(--s-kin)'],
@@ -30,7 +30,7 @@ interface Row {
 }
 
 function prep(p: PlanDoc): Row {
-  const n = (k: string) => parseInt(p.cells[`${k}|m`] ?? '', 10) || 0;
+  const n = blockMins(p.cells);
   const cls = AN_CLS.map(([, ids]) => ids.reduce((s, k) => s + n(k), 0));
   const e = p.eval;
   const done = Boolean(e?.done);
@@ -137,7 +137,7 @@ export function AnalysisScreen() {
   return (
     <HomeFrame section="analisis">
       <div className="calbar">
-        <b className="caltit">Análisis · {category}</b>
+        <h1 className="caltit">Análisis · {category}</h1>
         <select className="input" style={{ width: 'auto', minHeight: 38 }} aria-label="Entrenador" value={coach} onChange={(e) => setCoach(e.target.value)}>
           <option value="">Todos los entrenadores</option>
           {coaches.map((c) => (

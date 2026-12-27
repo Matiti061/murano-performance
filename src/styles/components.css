@@ -582,6 +582,14 @@ input[type='time'].input {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.modal-foot.ask {
+  flex-wrap: wrap;
+}
+.modal-foot.ask p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+}
 .modal-foot {
   display: flex;
   justify-content: flex-end;

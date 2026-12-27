@@ -43,6 +43,7 @@ export function NewMatchDialog({ open, from, onClose }: { open: boolean; from?: 
       open={open}
       onClose={onClose}
       title="Nuevo plan de juego"
+      guard="auto"
       size="sm"
       footer={
         <>

@@ -26,6 +26,7 @@ import {
   MESES,
 } from '../../data/club';
 import { dropFresh, freshDoc } from '../../data/fresh';
+import { withAttendance } from '../../data/stats';
 import { BLOCK_FUNDS } from '../../data/libSearch';
 import { isMini } from '../../data/mini';
 import type { DocKind, Exercise, PlanDoc } from '../../data/types';
@@ -144,7 +145,6 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   const wk = monthWeeks(doc.month)[doc.week - 1];
   const todayIso = isoDate(new Date());
   const att = attendance.find((a) => a.sessionId === doc.id);
-  const presentCount = att ? Object.values(att.records).filter((r) => ['P', 'L', 'I'].includes(r.status)).length : undefined;
 
   const changeDate = (date: string) => {
     const moved = moveSession(doc, date);
@@ -186,7 +186,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
     setMore(false);
     setPdfBusy(true);
     try {
-      await downloadPlans(complete ? family : [doc], team.name, complete);
+      await downloadPlans(withAttendance(complete ? family : [doc], attendance), team.name, complete);
     } catch {
       toast('No se pudo crear el PDF. Recarga la página e inténtalo de nuevo.', 'error');
     } finally {
@@ -601,7 +601,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
           )}
           {compact && kineTools}
           {doc.kind === 'year' && <AnnualGrid api={api} onPick={(m, g) => setObjPick({ g, m })} />}
-          {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} readOnly={!mayEdit} onChange={update} presentCount={presentCount} />}
+          {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} readOnly={!mayEdit} onChange={update} attendance={att} />}
         </>
       )}
 

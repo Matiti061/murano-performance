@@ -123,7 +123,7 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
         <BnItem icon={House} label="Inicio" on={active(['', 'carpetas', 'mes', 'p'])} onClick={() => navigate('')} />
         <BnItem icon={BookOpen} label="Biblioteca" on={active(['biblioteca'])} onClick={() => navigate('biblioteca')} />
         <div className="bnf">
-          <button type="button" aria-label="Nueva planificación" onClick={() => setNewOpen(true)}>
+          <button type="button" aria-label="Crear: sesión, mensual, partido o evento" onClick={() => setNewOpen(true)}>
             <Plus size={24} aria-hidden />
           </button>
           <span>Nueva</span>

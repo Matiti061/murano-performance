@@ -99,7 +99,10 @@ export function AttendanceSheet({ session }: { session: PlanDoc }) {
         </div>
       </div>
 
-      <p className="muted small att-help">{t('attendance.help')}</p>
+      <p className="muted small att-help">
+        {t('attendance.help')}
+        {showRpe && ` ${t('attendance.rpeHelp')}`}
+      </p>
 
       <ul className="att-list">
         {roster.map((p) => {

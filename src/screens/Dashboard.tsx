@@ -1,21 +1,19 @@
 import { useMemo, useState } from 'react';
-import { ClipboardCheck, HeartPulse, Link2, PlayCircle, Volleyball } from 'lucide-react';
+import { HeartPulse, Link2 } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { dayMins, fmtMin, hasContent, inUse, svAlerts, todayLabel, weekInfo } from '../data/club';
+import { hasContent, inUse, nextSession, svAlerts, todayLabel } from '../data/club';
 import { teamAttendancePct } from '../data/stats';
 import { addDays, todayISO } from '../lib/util';
 import { navigate } from '../lib/router';
 import { Button } from '../components/ui';
 import { useFeedback } from '../components/feedback';
-import { useI18n } from '../lib/i18n';
 import { useCreateSurvey, useResponses, shareSurvey } from './wellness/api';
 import type { PlanDoc } from '../data/types';
 
-/** Estadísticas y tarjetas del día (próxima sesión y wellness). */
+/** Estadísticas y wellness del día. La próxima sesión va en la tarjeta «Planificar». */
 export function Dashboard() {
   const { docs, players, attendance, surveys, myCats, category } = useTeam();
   const { backend } = useApp();
-  const { fmtDate } = useI18n();
   const live = useMemo(() => docs.filter((p) => !p.trash && !p.tpl && inUse(p)), [docs]);
   const done = live.filter(hasContent);
   const active = players.filter((p) => p.active);
@@ -25,13 +23,7 @@ export function Dashboard() {
     new Set(active.map((p) => p.id)),
   );
 
-  const next = useMemo(
-    () =>
-      live
-        .filter((p) => p.kind === 'session' && p.date && p.date >= today)
-        .sort((a, b) => a.date.localeCompare(b.date) || a.tStart.localeCompare(b.tStart))[0],
-    [live, today],
-  );
+  const next = useMemo(() => nextSession(docs, today), [docs, today]);
   const survey = useMemo(() => {
     const list = [...surveys].sort((a, b) => b.createdAt - a.createdAt);
     return (next && list.find((s) => s.sessionId === next.id)) || list.find((s) => s.date === today);
@@ -69,7 +61,6 @@ export function Dashboard() {
       </div>
 
       <div className="dash">
-        <NextSession next={next} fmtDate={fmtDate} />
         {backend?.kind === 'cloud' ? (
           <WellnessCard next={next} surveyId={survey?.id} />
         ) : (
@@ -82,64 +73,6 @@ export function Dashboard() {
         )}
       </div>
     </>
-  );
-}
-
-function NextSession({ next, fmtDate }: { next?: PlanDoc; fmtDate: (iso: string, o?: Intl.DateTimeFormatOptions) => string }) {
-  const { attendance, players } = useTeam();
-  if (!next) {
-    const now = weekInfo(new Date());
-    return (
-      <div className="dcard now">
-        <h3>Próxima sesión</h3>
-        <p className="dtitle">No hay sesiones planificadas</p>
-        <p className="dmeta">Elige un día de esta semana y arma la sesión. Así el equipo sabe qué viene.</p>
-        <div className="dbtns">
-          <Button variant="accent" onClick={() => navigate(`mes/${now.ym}/${now.n}`)}>
-            Planificar esta semana
-          </Button>
-        </div>
-      </div>
-    );
-  }
-  const isToday = next.date === todayISO();
-  const m = dayMins(next.cells);
-  const a = attendance.find((x) => x.sessionId === next.id);
-  const marked = a ? Object.keys(a.records).length : 0;
-  const active = players.filter((p) => p.active).length;
-  const d = new Date(`${next.date}T00:00`);
-  return (
-    <div className="dcard now">
-      <h3>{isToday ? `Hoy · ${todayLabel(d)}` : 'Próxima sesión'}</h3>
-      <p className="dtitle">{next.name}</p>
-      <p className="dmeta">
-        {!isToday && `${fmtDate(next.date, { weekday: 'long', day: 'numeric', month: 'long' })} · `}
-        {next.tStart ? `${next.tStart}${next.tEnd ? ` a ${next.tEnd}` : ''} · ` : ''}
-        {m.total ? `${fmtMin(m.total)} planificados (cancha ${fmtMin(m.cancha)})` : 'Sin minutos cargados'}
-      </p>
-      {(next.obj.tec.length > 0 || next.obj.tac.length > 0) && (
-        <div className="chips">
-          {[...next.obj.tec, ...next.obj.tac].slice(0, 6).map((o) => (
-            <span key={o} className="chip">
-              {o}
-            </span>
-          ))}
-        </div>
-      )}
-      <div className="dbtns">
-        <Button variant="accent" icon={PlayCircle} onClick={() => navigate(`p/${next.id}`)}>
-          Abrir sesión
-        </Button>
-        {isToday && m.total > 0 && (
-          <Button icon={Volleyball} onClick={() => navigate(`p/${next.id}/cancha`)}>
-            En la cancha
-          </Button>
-        )}
-        <Button icon={ClipboardCheck} onClick={() => navigate(`p/${next.id}/asistencia`)}>
-          Asistencia{marked ? ` ${marked}/${active}` : ''}
-        </Button>
-      </div>
-    </div>
   );
 }
 

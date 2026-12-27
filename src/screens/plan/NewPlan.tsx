@@ -1,35 +1,46 @@
-import { useEffect, useState } from 'react';
-import { CalendarDays, Clock3 } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { CalendarDays, CalendarPlus, ClipboardList, Clock3, type LucideIcon } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useTeam } from '../../data/store';
-import { DAYS7, monthWeeks, weekInfo, weekRange, ymNow } from '../../data/club';
-import type { DocKind } from '../../data/types';
+import { blankEvent, DAYS7, monthWeeks, weekInfo, weekRange, ymNow } from '../../data/club';
+import type { ClubEvent, DocKind } from '../../data/types';
+import { useFeedback } from '../../components/feedback';
+import { navigate } from '../../lib/router';
+import { todayISO } from '../../lib/util';
 import { usePlanActions } from './actions';
 
-/** Hoja "Nueva planificación": elegir el nivel. */
+const NewMatchDialog = lazy(() => import('../matches/NewMatch').then((m) => ({ default: m.NewMatchDialog })));
+const EventDialog = lazy(() => import('../EventDialog').then((m) => ({ default: m.EventDialog })));
+
+type NewItem = 'month' | 'session' | 'match' | 'event';
+
+/** Hoja «+ Nueva»: qué se va a crear. */
 export function NewPlanSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { category, staff } = useTeam();
+  const { toast } = useFeedback();
   const [kind, setKind] = useState<DocKind | null>(null);
-  const items: [DocKind, typeof CalendarDays, string, string][] = [
-    ['month', CalendarDays, 'Mensual', 'Objetivos y semanas del mes'],
+  const [match, setMatch] = useState(false);
+  const [event, setEvent] = useState<ClubEvent | null>(null);
+  const items: [NewItem, LucideIcon, string, string][] = [
     ['session', Clock3, 'Sesión', 'La práctica de un día'],
+    ['month', CalendarDays, 'Mensual', 'Objetivos y semanas del mes'],
+    ['match', ClipboardList, 'Partido', 'Plan de juego contra un rival'],
+    ['event', CalendarPlus, 'Evento', 'Campeonato, reunión u otra fecha del calendario'],
   ];
+  const pick = (k: NewItem) => {
+    onClose();
+    if (k === 'match') setMatch(true);
+    else if (k === 'event')
+      setEvent({ ...blankEvent(todayISO(), staff ? '' : category), type: 'campeonato' });
+    else setKind(k);
+  };
   return (
     <>
-      <Modal open={open} onClose={onClose} title="Nueva planificación" size="sm">
-        <p className="hint" style={{ marginBottom: 10 }}>
-          ¿Qué quieres planificar?
-        </p>
+      <Modal open={open} onClose={onClose} title="¿Qué quieres crear?" size="sm">
         <div className="bsh">
           {items.map(([k, Icon, t, d]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                onClose();
-                setKind(k);
-              }}
-            >
+            <button key={k} type="button" disabled={k === 'match' && !category} onClick={() => pick(k)}>
               <Icon size={28} aria-hidden />
               <div>
                 <b>{t}</b>
@@ -40,6 +51,16 @@ export function NewPlanSheet({ open, onClose }: { open: boolean; onClose: () => 
         </div>
       </Modal>
       <NewPlanDialog kind={kind} onClose={() => setKind(null)} />
+      <Suspense fallback={null}>
+        {match && <NewMatchDialog open onClose={() => setMatch(false)} />}
+        {event && (
+          <EventDialog
+            ev={event}
+            onClose={() => setEvent(null)}
+            onSaved={() => toast('Evento guardado en el calendario', 'success', { label: 'Ver', run: () => navigate('calendario') })}
+          />
+        )}
+      </Suspense>
     </>
   );
 }

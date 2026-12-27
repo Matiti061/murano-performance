@@ -254,7 +254,7 @@ async function addPlan(pdf: jsPDF, d: PlanDoc, teamName: string, logo: HTMLImage
     }
     const e = d.eval;
     if (e?.done) {
-      const nums = [EV_CUM.find((x) => x[0] === e.cum)?.[1], e.real !== undefined && `Duración real ${e.real} min`, e.present !== undefined && `${e.present} presentes`, e.rpe !== undefined && `RPE ${e.rpe}`];
+      const nums = [EV_CUM.find((x) => x[0] === e.cum)?.[1], e.real !== undefined && `Duración real ${e.real} min`, e.present !== undefined && `${e.present} presentes`, e.rpe !== undefined && `RPE ${String(e.rpe).replace('.', ',')}`];
       extra.push([{ content: 'Evaluación de la sesión', colSpan: 2, styles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold' } }]);
       extra.push([lab('Resultado'), pdfText(nums.filter(Boolean).join(' · '))]);
       for (const [k, l] of [['pos', 'Aspectos positivos'], ['mej', 'Aspectos por mejorar'], ['ok', 'Ejercicios que funcionaron'], ['mod', 'Modificaciones realizadas'], ['next', 'Para la siguiente sesión']] as const)

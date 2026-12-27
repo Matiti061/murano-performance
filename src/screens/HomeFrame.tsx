@@ -6,7 +6,7 @@ import { SECTIONS } from '../components/Shell';
 import { GuideDialog, guideSeen, markGuideSeen } from './Guide';
 import { MyDataDialog } from './MyData';
 import { HomeBento } from './HomeBento';
-import { NewPlanDialog } from './plan/NewPlan';
+import { NewPlanSheet } from './plan/NewPlan';
 import { ImportDialog } from './ImportDialog';
 
 /**
@@ -33,7 +33,7 @@ export function HomeFrame({
   const [guide, setGuide] = useState(false);
   const [me, setMe] = useState(false);
   const [imp, setImp] = useState(false);
-  const [newMonth, setNewMonth] = useState(false);
+  const [create, setCreate] = useState(false);
   const [banner, setBanner] = useState(!guideSeen());
   const head = (
     <div className="hhead">
@@ -51,8 +51,8 @@ export function HomeFrame({
         <Button className="desk-only" onClick={() => setImp(true)}>
           Importar
         </Button>
-        <Button variant="accent" onClick={() => setNewMonth(true)} disabled={!myCats.length}>
-          + Nueva planificación mensual
+        <Button variant="accent" onClick={() => setCreate(true)} disabled={!myCats.length}>
+          + Nueva
         </Button>
       </div>
     </div>
@@ -123,7 +123,7 @@ export function HomeFrame({
       <GuideDialog open={guide} onClose={() => setGuide(false)} />
       <MyDataDialog open={me} onClose={() => setMe(false)} />
       <ImportDialog open={imp} onClose={() => setImp(false)} />
-      <NewPlanDialog kind={newMonth ? 'month' : null} onClose={() => setNewMonth(false)} />
+      <NewPlanSheet open={create} onClose={() => setCreate(false)} />
     </>
   );
 }

@@ -352,9 +352,6 @@ button.hstat:hover {
 
 /* Dashboard: próxima sesión y wellness */
 .dash {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 12px;
   margin-bottom: 18px;
 }
 .dcard {
@@ -392,9 +389,6 @@ button.hstat:hover {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
-}
-.dcard.now {
-  border-left: 4px solid var(--accent);
 }
 .dcard.well {
   border-left: 4px solid var(--s-kin);
@@ -1554,12 +1548,6 @@ table.grid tr.addrow td {
   margin: 8px 0;
   font-size: 14px;
 }
-.evg {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-  align-items: start;
-}
 .evg2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1593,12 +1581,63 @@ table.grid tr.addrow td {
   resize: vertical;
   min-height: 60px;
 }
+.evq {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px 18px;
+  align-items: start;
+  margin-top: 10px;
+}
 .evcum {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
+.evrpe {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+.evrpe .evc {
+  padding: 8px 0;
+  font-weight: 600;
+}
+.evends {
+  display: flex;
+  justify-content: space-between;
+}
+.evauto {
+  margin: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 14px;
+}
+.evauto b {
+  font-size: 20px;
+  color: var(--text);
+}
+.evlink {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s-tec);
+  font: 600 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.evmore {
+  margin-top: 6px;
+}
+.evg2[hidden] {
+  display: none;
+}
 .evc {
+  min-height: 42px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: inherit;
@@ -2534,6 +2573,9 @@ table.grid tr.addrow td {
   }
   .cards table.grid td textarea:read-only {
     border-color: transparent;
+  }
+  .evrpe {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .cards table.grid td input {
     font-size: 16px;

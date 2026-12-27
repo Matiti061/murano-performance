@@ -195,7 +195,7 @@ export const GUIDE: GuideTab[] = [
   {
     "id": "eva",
     "t": "Evaluación",
-    "intro": "Se llena al terminar la práctica. Toma 2 minutos y ayuda a planificar la siguiente.",
+    "intro": "Se llena al terminar la práctica. Bastan dos toques: si se cumplió el objetivo y qué tan exigente fue. El resto es opcional.",
     "cols": [
       "Campo",
       "Qué escribir",
@@ -204,17 +204,17 @@ export const GUIDE: GuideTab[] = [
     "rows": [
       [
         "Duración real",
-        "Los minutos que de verdad duró.",
+        "Los minutos que de verdad duró. Si no escribes nada, se guarda lo planificado.",
         "90"
       ],
       [
-        "Deportistas presentes",
-        "Cuántos entrenaron ese día.",
+        "Presentes",
+        "Sale solo de la asistencia. Si no la pasaste, escribe cuántos fueron.",
         "12"
       ],
       [
-        "RPE de la sesión (0 a 10)",
-        "Qué tan exigente fue. 0 es muy suave y 10 es el máximo.",
+        "RPE de la sesión (1 a 10)",
+        "Qué tan exigente fue. 1 es muy suave y 10 es el máximo. Si lo anotaste por jugador en la asistencia, sale el promedio.",
         "7"
       ],
       [
@@ -238,7 +238,7 @@ export const GUIDE: GuideTab[] = [
         "«Sin 6 contra 6 por falta de jugadores»"
       ],
       [
-        "Observaciones para la siguiente sesión",
+        "¿Qué recordar para la próxima?",
         "Qué hacer distinto la próxima vez.",
         "«Repetir la B con centrales»"
       ]
@@ -257,7 +257,7 @@ export const TOUR: { t: string; x: string }[] = [
   },
   {
     "t": "Crea una planificación",
-    "x": "Con el botón de nueva planificación eliges Mensual o Sesión. Empieza por la mensual."
+    "x": "Con el botón «+ Nueva» eliges qué crear: planificación mensual, sesión, partido o evento. Empieza por la mensual."
   },
   {
     "t": "Mensual: el énfasis",

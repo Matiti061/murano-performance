@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTeam } from '../data/store';
 import { blockMins, monthLabel, ymNow } from '../data/club';
-import type { PlanDoc } from '../data/types';
-import { fundOf } from '../data/objectives';
+import type { Attendance, PlanDoc } from '../data/types';
+import { fundMinutes, libByName, NO_FUND } from '../data/funds';
+import { attendanceFacts, sessionFacts } from '../data/stats';
 import { HomeFrame } from './HomeFrame';
 
 const AN_CLS: [string, string[], string][] = [
@@ -13,6 +14,9 @@ const AN_CLS: [string, string[], string][] = [
   ['Kinesiología', ['kmov', 'kfor', 'kest'], 'var(--s-kin)'],
 ];
 
+const dec1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const COURT = AN_CLS.slice(0, 3).flatMap(([, ids]) => ids);
+
 interface Row {
   id: string;
   month: string;
@@ -20,22 +24,23 @@ interface Row {
   coach: string;
   cls: number[];
   plan: number;
-  cancha: number;
   real: number | null;
   rpe: number | null;
   cum: number | null;
   present: number | null;
   load: number | null;
-  obj: string[];
+  fund: Record<string, number>;
 }
 
-function prep(p: PlanDoc): Row {
+function prep(p: PlanDoc, att: Attendance | undefined, lib: ReturnType<typeof libByName>): Row {
   const n = blockMins(p.cells);
   const cls = AN_CLS.map(([, ids]) => ids.reduce((s, k) => s + n(k), 0));
   const e = p.eval;
   const done = Boolean(e?.done);
   const real = done && e?.real !== undefined ? e.real : null;
-  const rpe = done && e?.rpe !== undefined ? e.rpe : null;
+  // La asistencia ya sabe cuántos fueron y, si se anotó por jugador, el RPE promedio
+  const facts = sessionFacts(p, att);
+  const rpe = (done ? facts.rpe : attendanceFacts(att).rpe) ?? null;
   return {
     id: p.id,
     month: p.month,
@@ -43,13 +48,12 @@ function prep(p: PlanDoc): Row {
     coach: p.coach || 'Sin entrenador',
     cls,
     plan: cls.reduce((a, b) => a + b, 0),
-    cancha: cls[0] + cls[1] + cls[2],
     real,
     rpe,
     cum: done && e?.cum ? Number(e.cum) : null,
-    present: done && e?.present !== undefined ? e.present : null,
+    present: facts.present ?? null,
     load: real !== null && rpe !== null ? Math.round(real * rpe) : null,
-    obj: p.obj.tec,
+    fund: fundMinutes(p, COURT, lib),
   };
 }
 
@@ -76,8 +80,12 @@ function Cols({ a, b, labels, c1, c2 }: { a: number[]; b?: number[]; labels: str
 
 /** Análisis de las sesiones de la categoría: volumen, carga, contenidos y cumplimiento. */
 export function AnalysisScreen() {
-  const { docs, category } = useTeam();
-  const rows = useMemo(() => docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl).map(prep), [docs]);
+  const { docs, category, attendance, exercises } = useTeam();
+  const rows = useMemo(() => {
+    const att = new Map(attendance.map((a) => [a.sessionId, a]));
+    const lib = libByName(exercises);
+    return docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl).map((p) => prep(p, att.get(p.id), lib));
+  }, [docs, attendance, exercises]);
   const months = [...new Set(rows.map((r) => r.month).filter(Boolean))].sort().reverse();
   const coaches = [...new Set(rows.map((r) => r.coach))].sort();
   const [per, setPer] = useState(() => (months.includes(ymNow()) ? ymNow() : (months[0] ?? 'all')));
@@ -106,10 +114,7 @@ export function AnalysisScreen() {
         o.pres += r.present;
         o.presN++;
       }
-      if (r.cancha > 0) {
-        const list = r.obj.length ? [...new Set(r.obj.map(fundOf))] : ['Sin fundamento definido'];
-        list.forEach((x) => (o.fund[x] = (o.fund[x] ?? 0) + r.cancha / list.length));
-      }
+      for (const [k, v] of Object.entries(r.fund)) o.fund[k] = (o.fund[k] ?? 0) + v;
     }
     return o;
   }, [set]);
@@ -130,7 +135,7 @@ export function AnalysisScreen() {
   }, [set]);
 
   const tot = t.cls.reduce((a, b) => a + b, 0) || 1;
-  const fund = Object.entries(t.fund).sort((a, b) => b[1] - a[1]);
+  const fund = Object.entries(t.fund).sort((a, b) => Number(a[0] === NO_FUND) - Number(b[0] === NO_FUND) || b[1] - a[1]);
   const fmax = Math.max(1, ...fund.map((x) => x[1]));
   const cumPct = t.cumN ? Math.round((t.cumOk / t.cumN) * 100) : null;
 
@@ -163,9 +168,9 @@ export function AnalysisScreen() {
                 ['Min planificados', t.plan],
                 ['Min ejecutados', t.ev ? Math.round(t.real) : '–'],
                 ['Sesiones', `${t.ses}${t.ev ? ` (${t.ev} evaluadas)` : ''}`],
-                ['RPE promedio', t.rpeN ? Math.round((t.rpeS / t.rpeN) * 10) / 10 : '–'],
+                ['RPE promedio', t.rpeN ? dec1(t.rpeS / t.rpeN) : '–'],
                 ['Carga interna', t.load || '–'],
-                ['Deportistas por sesión', t.presN ? Math.round((t.pres / t.presN) * 10) / 10 : '–'],
+                ['Deportistas por sesión', t.presN ? dec1(t.pres / t.presN) : '–'],
               ] as const
             ).map(([l, v]) => (
               <div key={l}>
@@ -212,7 +217,7 @@ export function AnalysisScreen() {
                       <em>{Math.round(v)}</em>
                     </div>
                   ))}
-                  <p className="hint">Reparte los minutos de cancha entre los fundamentos de los objetivos técnicos de cada sesión.</p>
+                  <p className="hint">Sale de cada ejercicio: su fundamento en la biblioteca, su título o su objetivo. Si no lo dice, usa los objetivos técnicos de la sesión.</p>
                 </>
               ) : (
                 <p className="hint">Sin minutos de cancha registrados.</p>

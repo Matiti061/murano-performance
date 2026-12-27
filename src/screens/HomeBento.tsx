@@ -1,11 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronDown, HeartPulse, NotebookPen, Presentation, Settings, UsersRound, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, HeartPulse, NotebookPen, Presentation, Settings, UsersRound, Volleyball, type LucideIcon } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { addDaysD, cap, DAYS7, hasContent, isoDate, MESES, rango, todayLabel, weekInfo } from '../data/club';
+import { addDaysD, cap, dayMins, DAYS7, fmtMin, hasContent, isoDate, MESES, nextSession, rango, todayLabel, weekInfo } from '../data/club';
 import { CategoryPicker } from '../components/Shell';
 import { QuickBoard } from '../components/QuickBoard';
 import { navigate } from '../lib/router';
 import { plural } from '../lib/util';
+import type { PlanDoc } from '../data/types';
+import { usePlanActions } from './plan/actions';
+import { TemplateChooser } from './plan/NewPlan';
 
 /** Accesos principales del inicio: seis tarjetas de distinto tamaño sobre el fondo azul y celeste. */
 export function HomeBento() {
@@ -13,10 +16,19 @@ export function HomeBento() {
   const { backend } = useApp();
   const [pick, setPick] = useState(false);
   const [board, setBoard] = useState(false);
-  const w = weekInfo(new Date());
-  const today = isoDate(w.today);
-  const days = DAYS7.map((name, i) => ({ name, iso: isoDate(addDaysD(w.mon, i)), n: addDaysD(w.mon, i).getDate() }));
+  const [tpl, setTpl] = useState<{ kind: 'session'; ym: string; w: number; d: number } | null>(null);
+  const { openOrCreate } = usePlanActions();
+  const now = weekInfo(new Date());
+  const today = isoDate(now.today);
   const busy = useMemo(() => new Set(docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl && hasContent(p)).map((p) => p.date)), [docs]);
+  // El domingo ya se planifica la semana que viene, salvo que ese día haya sesión
+  const ahead = now.weekday === 6 && !busy.has(today);
+  const w = ahead ? weekInfo(addDaysD(now.today, 1)) : now;
+  const days = DAYS7.map((name, i) => ({ name, iso: isoDate(addDaysD(w.mon, i)), n: addDaysD(w.mon, i).getDate() }));
+  const next = useMemo(() => nextSession(docs, today), [docs, today]);
+  const openDay = (d: number) => {
+    if (openOrCreate('session', w.ym, w.n, d) === 'tpl') setTpl({ kind: 'session', ym: w.ym, w: w.n, d });
+  };
   const planned = days.filter((d) => busy.has(d.iso)).length;
   const active = players.filter((p) => p.active).length;
   const survey = surveys.some((s) => s.date === today && s.open);
@@ -32,21 +44,36 @@ export function HomeBento() {
           <span className="bt-sub">{active ? plural(active, 'jugador activo', 'jugadores activos') : 'Toca para cambiarla'}</span>
         </Tile>
 
-        <Tile area="plan" icon={NotebookPen} onClick={() => navigate(`mes/${w.ym}/${w.n}`)}>
-          <b className="bt-name">Planificar</b>
-          <span className="bt-sub">
-            Semana {w.n} de {w.total} · {rango(w)}
-          </span>
-          <span className="bt-week" aria-hidden>
-            {days.map((d) => (
-              <span key={d.iso} className={`${busy.has(d.iso) ? 'has' : ''} ${d.iso === today ? 'now' : ''}`}>
+        <section className="btile bt-plan" aria-label="Planificar">
+          <button type="button" className="bt-head" onClick={() => navigate(`mes/${w.ym}/${w.n}`)}>
+            <span className="nicon">
+              <NotebookPen size={24} strokeWidth={1.9} aria-hidden />
+            </span>
+            <span className="bt-txt">
+              <b className="bt-name">
+                Planificar <ChevronRight size={20} aria-hidden />
+              </b>
+              <span className="bt-sub">
+                {ahead ? 'Semana que viene' : `Semana ${w.n} de ${w.total}`} · {rango(w)}
+              </span>
+            </span>
+          </button>
+          <div className="bt-week">
+            {days.map((d, i) => (
+              <button
+                key={d.iso}
+                type="button"
+                className={`${busy.has(d.iso) ? 'has' : ''} ${d.iso === today ? 'now' : ''}`}
+                aria-label={`${d.name} ${d.n}${d.iso === today ? ', hoy' : ''}: ${busy.has(d.iso) ? 'abrir la sesión' : 'crear sesión'}`}
+                onClick={() => openDay(i)}
+              >
                 <small>{d.name[0]}</small>
                 {d.n}
-              </span>
+              </button>
             ))}
-          </span>
-          <span className="bt-sub">{planned ? `${plural(planned, 'día', 'días')} con sesión` : 'Sin sesiones esta semana'}</span>
-        </Tile>
+          </div>
+          {next ? <NextRow next={next} today={today} /> : <span className="bt-sub">{planned ? `${plural(planned, 'día', 'días')} con sesión` : 'Toca un día para crear su sesión'}</span>}
+        </section>
 
         <Tile area="board" icon={Presentation} onClick={() => setBoard(true)}>
           <HalfCourt />
@@ -57,7 +84,7 @@ export function HomeBento() {
         <Tile area="cal" icon={CalendarDays} onClick={() => navigate('calendario')}>
           <b className="bt-name">Calendario</b>
           <span className="bt-sub">
-            {cap(todayLabel(w.today))} de {MESES[w.today.getMonth()]}
+            {cap(todayLabel(now.today))} de {MESES[now.today.getMonth()]}
           </span>
         </Tile>
 
@@ -72,6 +99,7 @@ export function HomeBento() {
         </Tile>
       </div>
       <CategoryPicker open={pick} onClose={() => setPick(false)} />
+      <TemplateChooser target={tpl} onClose={() => setTpl(null)} />
       {board && <QuickBoard onClose={() => setBoard(false)} />}
     </>
   );
@@ -85,6 +113,48 @@ function Tile({ area, icon: Icon, onClick, children }: { area: string; icon: Luc
       </span>
       <span className="bt-txt">{children}</span>
     </button>
+  );
+}
+
+/** La próxima sesión, dentro de «Planificar». El día de la práctica suma los accesos para la cancha. */
+function NextRow({ next, today }: { next: PlanDoc; today: string }) {
+  const { attendance, players } = useTeam();
+  const isToday = next.date === today;
+  const d = new Date(`${next.date}T00:00`);
+  const tomorrow = next.date === isoDate(addDaysD(new Date(`${today}T00:00`), 1));
+  const min = dayMins(next.cells).total;
+  const goals = [...next.obj.tec, ...next.obj.tac];
+  const marked = Object.keys(attendance.find((a) => a.sessionId === next.id)?.records ?? {}).length;
+  const active = players.filter((p) => p.active).length;
+  return (
+    <div className="bt-next">
+      <button type="button" onClick={() => navigate(`p/${next.id}`)}>
+        <span>
+          <small>{isToday ? 'Sesión de hoy' : 'Próxima sesión'}</small>
+          <b>
+            {isToday ? cap(todayLabel(d)) : tomorrow ? `Mañana, ${todayLabel(d)}` : `${cap(todayLabel(d))} de ${MESES[d.getMonth()]}`}
+            {next.tStart && ` · ${next.tStart}`}
+          </b>
+          <small>
+            {min ? fmtMin(min) : 'Sin minutos todavía'}
+            {goals.length > 0 && ` · ${goals[0]}${goals.length > 1 ? ` y ${goals.length - 1} más` : ''}`}
+          </small>
+        </span>
+        <ChevronRight size={20} aria-hidden />
+      </button>
+      {isToday && (
+        <div>
+          {min > 0 && (
+            <button type="button" className="go" onClick={() => navigate(`p/${next.id}/cancha`)}>
+              <Volleyball size={18} aria-hidden /> En la cancha
+            </button>
+          )}
+          <button type="button" onClick={() => navigate(`p/${next.id}/asistencia`)}>
+            <ClipboardCheck size={18} aria-hidden /> Asistencia{marked ? ` ${marked}/${active}` : ''}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -1,7 +1,7 @@
 // Estructura de la planificación de Murano Performance: categorías, filas de
 // las tablas mensual/semanal/sesión, objetivos y utilidades de fechas.
 
-import type { DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
+import type { ClubEvent, DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
 import { uid } from '../lib/util';
 import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
 import { BASE_EXTRAS } from './baseExtras';
@@ -555,6 +555,13 @@ export function hasContent(p: PlanDoc) {
   );
 }
 
+/** La sesión que viene: desde hoy, con algo escrito y que todavía no se evalúa. */
+export function nextSession(docs: PlanDoc[], today: string): PlanDoc | undefined {
+  return docs
+    .filter((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date >= today && !p.eval?.done && hasContent(p))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.tStart.localeCompare(b.tStart))[0];
+}
+
 // ---------------- Minutos de la sesión ----------------
 
 export function hmMin(t: string) {
@@ -595,6 +602,20 @@ export function fmtMin(min: number) {
   const m = min % 60;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 }
+
+export const blankEvent = (date: string, category: string): ClubEvent => ({
+  id: '',
+  title: '',
+  type: 'entrenamiento',
+  category,
+  date,
+  endDate: '',
+  time: '',
+  timeEnd: '',
+  place: '',
+  notes: '',
+  updatedAt: 0,
+});
 
 // ---------------- Evaluación ----------------
 

@@ -79,6 +79,28 @@ export function teamAttendancePct(attendance: Attendance[], activeIds: Set<ID>):
   return total ? Math.round((100 * present) / total) : null;
 }
 
+/** Lo que la asistencia ya dice de la sesión: cuántos fueron y el RPE promedio de los que lo anotaron. */
+export function attendanceFacts(a: Attendance | undefined): { present?: number; rpe?: number; rpeN: number } {
+  const here = Object.values(a?.records ?? {}).filter((r) => PRESENT.includes(r.status));
+  const rpes = here.flatMap((r) => (r.rpe ? [r.rpe] : []));
+  return {
+    present: here.length || undefined,
+    rpe: rpes.length ? Math.round((rpes.reduce((s, n) => s + n, 0) / rpes.length) * 10) / 10 : undefined,
+    rpeN: rpes.length,
+  };
+}
+
+/** Presentes y RPE de la sesión: lo escrito en la evaluación o, si no, lo que dice la asistencia. */
+export function sessionFacts(p: PlanDoc, a: Attendance | undefined) {
+  const f = attendanceFacts(a);
+  return { present: p.eval?.present ?? f.present, rpe: p.eval?.rpe ?? f.rpe };
+}
+
+/** Completa la evaluación de cada sesión con su asistencia, para el PDF. */
+export function withAttendance(docs: PlanDoc[], attendance: Attendance[]): PlanDoc[] {
+  return docs.map((p) => (p.eval?.done ? { ...p, eval: { ...p.eval, ...sessionFacts(p, attendance.find((a) => a.sessionId === p.id)) } } : p));
+}
+
 export function attendanceSummary(a: Attendance | undefined, playerIds: ID[]) {
   const counts = emptyCounts();
   let marked = 0;

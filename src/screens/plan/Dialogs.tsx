@@ -3,10 +3,10 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
-import { DAYS7, findSlot, KX, monthLabel, newDoc, objectivesFor, ymAdd, ymNow, monthWeeks, weekRange, cap, MESES, monthNum } from '../../data/club';
+import { DAYS7, findSlot, isoDate, KX, monthLabel, objectivesFor, repeatDate, weekInfo, ymAdd, ymNow, monthWeeks, weekRange, cap, MESES, monthNum } from '../../data/club';
 import type { PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
-import { copyContent } from './actions';
+import { copyContent, usePlanActions } from './actions';
 import { uid } from '../../lib/util';
 
 /** Elegir objetivos técnicos o tácticos. */
@@ -247,7 +247,7 @@ export function KineGuideDialog({ open, onClose }: { open: boolean; onClose: () 
       </table>
       <p className="hint" style={{ marginTop: 12 }}>
         Propuesta preventiva y general. El estiramiento por sí solo no previene lesiones: importan la continuidad del fortalecimiento, el control
-        neuromuscular y la gestión de cargas. Conviene que el kinesiólogo del club la valide y la adapte a los antecedentes de cada deportista.
+        neuromuscular y la gestión de cargas. Conviene que el kinesiólogo del club la valide y la adapte a los antecedentes de cada persona.
       </p>
     </Modal>
   );
@@ -255,8 +255,9 @@ export function KineGuideDialog({ open, onClose }: { open: boolean; onClose: () 
 
 /** Duplicar a otro mes / semana / día (o año). */
 export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose: () => void }) {
-  const { docs, save, myCats, me, isMine } = useTeam();
+  const { docs, save, myCats } = useTeam();
   const { account } = useApp();
+  const { copyTo } = usePlanActions();
   const { toast } = useFeedback();
   const [ym, setYm] = useState(ymNow());
   const [w, setW] = useState(1);
@@ -266,8 +267,11 @@ export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose
   const [err, setErr] = useState('');
   useEffect(() => {
     if (!doc) return;
-    setYm(doc.kind === 'month' ? ymAdd(doc.month || ymNow(), 1) : doc.month || ymNow());
-    setW(doc.week || 1);
+    // La sesión parte en el mismo día de la semana siguiente
+    const next = doc.kind === 'session' ? repeatDate(doc, isoDate(new Date())) : '';
+    const nw = next ? weekInfo(new Date(`${next}T00:00`)) : null;
+    setYm(nw ? nw.ym : doc.kind === 'month' ? ymAdd(doc.month || ymNow(), 1) : doc.month || ymNow());
+    setW(nw ? nw.n : doc.week || 1);
     setD(doc.day >= 0 ? doc.day : 0);
     setCat(doc.category);
     setYear(String(Number(doc.year || new Date().getFullYear()) + 1));
@@ -290,18 +294,9 @@ export function DuplicateDialog({ doc, onClose }: { doc: PlanDoc | null; onClose
     const wk = doc.kind === 'month' ? 0 : w;
     const dd = doc.kind === 'session' ? d : -1;
     if (cat === doc.category && findSlot(docs, doc.kind, cat, ym, wk, dd)) return setErr('Ese destino ya tiene una planificación. Elige otro o ábrela desde la galería.');
-    const fresh = newDoc(cat === doc.category ? docs : [], doc.kind, cat, ym, wk, dd, doc.coach);
-    const n: PlanDoc = {
-      ...copyContent(doc, fresh),
-      name: fresh.name,
-      date: fresh.date,
-      createdBy: account?.uid,
-      ...(isMine(doc) ? {} : { coach: me.name || account?.name || '' }),
-    };
-    save('docs', n);
     toast(cat === doc.category ? 'Planificación duplicada' : `Duplicada en ${cat}`, 'success');
     onClose();
-    navigate(`p/${n.id}`);
+    copyTo(doc, cat, ym, wk, dd);
   };
   return (
     <Modal

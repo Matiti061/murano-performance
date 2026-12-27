@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, PlayCircle, Printer, Trash2, UserCheck } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Copy, Download, FileDown, FileStack, Files, PlayCircle, Printer, Repeat, Trash2, UserCheck } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import {
   addBlockRow,
@@ -18,6 +18,7 @@ import {
   moveSession,
   parentObj,
   removeBlockRow,
+  repeatDate,
   rowLabel,
   weekRange,
   MONTHLY,
@@ -28,7 +29,6 @@ import {
 import { dropFresh, freshDoc } from '../../data/fresh';
 import { withAttendance } from '../../data/stats';
 import { BLOCK_FUNDS } from '../../data/libSearch';
-import { isMini } from '../../data/mini';
 import type { DocKind, Exercise, PlanDoc } from '../../data/types';
 import { useEditableDoc, useMedia } from '../../lib/hooks';
 import { navigate } from '../../lib/router';
@@ -76,7 +76,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   const { docs, me, save, attendance, team, canEdit, canRemove, isMine } = useTeam();
   const { backend } = useApp();
   const { toast, confirm } = useFeedback();
-  const { openOrCreate, saveAsTemplate } = usePlanActions();
+  const { openOrCreate, saveAsTemplate, repeatOn } = usePlanActions();
   const cloud = backend?.kind === 'cloud';
   const mayEdit = canEdit(doc);
   const ro = !mayEdit || (cloud && LOCKED.includes(doc.status));
@@ -246,6 +246,20 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
     });
   };
 
+  // ---- Repetir la sesión ----
+  const nextDate = doc.kind === 'session' && !doc.tpl && !isNew && trainSteps(doc).length > 0 ? repeatDate(doc, todayIso) : '';
+  const nextLabel = nextDate ? new Date(`${nextDate}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '') : '';
+  const nextTitle = nextDate && doc.date && isoDate(addDaysD(new Date(`${doc.date}T00:00`), 7)) !== nextDate ? 'Repetir esta sesión' : 'Repetir la próxima semana';
+  const repeat = () => {
+    setMore(false);
+    const busy = repeatOn(doc, nextDate);
+    if (busy) toast(`El ${nextLabel} ya tiene una sesión. No se copió nada.`, 'info', { label: 'Abrirla', run: () => navigate(`p/${busy.id}`) });
+    else toast(`Copia lista para el ${nextLabel}. La original no cambia.`, 'success');
+  };
+
+  const clearKine = () =>
+    update((d) => ({ ...d, cells: Object.fromEntries(Object.entries(d.cells).filter(([k]) => !/^k(mov|for|est)\|/.test(k))) }));
+
   const fillKine = () =>
     update((d) => {
       const cells = { ...d.cells };
@@ -282,23 +296,6 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
       </Button>
     ) : null;
 
-  const mini = isMini(doc.category);
-  const kineTools = (
-    <div className="ktools no-print">
-      <span>
-        <b>{mini ? 'Prevención de lesiones' : 'Kinesiología'}</b> · {mini ? 'pocos minutos y como juego' : '20 min al finalizar la sesión'}
-      </span>
-      <Button size="sm" onClick={() => setKineGuide(true)}>
-        Ver protocolo
-      </Button>
-      {!ro && !mini && (
-        <Button size="sm" variant="accent" onClick={fillKine}>
-          Agregar 20 min de kinesiología
-        </Button>
-      )}
-    </div>
-  );
-
   return (
     <div className={`editor kind-${doc.kind}`}>
       {/* Ruta */}
@@ -308,11 +305,11 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
         </button>
       )}
       <nav className="hcrumb ed-crumb no-print" aria-label="Ruta" hidden={compact && !doc.tpl}>
-        <button type="button" onClick={() => navigate('carpetas')}>
+        <button type="button" onClick={() => goHomeLevel(0)}>
           Inicio
         </button>
         <span>›</span>
-        <button type="button" onClick={() => goHomeLevel(0)}>
+        <button type="button" title="Ver las categorías" onClick={() => navigate('carpetas')}>
           {doc.category || 'Sin categoría'}
         </button>
         <span>›</span>
@@ -466,6 +463,11 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', position: 'relative' }}>
           {ro && mayEdit && <span className="hint">Solo lectura mientras está {doc.status === 'aprobada' ? 'aprobada' : doc.status === 'ejecutada' ? 'ejecutada' : 'en revisión'}</span>}
           {!compact && court}
+          {!compact && nextDate && (
+            <Button size="sm" icon={Repeat} title={`Copia para el ${nextLabel}`} onClick={repeat}>
+              {nextTitle}
+            </Button>
+          )}
           {!compact && (
             <Button size="sm" icon={FileDown} disabled={pdfBusy} onClick={() => void savePdf()}>
               {pdfBusy ? 'Creando PDF…' : 'Descargar PDF'}
@@ -565,7 +567,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
               <p>Recuerda: si una semana trabajas pelota alta, el bloqueo de esa semana va en lectura.</p>
             </details>
           )}
-          {ayuda && !ro && (
+          {ayuda && !ro && (doc.kind === 'week' || ayuda.items.length > 0) && (
             <details className="ayb no-print" open={!compact}>
               <summary>Ayuda memoria · lo que dice la mensual para esta semana</summary>
               {ayuda.items.length ? (
@@ -584,7 +586,6 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
               )}
             </details>
           )}
-          {doc.kind === 'session' && !compact && kineTools}
           {doc.kind === 'month' && <MonthGrid api={api} />}
           {doc.kind === 'week' && <WeekGrid api={api} days={me.days} />}
           {doc.kind === 'session' && (
@@ -595,11 +596,13 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
                 libPick: setLibRow,
                 libSave: saveToLibrary,
                 kinePick: setKineRow,
+                kineGuide: () => setKineGuide(true),
+                kineFill: fillKine,
+                kineClear: clearKine,
                 another: (block) => update((d) => addBlockRow(d, block).doc),
               }}
             />
           )}
-          {compact && kineTools}
           {doc.kind === 'year' && <AnnualGrid api={api} onPick={(m, g) => setObjPick({ g, m })} />}
           {doc.kind === 'session' && !doc.tpl && <EvalBox doc={doc} readOnly={!mayEdit} onChange={update} attendance={att} />}
         </>
@@ -620,6 +623,15 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
       {/* Diálogos */}
       <Modal open={more} onClose={() => setMore(false)} title={kindLabel(doc)} size="sm">
         <div className="bsh sm">
+          {compact && nextDate && (
+            <button type="button" onClick={repeat}>
+              <Repeat size={24} aria-hidden />
+              <div>
+                <b>{nextTitle}</b>
+                <span>Copia para el {nextLabel}</span>
+              </div>
+            </button>
+          )}
           {compact && (
             <button type="button" disabled={pdfBusy} onClick={() => void savePdf()}>
               <FileDown size={24} aria-hidden />

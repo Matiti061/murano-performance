@@ -13,6 +13,7 @@ import { useI18n } from '../lib/i18n';
 import { FORMATIONS, NUMBER_SIX, placeFormation, POSITION_SIX, rotate, sixOnCourt, type Slot } from '../lib/lineup';
 import { saveFile } from '../lib/saveFile';
 import { debounce, uid } from '../lib/util';
+import { playerWords } from '../data/club';
 
 type Mode = 'num' | 'pos' | 'team';
 /** Qué muestran las fichas; `ids` son las titulares, de zona 1 a zona 6. */
@@ -221,7 +222,7 @@ function TeamSheet({ api, storeKey, onPlaced, onClose }: { api: BoardApi; storeK
               </div>
             </div>
           ) : (
-            <p className="hint">Todavía no hay jugadoras en {category || 'esta categoría'}. Agrégalas en Más → Plantel y aparecerán aquí.</p>
+            <p className="hint">Todavía no hay {playerWords(category).many} en {category || 'esta categoría'}. Agrega el plantel en Más → Plantel y aparecerá aquí.</p>
           ))}
         <div className="field">
           <span className="field-label">Toca una formación para ponerla en la cancha</span>

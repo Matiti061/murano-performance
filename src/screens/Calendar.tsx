@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTeam } from '../data/store';
-import { addDaysD, blankEvent, cap, DAYS7, isoDate, MESES } from '../data/club';
-import type { ClubEvent } from '../data/types';
+import { addDaysD, blankEvent, cap, DAYS7, isoDate, MESES, weekInfo } from '../data/club';
+import type { ClubEvent, DocKind } from '../data/types';
 import { Button, Segmented } from '../components/ui';
 import { navigate } from '../lib/router';
 import { HomeFrame } from './HomeFrame';
 import { EV_TYPES, EventDialog, matchFromEvent } from './EventDialog';
 import { NewMatchDialog } from './matches/NewMatch';
+import { usePlanActions } from './plan/actions';
+import { TemplateChooser } from './plan/NewPlan';
 
 const evType = (k: string) => EV_TYPES.find((t) => t[0] === k) ?? EV_TYPES[7];
 const dFrom = (s: string) => {
@@ -19,6 +21,10 @@ type View = 'month' | 'week' | 'day';
 interface Item {
   id: string;
   title: string;
+  /** Nombre corto para los cuadros del mes. */
+  short: string;
+  /** Tipo, para la lista de colores. */
+  type: string;
   time: string;
   fg: string;
   bg: string;
@@ -34,6 +40,10 @@ export function CalendarScreen() {
   const [cat, setCat] = useState(category);
   const [edit, setEdit] = useState<ClubEvent | null>(null);
   const [plan, setPlan] = useState<ClubEvent | null>(null);
+  const [tpl, setTpl] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
+  const { openOrCreate } = usePlanActions();
+  // Las sesiones y planes de juego que se ven son los de la categoría elegida arriba
+  const mine = !cat || cat === category;
   useEffect(() => setCat(category), [category]);
   const d = dFrom(date);
   const today = isoDate(new Date());
@@ -51,6 +61,8 @@ export function CalendarScreen() {
           return {
             id: e.id,
             title: e.title,
+            short: e.title,
+            type: t[1],
             time: e.time,
             fg: t[2],
             bg: t[3],
@@ -58,19 +70,23 @@ export function CalendarScreen() {
             open: () => setEdit(e),
           };
         });
-      const ss = cat === category ? sessions.filter((p) => p.date === iso) : [];
+      const ss = mine ? sessions.filter((p) => p.date === iso) : [];
       const si = ss.map((p) => ({
         id: p.id,
         title: `Sesión · ${p.category}`,
+        short: 'Sesión',
+        type: 'Sesión',
         time: p.tStart,
         fg: '#ffffff',
         bg: 'var(--accent)',
         sub: `Sesión planificada · ${p.name}${p.tStart ? ` · ${p.tStart}` : ''}`,
         open: () => navigate(`p/${p.id}`),
       }));
-      const gi = (cat === category ? games.filter((p) => p.date === iso) : []).map((p) => ({
+      const gi = (mine ? games.filter((p) => p.date === iso) : []).map((p) => ({
         id: p.id,
         title: p.name,
+        short: p.name,
+        type: 'Plan de juego',
         time: p.tStart,
         fg: '#ffffff',
         bg: 'var(--navy)',
@@ -79,7 +95,7 @@ export function CalendarScreen() {
       }));
       return [...si, ...gi, ...ev].sort((a, b) => a.time.localeCompare(b.time));
     };
-  }, [events, docs, cat, category]);
+  }, [events, docs, cat, mine]);
 
   const move = (n: number) => {
     const x = view === 'month' ? new Date(d.getFullYear(), d.getMonth() + n, 1) : addDaysD(d, view === 'week' ? 7 * n : n);
@@ -98,10 +114,20 @@ export function CalendarScreen() {
 
   const chip = (it: Item) => (
     <button key={it.id} type="button" className="calev" style={{ background: it.bg, color: it.fg }} title={it.sub} onClick={it.open}>
-      {it.time ? `${it.time} ` : ''}
-      {it.title}
+      {it.short} {it.time && <small>{it.time}</small>}
     </button>
   );
+
+  // Solo se explican los colores que se están viendo
+  const first = monday(view === 'month' ? new Date(d.getFullYear(), d.getMonth(), 1) : d);
+  const shown = view === 'day' ? [] : Array.from({ length: view === 'month' ? 42 : 7 }, (_, i) => addDaysD(first, i)).filter((x) => view === 'week' || x.getMonth() === d.getMonth());
+  const legend = [...new Map(shown.flatMap((x) => itemsOn(isoDate(x))).map((it) => [it.type, it])).values()];
+
+  const canPlan = mine && Boolean(category);
+  const newSession = (iso: string) => {
+    const w = weekInfo(dFrom(iso));
+    if (openOrCreate('session', w.ym, w.n, w.weekday) === 'tpl') setTpl({ kind: 'session', ym: w.ym, w: w.n, d: w.weekday });
+  };
 
   const newEvent = (iso: string) =>
     setEdit(blankEvent(iso, staff ? '' : category));
@@ -137,31 +163,25 @@ export function CalendarScreen() {
             { value: 'day', label: 'Día' },
           ]}
         />
-        <select className="input" style={{ width: 'auto', minHeight: 38 }} aria-label="Categoría" value={cat} onChange={(e) => setCat(e.target.value)}>
+        <select className="input" style={{ width: 'auto' }} aria-label="Categoría" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Todas las categorías</option>
           {myCats.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
       </div>
-      <div className="evlg">
-        <span>
-          <i style={{ background: 'var(--accent)' }} />
-          Sesión planificada
-        </span>
-        <span>
-          <i style={{ background: 'var(--navy)' }} />
-          Plan de juego
-        </span>
-        {EV_TYPES.map((t) => (
-          <span key={t[0]}>
-            <i style={{ background: t[3], border: `1px solid ${t[2]}` }} />
-            {t[1]}
-          </span>
-        ))}
-      </div>
+      {legend.length > 0 && (
+        <div className="evlg">
+          {legend.map((it) => (
+            <span key={it.type}>
+              <i style={{ background: it.bg, border: `1px solid ${it.fg === '#ffffff' ? it.bg : it.fg}` }} />
+              {it.type}
+            </span>
+          ))}
+        </div>
+      )}
       {view === 'month' && (
-        <div className="calg">
+        <div className="calg month">
           {DAYS7.map((n) => (
             <b key={n}>{n.slice(0, 3)}</b>
           ))}
@@ -175,6 +195,7 @@ export function CalendarScreen() {
                   <button
                     type="button"
                     className="cald"
+                    aria-label={`${DAYS7[(x.getDay() + 6) % 7]} ${x.getDate()} de ${MESES[x.getMonth()]}`}
                     onClick={() => {
                       setDate(iso);
                       setView('day');
@@ -186,13 +207,13 @@ export function CalendarScreen() {
                   {items.length > 3 && (
                     <button
                       type="button"
-                      className="cald"
+                      className="cald more"
                       onClick={() => {
                         setDate(iso);
                         setView('day');
                       }}
                     >
-                      +{items.length - 3} más
+                      +{items.length - 3}
                     </button>
                   )}
                 </div>
@@ -201,12 +222,12 @@ export function CalendarScreen() {
         </div>
       )}
       {view === 'week' && (
-        <div className="calg">
+        <div className="calg week">
           {Array.from({ length: 7 }, (_, j) => addDaysD(monday(d), j)).map((x, j) => {
             const iso = isoDate(x);
             const items = itemsOn(iso);
             return (
-              <div key={iso} className={`calc ${iso === today ? 'today' : ''}`} style={{ minHeight: 140 }}>
+              <div key={iso} className={`calc ${iso === today ? 'today' : ''}`}>
                 <button
                   type="button"
                   className="cald"
@@ -217,7 +238,7 @@ export function CalendarScreen() {
                 >
                   {DAYS7[j].slice(0, 3)} {x.getDate()}
                 </button>
-                {items.length ? items.map(chip) : <small className="hint">—</small>}
+                {items.map(chip)}
               </div>
             );
           })}
@@ -233,10 +254,19 @@ export function CalendarScreen() {
               </button>
             ))
           ) : (
-            <p className="hint">No hay eventos este día.</p>
+            <p className="hint">No hay nada este día.</p>
           )}
+          <div className="calday">
+            {canPlan && !docs.some((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date === date) && (
+              <Button variant="accent" onClick={() => newSession(date)}>
+                + Sesión de {category}
+              </Button>
+            )}
+            <Button onClick={() => newEvent(date)}>+ Evento</Button>
+          </div>
         </div>
       )}
+      {view !== 'day' && <p className="hint calhint">Toca un día para ver qué hay, o para crear una sesión o un evento.</p>}
       <EventDialog
         ev={edit}
         onClose={() => setEdit(null)}
@@ -245,6 +275,7 @@ export function CalendarScreen() {
           setPlan(e);
         }}
       />
+      <TemplateChooser target={tpl} onClose={() => setTpl(null)} />
       <NewMatchDialog open={Boolean(plan)} from={plan ? matchFromEvent(plan) : undefined} onClose={() => setPlan(null)} />
     </HomeFrame>
   );

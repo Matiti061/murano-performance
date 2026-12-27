@@ -6,6 +6,7 @@ import { Button } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { shareSurvey, useCreateSurvey } from './api';
 import { SurveyResults } from './Results';
+import { playerWords } from '../../data/club';
 
 /** Wellness de una sesión: crear el link antes de entrenar y ver quién respondió. */
 export function SessionWellness({ session }: { session: PlanDoc }) {
@@ -20,7 +21,7 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
     return (
       <div className="dcard well">
         <h3>Wellness antes del entrenamiento</h3>
-        <p className="dmeta">Los links de wellness necesitan una cuenta. Inicia sesión desde Ajustes para enviarlos a las jugadoras.</p>
+        <p className="dmeta">Los links de wellness necesitan una cuenta. Inicia sesión desde Ajustes para enviarlos al equipo.</p>
       </div>
     );
 
@@ -29,7 +30,7 @@ export function SessionWellness({ session }: { session: PlanDoc }) {
       <div className="dcard well">
         <h3>Wellness antes del entrenamiento</h3>
         <p className="dmeta">
-          Crea el link de esta sesión y compártelo por WhatsApp. Cada jugadora escribe su nombre, o lo elige si está en el plantel, y responde el wellness del
+          Crea el link de esta sesión y compártelo por WhatsApp. Cada {playerWords(category).one} escribe su nombre, o lo elige si está en el plantel, y responde el wellness del
           club (sueño, fatiga, dolor, estrés, ánimo, molestias y preparación). No necesita cuenta.
         </p>
         <div className="dbtns">

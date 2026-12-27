@@ -17,6 +17,7 @@ import { Area, linkedMatch, resultOf, scoutResult, type GpProps } from './common
 import { CourtMode } from './CourtMode';
 import { Rotations } from './Rotations';
 import { ScoutFill } from './ScoutDialog';
+import { playerWords } from '../../data/club';
 
 type Tab = 'ficha' | 'rotaciones' | 'atacantes' | 'evaluacion';
 const TABS: [Tab, string][] = [
@@ -219,7 +220,7 @@ function Sheet({ doc, update, gp, ro, set }: GpProps & { doc: PlanDoc; update: (
             </div>
           </fieldset>
         ) : (
-          <p className="hint">Todavía no hay jugadores en {doc.category}. Agrégalos en Plantel y aparecerán aquí.</p>
+          <p className="hint">Todavía no hay {playerWords(doc.category).many} en {doc.category}. Agrega el plantel y aparecerá aquí.</p>
         )}
       </section>
     </div>

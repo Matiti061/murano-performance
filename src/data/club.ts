@@ -19,6 +19,14 @@ export const CAT_GROUPS: [string, string[]][] = [
   ['TC', ['TC Damas', 'TC Varones']],
 ];
 
+/** Cómo se nombra al plantel según la categoría: jugadoras en damas, jugadores en las demás. */
+export function playerWords(category: string) {
+  const f = /damas|femenin/i.test(category);
+  return f
+    ? { one: 'jugadora', many: 'jugadoras', One: 'Jugadora', Many: 'Jugadoras', the: 'las', of: 'de las', a: 'una', o: 'a' }
+    : { one: 'jugador', many: 'jugadores', One: 'Jugador', Many: 'Jugadores', the: 'los', of: 'de los', a: 'un', o: 'o' };
+}
+
 /** El club es uno solo; con cuenta, todos trabajan en él. */
 export const CLUB_NAME = 'Murano Puerto Montt';
 
@@ -232,7 +240,7 @@ export const WEEKLY: Section[] = [
 ];
 
 export const S_TOP: [string, string][] = [
-  ['tec1', 'Técnica extra'],
+  ['tec1', 'Técnica extra (al inicio)'],
   ['act', 'Activación (entrada en calor)'],
   ['actb', 'Activación con balón o trabajo técnico'],
   ['sin1', 'Sintético 1'],
@@ -247,7 +255,7 @@ export const S_GLOBAL: [string, string][] = [
   ['blo', 'Bloqueo'],
 ];
 export const S_EXTRA: [string, string][] = [
-  ['tec2', 'Técnica extra'],
+  ['tec2', 'Técnica extra (al final)'],
   ['gym', 'GYM'],
 ];
 export const KINE: [string, string, number][] = [
@@ -314,7 +322,7 @@ export interface SessionSection {
 const SESSION: SessionSection[] = [
   { k: 'a', t: 'Técnica, activación y sintéticos', c: 'sec-tec', rows: S_TOP, add: 'ejercicio o bloque' },
   { k: 'b', t: 'Global 6 vs 6', c: 'sec-tac', rows: S_GLOBAL, add: 'bloque de juego' },
-  { k: 'c', t: 'Técnica extra y GYM', c: 'sec-fis', rows: S_EXTRA, add: 'técnica extra o GYM' },
+  { k: 'c', t: 'Técnica extra y GYM (al final)', c: 'sec-fis', rows: S_EXTRA, add: 'técnica extra o GYM' },
 ];
 const SESSION_MINI: SessionSection[] = [
   { k: 'a', t: 'Activación y técnica', c: 'sec-tec', rows: MINI_TOP, add: 'juego o técnica' },
@@ -553,6 +561,20 @@ export function hasContent(p: PlanDoc) {
     p.obj.tec.length + p.obj.tac.length > 0 ||
     Boolean(p.obj.text.trim())
   );
+}
+
+/**
+ * Día en que se repite una sesión: el mismo día de la semana siguiente.
+ * Si esa fecha ya pasó, el próximo que venga.
+ */
+export function repeatDate(p: Pick<PlanDoc, 'date' | 'month' | 'week' | 'day'>, today: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.date);
+  const mon = monthWeeks(p.month)[p.week - 1]?.mon;
+  const from = m ? new Date(+m[1], +m[2] - 1, +m[3]) : mon && p.day >= 0 ? addDaysD(mon, p.day) : null;
+  if (!from) return '';
+  let d = addDaysD(from, 7);
+  while (isoDate(d) < today) d = addDaysD(d, 7);
+  return isoDate(d);
 }
 
 /** La sesión que viene: desde hoy, con algo escrito y que todavía no se evalúa. */

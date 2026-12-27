@@ -143,13 +143,13 @@ export function AnalysisScreen() {
     <HomeFrame section="analisis">
       <div className="calbar">
         <h1 className="caltit">Análisis · {category}</h1>
-        <select className="input" style={{ width: 'auto', minHeight: 38 }} aria-label="Entrenador" value={coach} onChange={(e) => setCoach(e.target.value)}>
+        <select className="input" style={{ width: 'auto' }} aria-label="Entrenador" value={coach} onChange={(e) => setCoach(e.target.value)}>
           <option value="">Todos los entrenadores</option>
           {coaches.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
-        <select className="input" style={{ width: 'auto', minHeight: 38 }} aria-label="Período" value={per} onChange={(e) => setPer(e.target.value)}>
+        <select className="input" style={{ width: 'auto' }} aria-label="Período" value={per} onChange={(e) => setPer(e.target.value)}>
           {months.map((m) => (
             <option key={m} value={m}>
               {monthLabel(m)}
@@ -168,9 +168,9 @@ export function AnalysisScreen() {
                 ['Min planificados', t.plan],
                 ['Min ejecutados', t.ev ? Math.round(t.real) : '–'],
                 ['Sesiones', `${t.ses}${t.ev ? ` (${t.ev} evaluadas)` : ''}`],
-                ['RPE promedio', t.rpeN ? dec1(t.rpeS / t.rpeN) : '–'],
-                ['Carga interna', t.load || '–'],
-                ['Deportistas por sesión', t.presN ? dec1(t.pres / t.presN) : '–'],
+                ['Exigencia promedio (RPE)', t.rpeN ? dec1(t.rpeS / t.rpeN) : '–'],
+                ['Carga', t.load || '–'],
+                ['Presentes por sesión', t.presN ? dec1(t.pres / t.presN) : '–'],
               ] as const
             ).map(([l, v]) => (
               <div key={l}>
@@ -179,6 +179,10 @@ export function AnalysisScreen() {
               </div>
             ))}
           </div>
+          <p className="hint anx">
+            <b>RPE:</b> qué tan exigente fue la sesión, de 1 (muy suave) a 10 (máximo). <b>Carga:</b> minutos × RPE. Sirve para comparar semanas y no subir el
+            esfuerzo de golpe.
+          </p>
           <div className="ang">
             <div className="anc">
               <h3>Volumen semanal (min)</h3>
@@ -188,7 +192,7 @@ export function AnalysisScreen() {
               </p>
             </div>
             <div className="anc">
-              <h3>Carga interna por semana</h3>
+              <h3>Carga por semana</h3>
               <Cols a={weeks.map((w) => w.load)} labels={weeks.map((w) => w.label)} c1="var(--accent)" />
               <p className="hint" style={{ marginTop: 8 }}>
                 Minutos reales × RPE

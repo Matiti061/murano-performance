@@ -131,7 +131,7 @@ export const GUIDE: GuideTab[] = [
       ],
       [
         "Kinesiología",
-        "Los 20 minutos finales: movilidad, fortalecimiento y estiramiento. Se abre con «Ver protocolo».",
+        "Los 20 minutos finales: movilidad, fortalecimiento y estiramiento. «+ Agregar» pone los minutos y «Ver protocolo» muestra los ejercicios.",
         "20 min"
       ]
     ],
@@ -214,7 +214,7 @@ export const GUIDE: GuideTab[] = [
       ],
       [
         "RPE de la sesión (1 a 10)",
-        "Qué tan exigente fue. 1 es muy suave y 10 es el máximo. Si lo anotaste por jugador en la asistencia, sale el promedio.",
+        "Qué tan exigente fue. 1 es muy suave y 10 es el máximo. Si lo anotaste para cada nombre en la asistencia, sale el promedio.",
         "7"
       ],
       [
@@ -235,7 +235,7 @@ export const GUIDE: GuideTab[] = [
       [
         "Modificaciones realizadas",
         "Lo que cambiaste sobre la marcha.",
-        "«Sin 6 contra 6 por falta de jugadores»"
+        "«Sin 6 contra 6: faltó gente»"
       ],
       [
         "¿Qué recordar para la próxima?",
@@ -245,7 +245,7 @@ export const GUIDE: GuideTab[] = [
     ],
     "tips": [
       "Habla de la tarea, no de la persona: «la recepción lateral falló», no «Juan recibe mal».",
-      "No escribas datos personales de los deportistas (salud, familia). Para eso hay otros canales."
+      "No escribas datos personales del equipo (salud, familia). Para eso hay otros canales."
     ]
   }
 ];

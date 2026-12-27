@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTeam } from '../../data/store';
-import { findSlot, findYear, newDoc, newYearDoc } from '../../data/club';
+import { findSlot, findYear, newDoc, newYearDoc, weekInfo } from '../../data/club';
 import type { DocKind, PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { deepClone, uid } from '../../lib/util';
@@ -24,7 +24,7 @@ export function copyContent(src: PlanDoc, dst: PlanDoc): PlanDoc {
 
 /** Acciones comunes: abrir o crear una planificación en su lugar de la jerarquía. */
 export function usePlanActions() {
-  const { docs, category, save, me, team } = useTeam();
+  const { docs, category, save, me, team, isMine } = useTeam();
   const { account } = useApp();
   const coach = me.name || account?.name || '';
 
@@ -60,6 +60,36 @@ export function usePlanActions() {
     [docs, category, templates, create],
   );
 
+  /** Copia una planificación a otro lugar, como borrador y con las fechas del destino. */
+  const copyTo = useCallback(
+    (src: PlanDoc, cat: string, ym: string, w = 0, d = -1) => {
+      const fresh = newDoc(cat === src.category ? docs : [], src.kind, cat, ym, w, d, src.coach);
+      const n: PlanDoc = {
+        ...copyContent(src, fresh),
+        name: fresh.name,
+        date: fresh.date,
+        createdBy: account?.uid,
+        ...(isMine(src) ? {} : { coach }),
+      };
+      save('docs', n);
+      navigate(`p/${n.id}`);
+      return n;
+    },
+    [docs, save, account?.uid, isMine, coach],
+  );
+
+  /** Repite una sesión en otra fecha. Si ese día ya tiene una, no copia nada y la devuelve. */
+  const repeatOn = useCallback(
+    (src: PlanDoc, date: string): PlanDoc | null => {
+      const [y, m, d] = date.split('-').map(Number);
+      const w = weekInfo(new Date(y, m - 1, d));
+      const busy = findSlot(docs, 'session', src.category, w.ym, w.n, w.weekday);
+      if (!busy) copyTo(src, src.category, w.ym, w.n, w.weekday);
+      return busy;
+    },
+    [docs, copyTo],
+  );
+
   const saveAsTemplate = useCallback(
     (p: PlanDoc) => {
       const c: PlanDoc = {
@@ -83,5 +113,5 @@ export function usePlanActions() {
     [save, account?.uid],
   );
 
-  return { create, openOrCreate, templates, saveAsTemplate };
+  return { create, openOrCreate, templates, saveAsTemplate, copyTo, repeatOn };
 }

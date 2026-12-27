@@ -3,8 +3,9 @@ import { AlertCircle, ClipboardCheck, Users } from 'lucide-react';
 import { Button, EmptyState, NumberBadge, PageHeader, Section, Segmented } from '../components/ui';
 import { useTeam } from '../data/store';
 import { computePlayerStats, teamAttendancePct } from '../data/stats';
-import { weekInfo } from '../data/club';
+import { weekInfo, playerWords } from '../data/club';
 import { usePlanActions } from './plan/actions';
+import { STATUSES } from './session/AttendanceSheet';
 import { useI18n, type TKey } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { addDays, todayISO } from '../lib/util';
@@ -14,7 +15,7 @@ const MAX_COLUMNS = 16;
 
 export function AttendanceOverview() {
   const { t, fmtDate } = useI18n();
-  const { players, docs, attendance } = useTeam();
+  const { category, players, docs, attendance } = useTeam();
   const { create } = usePlanActions();
   const sessions = useMemo(() => docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date), [docs]);
   const byDateTime = (a: { date: string; tStart: string }, b: { date: string; tStart: string }) => a.date.localeCompare(b.date) || a.tStart.localeCompare(b.tStart);
@@ -79,7 +80,7 @@ export function AttendanceOverview() {
       </div>
 
       {roster.length === 0 ? (
-        <EmptyState icon={Users} title={t('attendance.noPlayers')} text={t('attendance.noPlayersText')} action={<Button onClick={() => navigate('plantel')}>{t('nav.roster')}</Button>} />
+        <EmptyState icon={Users} title={t('attendance.noPlayers')} text={t('attendance.noPlayersText', playerWords(category))} action={<Button onClick={() => navigate('plantel')}>{t('nav.roster')}</Button>} />
       ) : (
         <>
           <div className="att-overview-stats">
@@ -155,6 +156,16 @@ export function AttendanceOverview() {
                   </tbody>
                 </table>
               </div>
+            )}
+            {columns.length > 0 && (
+              <dl className="status-legend">
+                {STATUSES.map((s) => (
+                  <div key={s}>
+                    <dt className={`status-dot status-${s}`}>{t(`status.${s}.short` as TKey)}</dt>
+                    <dd>{t(`status.${s}` as TKey)}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </Section>
         </>

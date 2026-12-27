@@ -78,9 +78,9 @@ export const Cell = memo(function Cell({
 });
 
 /** Encabezado de sección que se puede contraer. */
-function SecRow({ s, span, collapsed, onToggle, extra }: { s: { t: string; c: string }; span: number; collapsed: boolean; onToggle: () => void; extra?: ReactNode }) {
+function SecRow({ s, span, collapsed, onToggle, extra, empty }: { s: { t: string; c: string }; span: number; collapsed: boolean; onToggle: () => void; extra?: ReactNode; empty?: boolean }) {
   return (
-    <tr className={`sec ${s.c}`}>
+    <tr className={`sec ${s.c} ${empty ? 'none no-print' : ''}`}>
       <th colSpan={span}>
         <button type="button" className="sectog no-print" aria-expanded={!collapsed} onClick={onToggle}>
           <span className="car" aria-hidden>
@@ -118,6 +118,18 @@ function useCollapse() {
   };
 }
 
+function BlockMenu({ rows, onPick }: { rows: [string, string][]; onPick: (id: string) => void }) {
+  return (
+    <span className="rowmenu">
+      {rows.map((r) => (
+        <button key={r[0]} type="button" className="btn btn-secondary btn-sm" onClick={() => onPick(r[0])}>
+          {r[1]}
+        </button>
+      ))}
+    </span>
+  );
+}
+
 /** Fila de "+ Agregar fundamento" con su menú. */
 function AddRowLine({
   sec,
@@ -146,21 +158,13 @@ function AddRowLine({
               + {labelAdd}
             </button>
             {open && (
-              <span className="rowmenu">
-                {left.map((r) => (
-                  <button
-                    key={r[0]}
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setOpen(false);
-                      onAdd(r[0]);
-                    }}
-                  >
-                    {r[1]}
-                  </button>
-                ))}
-              </span>
+              <BlockMenu
+                rows={left}
+                onPick={(id) => {
+                  setOpen(false);
+                  onAdd(id);
+                }}
+              />
             )}
           </>
         ) : (
@@ -395,6 +399,11 @@ export interface SessionCellActions {
   libPick(row: string): void;
   libSave(row: string): void;
   kinePick(row: string): void;
+  kineGuide(): void;
+  /** Pone los minutos de kinesiología (5, 10 y 5). */
+  kineFill(): void;
+  /** Deja la kinesiología vacía. */
+  kineClear(): void;
   /** Suma un ejercicio vacío al final del bloque. */
   another(block: string): void;
 }
@@ -404,6 +413,9 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
   const col = useCollapse();
   const mobile = useMedia('(max-width: 760px)');
   const val = (k: string) => doc.cells[k] ?? '';
+  // Sección vacía que se acaba de abrir para agregarle algo
+  const [adding, setAdding] = useState<string | null>(null);
+  const [recOpen, setRecOpen] = useState(false);
   const has = (id: string) => Boolean(val(`${id}|m`).trim() || val(`${id}|t`).trim() || doc.draw[id]?.shapes.length);
   const m = dayMins(doc.cells);
   const av = availMin(doc);
@@ -417,7 +429,7 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
     // Después del último ejercicio del bloque se puede sumar otro, con sus minutos y su dibujo
     const more = !ro && !kine && has(r[0]) && blockRows(doc, block).at(-1) === r[0];
     return (
-      <tr key={r[0]} className={cls}>
+      <tr key={r[0]} className={cls} onFocusCapture={kine ? () => setAdding('kin') : undefined}>
         <th className="lab" scope="row">
           {r[1]}
           {removable && !ro && (
@@ -520,12 +532,54 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
     );
   };
 
+  const addBtn = (title: string, onClick: () => void) => (
+    <button type="button" className="secadd no-print" aria-label={`Agregar en ${title}`} onClick={onClick}>
+      + Agregar
+    </button>
+  );
+  // Una sección sin ejercicios es solo su título con el botón para agregar
+  const section = (s: (typeof SECS)[number], cls: string) => {
+    const empty = !s.items.length;
+    const open = empty ? !ro && adding === s.k : !col.is(s.t);
+    const toggle = () => (empty ? setAdding(open || ro ? null : s.k) : col.toggle(s.t));
+    return (
+      <SectionRows key={s.k}>
+        <SecRow s={s} span={span} empty={empty} collapsed={!open} onToggle={toggle} extra={empty && !open && (ro ? <em className="secnone">Sin ejercicios</em> : addBtn(s.t, toggle))} />
+        {open && !empty && groupRows(s, cls)}
+        {open && empty && (
+          <tr className={`addrow no-print ${cls}`}>
+            <td colSpan={span}>
+              <span className="hint">¿Qué quieres agregar?</span>
+              <BlockMenu
+                rows={s.rows}
+                onPick={(id) => {
+                  setAdding(null);
+                  addRow(`s_${s.k}`, id);
+                }}
+              />
+            </td>
+          </tr>
+        )}
+      </SectionRows>
+    );
+  };
+
+  const mini = isMini(doc.category);
+  const kinHas = KINE.some((k) => has(k[0]));
+  const kinOpen = kinHas ? !col.is('kin') : !ro && adding === 'kin';
+  const kinTitle = mini ? 'Prevención de lesiones, como juego (opcional)' : 'Kinesiología (20 min al final)';
+  const kinToggle = () => (kinHas ? col.toggle('kin') : setAdding(kinOpen || ro ? null : 'kin'));
+  const kinAdd = () => {
+    setAdding('kin');
+    if (!mini) act.kineFill();
+    if (col.is('kin')) col.toggle('kin');
+  };
+  const recShown = recOpen || Boolean(val('rec|t').trim());
+
   const keys = [...SECS.map((s) => s.t), 'kin'];
-  // En el celular y en Minivóley, kinesiología parte plegada mientras no tenga nada
-  const kinFold = (mobile || isMini(doc.category)) && !KINE.some((k) => has(k[0]));
   return (
     <>
-      {!mobile && <SecBar onAll={(v) => col.all(keys, v)} />}
+      {!mobile && SECS.reduce((n, s) => n + s.items.length, 0) > 3 && <SecBar onAll={(v) => col.all(keys, v)} />}
       <div className={`wrap ${mobile ? 'cards' : ''}`}>
         <table className="grid s" onKeyDown={onGridKeyDown}>
           <thead>
@@ -536,56 +590,119 @@ export function SessionGrid({ api, act }: { api: GridApi; act: SessionCellAction
             </tr>
           </thead>
           <tbody>
-            {SECS.slice(0, 2).map((s) => (
-              <SectionRows key={s.k}>
-                <SecRow s={s} span={span} collapsed={col.is(s.t)} onToggle={() => col.toggle(s.t)} />
-                {!col.is(s.t) && groupRows(s, s.c)}
-              </SectionRows>
-            ))}
-            <tr className="total">
-              <th className="lab" scope="row">
-                Tiempo global de cancha
-              </th>
-              <td colSpan={2} className="dsel" data-d={0}>
-                {fmtMin(m.cancha)}
-              </td>
-            </tr>
-            <SecRow s={SECS[2]} span={span} collapsed={col.is(SECS[2].t)} onToggle={() => col.toggle(SECS[2].t)} />
-            {!col.is(SECS[2].t) && groupRows(SECS[2], 'sec-tec')}
+            {SECS.slice(0, 2).map((s) => section(s, s.c))}
+            {/* En el celular todos los tiempos van juntos en el resumen */}
+            {m.total > 0 && !mobile && (
+              <tr className="total">
+                <th className="lab" scope="row">
+                  Tiempo global de cancha
+                </th>
+                <td colSpan={2} className="dsel" data-d={0}>
+                  {fmtMin(m.cancha)}
+                </td>
+              </tr>
+            )}
+            {section(SECS[2], 'sec-tec')}
             <SecRow
-              s={{
-                t: isMini(doc.category) ? 'Prevención de lesiones, como juego (opcional)' : 'Kinesiología · prevención de lesiones (20 min al finalizar la sesión)',
-                c: 'sec-kin',
-              }}
+              s={{ t: kinTitle, c: 'sec-kin' }}
               span={span}
-              collapsed={col.is('kin', kinFold)}
-              onToggle={() => col.toggle('kin', kinFold)}
+              empty={!kinHas}
+              collapsed={!kinOpen}
+              onToggle={kinToggle}
+              extra={!kinHas && !kinOpen && (ro ? <em className="secnone">Sin ejercicios</em> : addBtn(kinTitle, kinAdd))}
             />
-            {!col.is('kin', kinFold) && KINE.map((k) => row([k[0], k[1]], 'sec-kin', null))}
-            <tr className="total day">
-              <th className="lab" scope="row">
-                Tiempo global del día
-              </th>
-              <td colSpan={2} className="dsel" data-d={0}>
-                {fmtMin(m.total)}
-              </td>
-            </tr>
-            <tr className="total sum">
-              <th className="lab" scope="row">
-                Resumen y horario
-              </th>
-              <td colSpan={2} className={`dsel ${av && m.total > av ? 'bad' : ''}`} data-d={0}>
-                {sumTxt()}
-              </td>
-            </tr>
-            <tr className="sec-gru">
-              <th className="lab" scope="row">
-                Recuperación
-              </th>
-              <td colSpan={2} className="dsel" data-d={0}>
-                <Cell k="rec|t" value={val('rec|t')} ro={ro} label="Recuperación" placeholder="Escribe aquí" onChange={setCell} onFocus={focusCell} />
-              </td>
-            </tr>
+            {kinOpen && (
+              <tr className="addrow no-print sec-kin">
+                <td colSpan={span}>
+                  <span className="kbtns">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={act.kineGuide}>
+                      Ver protocolo
+                    </button>
+                    {!ro && !mini && !kinHas && (
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={act.kineFill}>
+                        Poner 5, 10 y 5 min
+                      </button>
+                    )}
+                    {!ro && kinHas && !KINE.some((k) => val(`${k[0]}|t`).trim()) && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => {
+                          setAdding(null);
+                          act.kineClear();
+                        }}
+                      >
+                        Quitar kinesiología
+                      </button>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            )}
+            {kinOpen && KINE.map((k) => row([k[0], k[1]], 'sec-kin', null))}
+            {m.total > 0 && !mobile && (
+              <tr className="total day">
+                <th className="lab" scope="row">
+                  Tiempo global del día
+                </th>
+                <td colSpan={2} className="dsel" data-d={0}>
+                  {fmtMin(m.total)}
+                </td>
+              </tr>
+            )}
+            {m.total > 0 ? (
+              <tr className="total sum">
+                <th className="lab" scope="row">
+                  {mobile ? `Tiempo global del día: ${fmtMin(m.total)}` : 'Resumen y horario'}
+                </th>
+                <td colSpan={2} className={`dsel ${av && m.total > av ? 'bad' : ''}`} data-d={0}>
+                  {sumTxt()}
+                </td>
+              </tr>
+            ) : (
+              <tr className="slim time no-print">
+                <th className="lab" scope="row">
+                  Tiempo
+                </th>
+                <td colSpan={2} className="dsel" data-d={0}>
+                  <span className="hint">Se suma solo con los minutos{av ? ` · Horario: ${fmtMin(av)}` : ''}</span>
+                </td>
+              </tr>
+            )}
+            {recShown ? (
+              <tr className="sec-gru">
+                <th className="lab" scope="row">
+                  Recuperación
+                </th>
+                <td colSpan={2} className="dsel" data-d={0}>
+                  <Cell
+                    k="rec|t"
+                    value={val('rec|t')}
+                    ro={ro}
+                    label="Recuperación"
+                    placeholder="Escribe aquí"
+                    onChange={setCell}
+                    onFocus={(k) => {
+                      setRecOpen(true);
+                      focusCell(k);
+                    }}
+                  />
+                </td>
+              </tr>
+            ) : (
+              !ro && (
+                <tr className="slim sec-gru no-print">
+                  <th className="lab" scope="row">
+                    Recuperación
+                  </th>
+                  <td colSpan={2} className="dsel" data-d={0}>
+                    <button type="button" className="btn btn-secondary btn-sm" aria-label="Agregar recuperación" onClick={() => setRecOpen(true)}>
+                      + Agregar
+                    </button>
+                  </td>
+                </tr>
+              )
+            )}
           </tbody>
         </table>
       </div>

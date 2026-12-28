@@ -22,6 +22,7 @@ import type { DocKind, PlanDoc } from '../data/types';
 import { navigate } from '../lib/router';
 import { plural, todayISO } from '../lib/util';
 import { useFeedback } from '../components/feedback';
+import { slotLabel, slotOn } from '../data/schedule';
 import { ActionMenu, MenuButton, type Menu, type MenuItem } from '../components/ActionMenu';
 import { Button, EmptyState } from '../components/ui';
 import { HomeFrame } from './HomeFrame';
@@ -55,7 +56,7 @@ export function Home({ route }: { route: string[] }) {
 }
 
 function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; week: number | null }) {
-  const { docs, category, myCats, setCategory, save, loaded, canRemove } = useTeam();
+  const { docs, category, myCats, setCategory, save, loaded, canRemove, team } = useTeam();
   const { toast, confirm } = useFeedback();
   const { openOrCreate, repeatOn } = usePlanActions();
   const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
@@ -354,7 +355,11 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
     );
     const when = `${dn}${date ? ` ${date.getDate()} ${MES3[date.getMonth()]}` : ''}`;
     const ss = inWeek.filter((r) => r.kind === 'session' && r.day === d);
-    if (!ss.length) return [<AddRow key={d} now={now} lead={lead} label="Crear sesión" aria={`Crear sesión, ${when}`} onClick={() => create('session', ym, week, d)} />];
+    if (!ss.length) {
+      const slot = date && slotOn(team.schedule, category, isoDate(date));
+      const hint = slot ? slotLabel(slot) : undefined;
+      return [<AddRow key={d} now={now} lead={lead} label="Crear sesión" hint={hint} aria={`Crear sesión, ${when}${hint ? `, ${hint}` : ''}`} onClick={() => create('session', ym, week, d)} />];
+    }
     return ss.map((r) => {
       const steps = trainSteps(r);
       const names = steps.map((x) => x.title).join(' · ');
@@ -368,7 +373,7 @@ function Gallery({ atRoot, ym, week }: { atRoot: boolean; ym: string | null; wee
           lead={lead}
           title={title}
           dim={!steps.length && !own}
-          sub={[r.tStart, min ? `${min} min` : '', steps.length ? plural(steps.length, 'ejercicio', 'ejercicios') : '', r.coach].filter(Boolean).join(' · ')}
+          sub={[r.tStart, r.place, min ? `${min} min` : '', steps.length ? plural(steps.length, 'ejercicio', 'ejercicios') : '', r.coach].filter(Boolean).join(' · ')}
           note={own && names}
           label={`${when}: ${title}`}
           tags={<Tags r={r} />}
@@ -450,12 +455,15 @@ function Row({
   );
 }
 
-function AddRow({ lead, label, aria, now, onClick }: { lead?: ReactNode; label: string; aria?: string; now?: boolean; onClick: () => void }) {
+function AddRow({ lead, label, hint, aria, now, onClick }: { lead?: ReactNode; label: string; hint?: string; aria?: string; now?: boolean; onClick: () => void }) {
   return (
     <div className={`prow add ${now ? 'now' : ''}`}>
       <button type="button" className="prow-go" aria-label={aria} onClick={onClick}>
         {lead && <span className="prow-lead">{lead}</span>}
-        <span className="prow-new">+ {label}</span>
+        <span className="prow-txt">
+          <span className="prow-new">+ {label}</span>
+          {hint && <small>{hint}</small>}
+        </span>
       </button>
     </div>
   );

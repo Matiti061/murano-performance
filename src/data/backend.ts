@@ -33,7 +33,7 @@ export interface Backend {
   watchTeams(cb: (teams: Team[]) => void, onError?: (e: Error) => void): Unsub;
   /** Solo sin cuenta: en la nube el club es uno solo. */
   createTeam(input: TeamInput): Promise<Team>;
-  updateTeam(id: ID, patch: Partial<Pick<Team, 'name' | 'categories' | 'season'>>): Promise<void>;
+  updateTeam(id: ID, patch: Partial<Pick<Team, 'name' | 'categories' | 'season' | 'schedule'>>): Promise<void>;
   /** Borra el club y todos sus datos. Solo sin cuenta. */
   deleteTeam(id: ID): Promise<void>;
 

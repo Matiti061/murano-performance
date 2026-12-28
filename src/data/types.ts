@@ -20,9 +20,31 @@ export interface Team extends BaseDoc {
   /** Solo en la nube: código para que otros entrenadores se unan. */
   inviteCode?: string;
   ownerUid?: string;
+  /** Horario fijo de entrenamientos. */
+  schedule?: ClubSchedule;
   createdAt: number;
   /** Compatibilidad con versiones anteriores. */
   category?: string;
+}
+
+/** Un entrenamiento fijo de la semana. */
+export interface TrainSlot {
+  cat: string;
+  /** 0 = lunes … 6 = domingo. */
+  day: number;
+  /** Horas HH:MM (`to` puede ir vacía). */
+  from: string;
+  to: string;
+  /** Cancha o lugar. */
+  place: string;
+}
+
+export interface ClubSchedule {
+  name: string;
+  /** Fechas en que rige, YYYY-MM-DD ('' = sin límite). */
+  from: string;
+  to: string;
+  slots: TrainSlot[];
 }
 
 export type Role = 'owner' | 'admin' | 'coach' | 'kine';
@@ -109,6 +131,8 @@ export interface PlanDoc extends BaseDoc {
   date: string;
   tStart: string;
   tEnd: string;
+  /** Cancha o lugar de la sesión. */
+  place?: string;
   /** Celdas de texto: mensual `fila_semana`, semanal `fila_día`, sesión `fila|m` y `fila|t` (desde el 2.º ejercicio de un bloque, `fila~2|t`), anual `fila_mes`. */
   cells: Record<string, string>;
   /** Filas opcionales que se agregaron: 'tec', 'tac', 's_a', 's_b', 's_c'. */
@@ -357,6 +381,6 @@ export interface TeamBackup {
   app: 'murano-voley';
   version: 2;
   exportedAt: number;
-  team: Pick<Team, 'name' | 'season' | 'categories'>;
+  team: Pick<Team, 'name' | 'season' | 'categories' | 'schedule'>;
   data: { [K in CollectionName]: CollectionMap[K][] };
 }

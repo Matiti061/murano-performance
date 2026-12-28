@@ -9,6 +9,7 @@ import type { Member, Role, Team } from '../data/types';
 import { readAll } from '../data/readAll';
 import { DEFAULT_CATEGORIES } from '../data/club';
 import { MyDataDialog } from './MyData';
+import { ScheduleSection } from './Schedule';
 import { EditorsDialog } from './plan/Permissions';
 import { OldAppDialog } from './OldAppDialog';
 import { useI18n } from '../lib/i18n';
@@ -262,6 +263,8 @@ export function SettingsScreen() {
             </div>
           )}
         </Section>
+
+        <ScheduleSection />
 
         <Section title={t('settings.preferences')}>
           <div className="stack">

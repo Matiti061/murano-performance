@@ -5,11 +5,13 @@ import type { Backend } from './backend';
 import { DEFAULT_CATEGORIES, emptyEval } from './club';
 import { cleanGamePlan } from './gameplan';
 import { readAll } from './readAll';
+import { cleanSchedule } from './schedule';
 import {
   COLLECTIONS,
   type Attendance,
   type AttendanceRecord,
   type ClubEvent,
+  type ClubSchedule,
   type CollectionMap,
   type CollectionName,
   type DocKind,
@@ -235,6 +237,7 @@ const cleaners: { [K in CollectionName]: (v: Obj) => CollectionMap[K] | null } =
       date: isValidISO(v.date) ? (v.date as string) : '',
       tStart: /^\d{2}:\d{2}$/.test(s(v.tStart)) ? s(v.tStart) : '',
       tEnd: /^\d{2}:\d{2}$/.test(s(v.tEnd)) ? s(v.tEnd) : '',
+      ...(s(v.place) ? { place: s(v.place, 60) } : {}),
       cells: cleanCells(v.cells),
       rows,
       draw,
@@ -349,14 +352,14 @@ const cleaners: { [K in CollectionName]: (v: Obj) => CollectionMap[K] | null } =
 };
 
 export function buildBackup(
-  team: { name: string; season?: string; categories: string[] },
+  team: { name: string; season?: string; categories: string[]; schedule?: ClubSchedule },
   data: { [K in CollectionName]: CollectionMap[K][] },
 ): TeamBackup {
   return {
     app: 'murano-voley',
     version: 2,
     exportedAt: Date.now(),
-    team: { name: team.name, season: team.season, categories: team.categories },
+    team: { name: team.name, season: team.season, categories: team.categories, schedule: team.schedule },
     data,
   };
 }
@@ -381,11 +384,12 @@ export function parseBackup(text: string): TeamBackup {
       .filter(Boolean);
   }
   const categories = strList(teamRaw.categories, 60);
+  const schedule = cleanSchedule(teamRaw.schedule);
   return {
     app: 'murano-voley',
     version: 2,
     exportedAt: num(raw.exportedAt, 0, 1e14) ?? Date.now(),
-    team: { name: str(teamRaw.name, 100) || 'Club', season: str(teamRaw.season, 40), categories: categories.length ? categories : DEFAULT_CATEGORIES },
+    team: { name: str(teamRaw.name, 100) || 'Club', season: str(teamRaw.season, 40), categories: categories.length ? categories : DEFAULT_CATEGORIES, ...(schedule ? { schedule } : {}) },
     data,
   };
 }
@@ -437,6 +441,7 @@ export async function addToTeam(backend: Backend, teamId: ID, backup: TeamBackup
 /** Crea un club nuevo con el contenido del respaldo (solo sin cuenta). Devuelve el id del club. */
 export async function importAsNewTeam(backend: Backend, backup: TeamBackup): Promise<ID> {
   const team = await backend.createTeam({ name: backup.team.name, season: backup.team.season, categories: backup.team.categories });
+  if (backup.team.schedule) await backend.updateTeam(team.id, { schedule: backup.team.schedule });
   for (const coll of COLLECTIONS) {
     const docs = backup.data[coll] as CollectionMap[typeof coll][];
     if (docs.length) await backend.putMany(team.id, coll, docs);

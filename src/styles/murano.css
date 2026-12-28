@@ -2310,6 +2310,9 @@ table.grid tr.addrow td {
 .calev small {
   font-size: inherit;
 }
+.calev.todo {
+  border: 1px dashed var(--text-3);
+}
 .week .calc {
   min-height: 140px;
 }
@@ -2473,6 +2476,71 @@ table.grid tr.addrow td {
 .evrow span {
   font-size: 12px;
   color: var(--text-3);
+}
+
+/* ---------- Horario de entrenamientos ---------- */
+.schd {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+.schd > :first-child,
+.schd > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 1fr 1fr 44px;
+  gap: 8px;
+  align-items: end;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.slot > .icon-btn {
+  grid-row: 1;
+  grid-column: 3;
+}
+@media (min-width: 640px) {
+  .schd {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+  .schd > :first-child {
+    grid-column: auto;
+  }
+  .slot {
+    grid-template-columns: 1.3fr 1.4fr 1fr 1fr 44px;
+    border: 0;
+    padding: 0;
+  }
+  .slot > .icon-btn {
+    grid-column: 5;
+  }
+}
+.slotro {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slotex {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.slotres {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.slotres p {
+  margin: 0 0 6px;
 }
 
 /* ---------- Wellness y análisis ---------- */

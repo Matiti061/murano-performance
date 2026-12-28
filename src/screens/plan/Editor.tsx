@@ -147,8 +147,8 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   const att = attendance.find((a) => a.sessionId === doc.id);
 
   const changeDate = (date: string) => {
-    const moved = moveSession(doc, date);
-    update((d) => moveSession(d, date));
+    const moved = moveSession(doc, date, team.schedule);
+    update((d) => moveSession(d, date, team.schedule));
     if (moved.month === doc.month && moved.week === doc.week && moved.day === doc.day) return;
     // La asistencia guarda su propia copia de la fecha
     if (att) save('attendance', { ...att, date });
@@ -156,12 +156,14 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
       (p) => p.id !== doc.id && p.kind === 'session' && !p.trash && !p.tpl && p.category === doc.category && p.month === moved.month && p.week === moved.week && p.day === moved.day,
     );
     const where = `${DAYS7[moved.day]} de la semana ${moved.week} de ${monthLabel(moved.month)}`.toLowerCase();
-    toast(other ? `La sesión se movió al ${where}. Ese día ya tenía otra sesión: quedaron las dos.` : `La sesión se movió al ${where}`, 'info');
+    const hour = moved.tStart !== doc.tStart && moved.tStart ? `, a las ${moved.tStart} según el horario` : '';
+    toast(other ? `La sesión se movió al ${where}${hour}. Ese día ya tenía otra sesión: quedaron las dos.` : `La sesión se movió al ${where}${hour}`, 'info');
   };
 
   const nObj = doc.obj.tec.length + doc.obj.tac.length + (doc.obj.text.trim() ? 1 : 0);
   const dataSummary = [
     doc.tStart && doc.tEnd ? `${doc.tStart} a ${doc.tEnd}` : doc.tStart ? `Desde las ${doc.tStart}` : 'Falta la hora',
+    doc.place,
     !doc.tpl && (nObj ? `${nObj} ${nObj === 1 ? 'objetivo' : 'objetivos'}` : 'Sin objetivos'),
   ]
     .filter(Boolean)
@@ -441,6 +443,10 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
             <label>
               Hora de término
               <input type="time" value={doc.tEnd} readOnly={ro} onChange={(e) => update((d) => ({ ...d, tEnd: e.target.value }))} />
+            </label>
+            <label>
+              Cancha
+              <input value={doc.place ?? ''} readOnly={ro} maxLength={60} autoComplete="off" placeholder="Ej.: Cancha 1" onChange={(e) => update((d) => ({ ...d, place: e.target.value }))} />
             </label>
           </>
         )}

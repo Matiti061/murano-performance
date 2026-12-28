@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertCircle, ClipboardCheck, Users } from 'lucide-react';
 import { Button, EmptyState, NumberBadge, PageHeader, Section, Segmented } from '../components/ui';
 import { useTeam } from '../data/store';
-import { computePlayerStats, teamAttendancePct } from '../data/stats';
+import { computePlayerStats, liveAttendance, teamAttendancePct } from '../data/stats';
 import { weekInfo, playerWords } from '../data/club';
 import { usePlanActions } from './plan/actions';
 import { STATUSES } from './session/AttendanceSheet';
@@ -15,7 +15,8 @@ const MAX_COLUMNS = 16;
 
 export function AttendanceOverview() {
   const { t, fmtDate } = useI18n();
-  const { category, players, docs, attendance } = useTeam();
+  const { category, players, docs, attendance: all } = useTeam();
+  const attendance = useMemo(() => liveAttendance(all, docs), [all, docs]);
   const { create } = usePlanActions();
   const sessions = useMemo(() => docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date), [docs]);
   const byDateTime = (a: { date: string; tStart: string }, b: { date: string; tStart: string }) => a.date.localeCompare(b.date) || a.tStart.localeCompare(b.tStart);

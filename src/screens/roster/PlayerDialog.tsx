@@ -7,6 +7,7 @@ import { useI18n, type TKey } from '../../lib/i18n';
 import { uid } from '../../lib/util';
 import { useTeam } from '../../data/store';
 import { playerWords } from '../../data/club';
+import { plain } from '../../data/surveyNames';
 
 export function PlayerDialog({
   open,
@@ -22,7 +23,7 @@ export function PlayerDialog({
   onSaveMany?: (p: Player[]) => void;
 }) {
   const { t } = useI18n();
-  const { category } = useTeam();
+  const { category, players } = useTeam();
   const [mode, setMode] = useState<'one' | 'many'>('one');
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
@@ -44,14 +45,26 @@ export function PlayerDialog({
     setBulk('');
   }, [open, player]);
 
-  const parsedBulk = bulk
+  const lines = bulk
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
       const m = line.match(/^(\d{1,2})[\s.\-–)]+(.+)$/);
       return m ? { number: Number(m[1]), name: m[2].trim() } : { number: undefined, name: line };
-    });
+    })
+    .map((x) => ({ ...x, name: x.name.replace(/\s+/g, ' ') }));
+  const known = new Set(players.map((p) => plain(p.name)));
+  const repeated: string[] = [];
+  const parsedBulk = lines.filter((x) => {
+    const k = plain(x.name);
+    if (known.has(k)) {
+      repeated.push(x.name);
+      return false;
+    }
+    known.add(k);
+    return true;
+  });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -111,6 +124,7 @@ export function PlayerDialog({
           <>
             <TextArea label={t('roster.bulkLabel')} value={bulk} onChange={setBulk} rows={8} placeholder={'1 Ana García\n7 Lucía Pérez\n12 Sofía Díaz'} />
             <p className="muted small">{t('roster.bulkHint')}</p>
+            {repeated.length > 0 && <p className="small notice">Ya están y no se repiten: {repeated.join(', ')}</p>}
           </>
         ) : (
           <>

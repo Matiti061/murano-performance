@@ -8,6 +8,12 @@ export function sessionMinutes(s: Pick<PlanDoc, 'cells'>): number {
 
 export const PRESENT: AttendanceStatus[] = ['P', 'L', 'I'];
 
+/** Asistencia de las sesiones vigentes: la de una sesión en la papelera no cuenta (vuelve si se restaura). */
+export function liveAttendance(attendance: Attendance[], docs: PlanDoc[]): Attendance[] {
+  const out = new Set(docs.filter((p) => p.trash).map((p) => p.id));
+  return out.size ? attendance.filter((a) => !out.has(a.sessionId)) : attendance;
+}
+
 export interface PlayerStats {
   total: number;
   counts: Record<AttendanceStatus, number>;

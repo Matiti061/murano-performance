@@ -3,7 +3,8 @@ import type { Account, Backend } from './backend';
 import { cloudAvailable } from './firebaseConfig';
 import { requestPersistentStorage } from './idb';
 import { LocalBackend } from './local';
-import { DEFAULT_CATEGORIES } from './club';
+import { DEFAULT_CATEGORIES, svIsOpen } from './club';
+import { todayISO } from '../lib/util';
 import {
   BY_CATEGORY,
   COLLECTIONS,
@@ -232,6 +233,8 @@ interface TeamCtx extends TeamCollections {
   canEdit(p: PlanDoc): boolean;
   /** Eliminar o restaurar: solo quien está a cargo. */
   canRemove(p: PlanDoc): boolean;
+  /** Lo que espera algo de mí: por revisar (supervisor) o con cambios pedidos (mis planificaciones). */
+  pending: PlanDoc[];
   /** Categorías en las que puedo trabajar. */
   myCats: string[];
   category: string;
@@ -330,20 +333,38 @@ export function TeamProvider({
     return () => unsubs.forEach((u) => u());
   }, [backend, team.id]);
 
-  // Encuestas publicadas con versiones anteriores: se les quitan los nombres a todas las del club
+  // Revisión: se mira todo el club, no solo la categoría elegida
+  const [review, setReview] = useState<PlanDoc[]>([]);
+  useEffect(() => {
+    setReview([]);
+    return backend.watchStatus?.(team.id, ['enviada', 'en_revision', 'requiere_modificaciones'], setReview);
+  }, [backend, team.id]);
+  const uidMe = account?.uid;
+  const pending = useMemo(
+    () =>
+      review
+        .filter((p) => !p.trash && !p.tpl && (p.status === 'requiere_modificaciones' ? p.createdBy === uidMe : supervisor))
+        .sort((a, b) => a.updatedAt - b.updatedAt),
+    [review, supervisor, uidMe],
+  );
+
+  // Encuestas de todo el club: a las de versiones anteriores se les quitan los nombres, y las de
+  // días que ya pasaron se cierran (el link deja de recibir respuestas y de mostrar el plantel)
   useEffect(() => {
     if (!backend.maskSurvey) return;
+    const today = todayISO();
     const tried = new Set<ID>();
     return backend.watch(
       team.id,
       'surveys',
       (list) => {
         for (const s of list) {
-          if (s.masked || tried.has(s.id)) continue;
+          const expired = s.open && !svIsOpen(s, today);
+          if ((s.masked && !expired) || tried.has(s.id)) continue;
           tried.add(s.id);
-          backend
-            .maskSurvey!(s.id)
-            .then(() => backend.put(team.id, 'surveys', { ...s, masked: true }))
+          (s.masked ? Promise.resolve() : backend.maskSurvey!(s.id))
+            .then(() => (expired ? backend.setSurveyOpen?.(s.id, false, {}) : undefined))
+            .then(() => backend.put(team.id, 'surveys', { ...s, masked: true, open: s.open && !expired }))
             .catch(() => {
               /* sin conexión: se intenta de nuevo la próxima vez que se abra la app */
             });
@@ -418,6 +439,7 @@ export function TeamProvider({
       staff,
       supervisor,
       ...perms,
+      pending,
       myCats,
       category,
       setCategory,
@@ -428,7 +450,7 @@ export function TeamProvider({
       saveMany,
       remove,
     }),
-    [data, team, members, role, staff, supervisor, perms, myCats, category, setCategory, me, setMe, loadedSet, membersReady, save, saveMany, remove],
+    [data, team, members, role, staff, supervisor, perms, pending, myCats, category, setCategory, me, setMe, loadedSet, membersReady, save, saveMany, remove],
   );
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

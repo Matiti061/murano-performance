@@ -1,4 +1,4 @@
-import type { CollectionMap, CollectionName, ID, Member, Survey, Team, WellnessResponse } from './types';
+import type { CollectionMap, CollectionName, ID, Member, PlanDoc, PlanStatus, Survey, Team, WellnessResponse } from './types';
 
 export type Unsub = () => void;
 
@@ -17,6 +17,8 @@ export interface PublicSurvey {
   date: string;
   kinds: Survey['kinds'];
   open: boolean;
+  /** Reabierta después de su fecha: ya no se cierra sola. */
+  late?: boolean;
   /** id del jugador → nombre. Vacío si no hay plantel o la encuesta está cerrada: el link es público. */
   roster: Record<ID, string>;
 }
@@ -50,6 +52,8 @@ export interface Backend {
   remove<K extends CollectionName>(teamId: ID, coll: K, id: ID): Promise<void>;
 
   // Solo nube
+  /** Observa las planificaciones de todo el club que están en alguno de estos estados de revisión. */
+  watchStatus?(teamId: ID, status: PlanStatus[], cb: (docs: PlanDoc[]) => void): Unsub;
   /** Lee una colección completa desde el servidor, sin usar la copia guardada en el dispositivo. Falla sin conexión. */
   list?<K extends CollectionName>(teamId: ID, coll: K): Promise<CollectionMap[K][]>;
   joinTeam?(code: string): Promise<ID>;
@@ -63,7 +67,7 @@ export interface Backend {
   /** Quita la lista de nombres de una encuesta publicada con una versión anterior. */
   maskSurvey?(token: string): Promise<void>;
   /** Abre o cierra. Al cerrar se quita el plantel del link; al abrir se vuelve a publicar. */
-  setSurveyOpen?(token: string, open: boolean, roster: Record<ID, string>): Promise<void>;
+  setSurveyOpen?(token: string, open: boolean, roster: Record<ID, string>, late?: boolean): Promise<void>;
   deleteSurvey?(token: string): Promise<void>;
   watchResponses?(token: string, cb: (list: WellnessResponse[]) => void, onError?: (e: Error) => void): Unsub;
 }

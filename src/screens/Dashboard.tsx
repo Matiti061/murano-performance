@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { HeartPulse, Link2 } from 'lucide-react';
 import { useApp, useTeam } from '../data/store';
-import { hasContent, inUse, nextSession, svAlerts, todayLabel, playerWords } from '../data/club';
-import { teamAttendancePct } from '../data/stats';
+import { hasContent, inUse, nextSession, svAlerts, svIsOpen, todayLabel, playerWords } from '../data/club';
+import { liveAttendance, teamAttendancePct } from '../data/stats';
 import { addDays, todayISO } from '../lib/util';
 import { navigate } from '../lib/router';
 import { Button } from '../components/ui';
@@ -19,7 +19,7 @@ export function Dashboard() {
   const active = players.filter((p) => p.active);
   const today = todayISO();
   const att30 = teamAttendancePct(
-    attendance.filter((a) => a.date >= addDays(today, -30) && a.date <= today),
+    liveAttendance(attendance, docs).filter((a) => a.date >= addDays(today, -30) && a.date <= today),
     new Set(active.map((p) => p.id)),
   );
 
@@ -83,7 +83,11 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
   const [busy, setBusy] = useState(false);
   const { list } = useResponses(surveyId);
   const survey = surveys.find((s) => s.id === surveyId);
-  const active = players.filter((p) => p.active).length;
+  const roster = players.filter((p) => p.active);
+  const active = roster.length;
+  const ids = new Set((list ?? []).map((r) => r.playerId));
+  const answered = roster.filter((p) => ids.has(p.id)).length;
+  const guests = (list?.length ?? 0) - answered;
   const alerts = list ? svAlerts(list) : [];
 
   const create = async () => {
@@ -126,8 +130,8 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
     <div className="dcard well">
       <h3>Wellness · {survey.title.replace(/^Wellness · /, '')}</h3>
       <p className="dtitle">
-        {list === null ? '…' : active ? `${list.length} de ${active} respondieron` : `${list.length} respondieron`}
-        {!survey.open && ' · cerrada'}
+        {list === null ? '…' : active ? `${answered} de ${active} respondieron${guests ? ` y ${guests} fuera del plantel` : ''}` : `${list.length} respondieron`}
+        {!svIsOpen(survey, todayISO()) && ' · cerrada'}
       </p>
       {alerts.length > 0 ? (
         <ul className="alerts">

@@ -308,6 +308,8 @@ export interface Survey extends BaseDoc {
   open: boolean;
   createdAt: number;
   createdBy?: string;
+  /** Reabierta después de su fecha: ya no se cierra sola. */
+  late?: boolean;
   /** Usa el formato actual (a las encuestas antiguas se les quita la lista de nombres). */
   masked?: boolean;
 }

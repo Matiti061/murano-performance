@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { useTeam } from '../data/store';
+import { useApp, useTeam } from '../data/store';
 import { navigate } from '../lib/router';
-import { Button } from '../components/ui';
+import { Button, Spinner } from '../components/ui';
 import { SECTIONS } from '../components/Shell';
 import { GuideDialog, guideSeen, markGuideSeen } from './Guide';
 import { MyDataDialog } from './MyData';
 import { HomeBento } from './HomeBento';
 import { NewPlanSheet } from './plan/NewPlan';
 import { ImportDialog } from './ImportDialog';
+import { PendingReviews } from './PendingReviews';
 
 /**
  * Marco de las secciones: pestañas (en el computador) y el contenido.
@@ -31,7 +32,7 @@ export function HomeFrame({
   bento?: boolean;
   children: ReactNode;
 }) {
-  const { myCats } = useTeam();
+  const { myCats, loaded } = useTeam();
   const [guide, setGuide] = useState(false);
   const [me, setMe] = useState(false);
   const [imp, setImp] = useState(false);
@@ -60,11 +61,15 @@ export function HomeFrame({
     </div>
   );
 
+  // Sin categorías, lo que se crea queda sin dueño y nadie lo ve: solo se puede mirar la biblioteca
+  if (!myCats.length && section !== 'biblioteca') return loaded ? <NoCategories /> : <Spinner />;
+
   return (
     <>
       {bento && (
         <section className="hero no-print">
           {head}
+          <PendingReviews />
           <HomeBento />
         </section>
       )}
@@ -93,11 +98,6 @@ export function HomeFrame({
               Ahora no
             </Button>
           </div>
-        </div>
-      )}
-      {!myCats.length && (
-        <div className="mwarn">
-          No tienes categorías asignadas. Pídele al supervisor que te las asigne para poder crear planificaciones.
         </div>
       )}
       {top}
@@ -129,5 +129,34 @@ export function HomeFrame({
       <ImportDialog open={imp} onClose={() => setImp(false)} />
       <NewPlanSheet open={create} onClose={() => setCreate(false)} />
     </>
+  );
+}
+
+/** Primera entrada de un entrenador: ya está en el club, pero falta que le asignen sus categorías. */
+function NoCategories() {
+  const { team, members, staff } = useTeam();
+  const { account } = useApp();
+  const admins = members.filter((m) => (m.role === 'owner' || m.role === 'admin') && m.uid !== account?.uid).map((m) => m.name);
+  return (
+    <div className="dcard nocat">
+      <h1>{staff ? 'El club no tiene categorías' : 'Falta un paso'}</h1>
+      {staff ? (
+        <p>Agrega al menos una categoría en Ajustes para empezar a planificar.</p>
+      ) : (
+        <p>
+          Ya eres parte de {team.name}. Ahora un administrador tiene que asignarte tus categorías{admins.length ? <>: escríbele a <b>{admins.join(' o a ')}</b></> : ''}. Cuando lo haga, esta
+          pantalla cambia sola.
+        </p>
+      )}
+      <div className="dbtns">
+        {staff ? (
+          <Button variant="accent" onClick={() => navigate('ajustes')}>
+            Ir a Ajustes
+          </Button>
+        ) : (
+          <Button onClick={() => navigate('biblioteca')}>Mientras tanto, ver la biblioteca</Button>
+        )}
+      </div>
+    </div>
   );
 }

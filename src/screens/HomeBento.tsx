@@ -6,6 +6,7 @@ import { CategoryPicker } from '../components/Shell';
 import { QuickBoard } from '../components/QuickBoard';
 import { navigate } from '../lib/router';
 import { plural } from '../lib/util';
+import { attendanceSummary } from '../data/stats';
 import type { PlanDoc } from '../data/types';
 import { usePlanActions } from './plan/actions';
 import { TemplateChooser } from './plan/NewPlan';
@@ -124,8 +125,11 @@ function NextRow({ next, today }: { next: PlanDoc; today: string }) {
   const tomorrow = next.date === isoDate(addDaysD(new Date(`${today}T00:00`), 1));
   const min = dayMins(next.cells).total;
   const goals = [...next.obj.tec, ...next.obj.tac];
-  const marked = Object.keys(attendance.find((a) => a.sessionId === next.id)?.records ?? {}).length;
-  const active = players.filter((p) => p.active).length;
+  const roster = players.filter((p) => p.active).map((p) => p.id);
+  const att = attendanceSummary(
+    attendance.find((a) => a.sessionId === next.id),
+    roster,
+  );
   return (
     <div className="bt-next">
       <button type="button" onClick={() => navigate(`p/${next.id}`)}>
@@ -151,7 +155,7 @@ function NextRow({ next, today }: { next: PlanDoc; today: string }) {
             </button>
           )}
           <button type="button" onClick={() => navigate(`p/${next.id}/asistencia`)}>
-            <ClipboardCheck size={18} aria-hidden /> Asistencia{marked ? ` ${marked}/${active}` : ''}
+            <ClipboardCheck size={18} aria-hidden /> Asistencia{att.marked ? ` ${att.present}/${roster.length}` : ''}
           </button>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../../components/ui';
 import { useApp, useTeam } from '../../data/store';
-import { STATUS_LABEL } from '../../data/club';
+import { hasContent, STATUS_LABEL } from '../../data/club';
+import { trainSteps } from '../../data/steps';
 import type { PlanComment, PlanDoc, PlanStatus } from '../../data/types';
 import { uid } from '../../lib/util';
 import { StatusBadge } from '../Home';
@@ -48,6 +49,10 @@ export function ReviewBar({ doc, onChange }: { doc: PlanDoc; onChange: (fn: (d: 
     if (next === 'requiere_modificaciones' && !text.trim()) {
       setOpen(true);
       setErr('Escribe en Observaciones qué hay que modificar.');
+      return;
+    }
+    if (next === 'enviada' && !(doc.kind === 'session' ? trainSteps(doc).length : hasContent(doc))) {
+      setErr(doc.kind === 'session' ? 'Todavía no tiene ejercicios. Agrega al menos uno antes de enviarla.' : 'Todavía está vacía. Escribe algo antes de enviarla.');
       return;
     }
     push({ text: text.trim(), status: next }, next);

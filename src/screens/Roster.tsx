@@ -3,7 +3,7 @@ import { ChevronRight, UserPlus, Users } from 'lucide-react';
 import { Button, EmptyState, NumberBadge, PageHeader, Segmented } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { useTeam } from '../data/store';
-import { computePlayerStats } from '../data/stats';
+import { computePlayerStats, liveAttendance } from '../data/stats';
 import type { Position } from '../data/types';
 import { POSITIONS } from '../data/templates';
 import { useI18n, type TKey } from '../lib/i18n';
@@ -19,7 +19,7 @@ export function Roster() {
   const [sortBy, setSortBy] = useState<'number' | 'position'>('number');
   const [adding, setAdding] = useState(false);
 
-  const stats = useMemo(() => computePlayerStats(players, attendance, sessions), [players, attendance, sessions]);
+  const stats = useMemo(() => computePlayerStats(players, liveAttendance(attendance, sessions), sessions), [players, attendance, sessions]);
   const list = useMemo(() => {
     const posIndex = (p: Position) => POSITIONS.indexOf(p);
     return players

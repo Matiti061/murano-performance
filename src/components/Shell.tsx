@@ -57,14 +57,14 @@ export const SECTIONS: Section[] = [
 
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Administrador',
-  admin: 'Supervisor',
+  admin: 'Administrador',
   kine: 'Kinesiólogo',
   coach: 'Entrenador',
 };
 
 export function Shell({ route, children }: { route: string[]; children: ReactNode }) {
   const { backend, account } = useApp();
-  const { category, role } = useTeam();
+  const { category, role, myCats, pending } = useTeam();
   const online = useOnline();
   const [catOpen, setCatOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -120,10 +120,10 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
       </main>
 
       <nav className="bnav no-print" aria-label="Menú principal">
-        <BnItem icon={House} label="Inicio" on={active(['', 'carpetas', 'mes', 'p'])} onClick={() => navigate('')} />
+        <BnItem icon={House} label="Inicio" badge={pending.length} on={active(['', 'carpetas', 'mes', 'p'])} onClick={() => navigate('')} />
         <BnItem icon={BookOpen} label="Biblioteca" on={active(['biblioteca'])} onClick={() => navigate('biblioteca')} />
         <div className="bnf">
-          <button type="button" aria-label="Crear: sesión, mensual, partido o evento" onClick={() => setNewOpen(true)}>
+          <button type="button" aria-label="Crear: sesión, mensual, partido o evento" disabled={!myCats.length} onClick={() => setNewOpen(true)}>
             <Plus size={24} aria-hidden />
           </button>
           <span>Nueva</span>
@@ -203,11 +203,16 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
   );
 }
 
-function BnItem({ icon: Icon, label, on, onClick }: { icon: LucideIcon; label: string; on: boolean; onClick: () => void }) {
+function BnItem({ icon: Icon, label, on, badge, onClick }: { icon: LucideIcon; label: string; on: boolean; badge?: number; onClick: () => void }) {
   return (
     <button type="button" className={`bn ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined} onClick={onClick}>
       <Icon size={26} strokeWidth={1.6} aria-hidden />
       {label}
+      {Boolean(badge) && (
+        <i className="bn-badge" aria-label={`${badge} ${badge === 1 ? 'pendiente' : 'pendientes'}`}>
+          {badge}
+        </i>
+      )}
     </button>
   );
 }

@@ -240,7 +240,7 @@ export function ExerciseDialog({ draft, onClose, onSaved }: { draft: Exercise | 
 
   const ok = () => {
     if (!x.name.trim()) return setErr('Escribe el nombre del ejercicio.');
-    if (!x.fundamento) return setErr('Elige la categoría del ejercicio.');
+    if (!x.fundamento) return setErr('Elige el fundamento.');
     if (x.link && !/^https?:\/\//i.test(x.link)) return setErr('El enlace debe comenzar con http:// o https://');
     const out: Exercise = { ...x, id: x.base ? uid() : x.id, base: undefined, name: x.name.trim(), ownerUid: x.ownerUid ?? account?.uid };
     save('exercises', out);
@@ -274,7 +274,7 @@ export function ExerciseDialog({ draft, onClose, onSaved }: { draft: Exercise | 
           </label>
           <div className="exrow">
             <label className="fld">
-              Categoría del ejercicio *
+              Fundamento *
               <select value={x.fundamento} onChange={(e) => set({ fundamento: e.target.value })}>
                 <option value="">Elegir…</option>
                 {LIB_FUND.map((o) => (

@@ -1,12 +1,13 @@
 import { Copy, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { surveyRoster } from '../../data/surveyNames';
-import { SV_COMMENT, svAlerts, svAnswer, svAvg, svLevel, svQuestions, svSummary, playerWords } from '../../data/club';
+import { SV_COMMENT, svAlerts, svAnswer, svAvg, svDaily, svIsOpen, svLevel, svQuestions, svSummary, playerWords } from '../../data/club';
 import type { Survey } from '../../data/types';
 import { Bars } from '../../components/Charts';
 import { Button, Spinner } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
-import { downloadText } from '../../lib/util';
+import { withSignal } from '../../lib/signal';
+import { downloadText, todayISO } from '../../lib/util';
 import { shareSurvey, surveyUrl, useResponses } from './api';
 
 /** Resultados de una encuesta: promedios, alertas, quién falta y respuestas. */
@@ -24,11 +25,18 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
   const missing = roster.filter((p) => !answered.has(p.id));
   const alerts = list ? svAlerts(list) : [];
   const url = surveyUrl(survey.id);
+  const isOpen = svIsOpen(survey, todayISO());
+  // Quien responde sin estar en el plantel no cuenta para «cuántas faltan»
+  const inRoster = roster.length - missing.length;
+  const guests = (list?.length ?? 0) - inRoster;
 
   const toggle = async () => {
+    const open = !isOpen;
+    const late = open && svDaily(survey) && survey.date < todayISO();
+    const done = () => save('surveys', { ...survey, open, late });
     try {
-      await backend?.setSurveyOpen?.(survey.id, !survey.open, surveyRoster(roster));
-      save('surveys', { ...survey, open: !survey.open });
+      await withSignal(async () => backend?.setSurveyOpen?.(survey.id, open, surveyRoster(roster), late), done);
+      done();
     } catch {
       toast('No se pudo cambiar. Revisa tu conexión.', 'error');
     }
@@ -36,8 +44,9 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
   const del = async () => {
     if (!(await confirm({ title: 'Eliminar encuesta', text: `Se borran «${survey.title}» y todas sus respuestas. No se puede deshacer.`, confirmLabel: 'Eliminar', danger: true }))) return;
     try {
-      await backend?.deleteSurvey?.(survey.id);
-    } catch {
+      await withSignal(async () => backend?.deleteSurvey?.(survey.id), () => remove('surveys', survey.id));
+    } catch (e) {
+      if ((e as { code?: string }).code === 'offline') return toast('No se pudo eliminar. Revisa tu conexión.', 'error');
       /* si no existe el documento público, igual se quita de la lista */
     }
     remove('surveys', survey.id);
@@ -76,8 +85,8 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
           </Button>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button size="sm" icon={survey.open ? Lock : LockOpen} onClick={toggle}>
-            {survey.open ? 'Cerrar encuesta' : 'Reabrir encuesta'}
+          <Button size="sm" icon={isOpen ? Lock : LockOpen} onClick={toggle}>
+            {isOpen ? 'Cerrar encuesta' : 'Reabrir encuesta'}
           </Button>
           {!compact && (
             <>
@@ -102,8 +111,9 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
             <div>
               <small>Respondieron</small>
               <b>
-                {roster.length ? `${list.length}/${roster.length}` : list.length}
+                {roster.length ? `${inRoster}/${roster.length}` : list.length}
               </b>
+              {roster.length > 0 && guests > 0 && <em>y {guests} fuera del plantel</em>}
             </div>
             {club && (
               <div>

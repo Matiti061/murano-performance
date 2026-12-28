@@ -96,6 +96,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   const phone = useMedia('(max-width: 760px)');
   const compact = phone && doc.kind === 'session';
   const [dataOpen, setDataOpen] = useState(false);
+  const [startedNew] = useState(isNew);
   const folded = compact && !dataOpen;
   const [tplFor, setTplFor] = useState<{ kind: DocKind; ym: string; w: number; d: number } | null>(null);
   const section = doc.kind === 'session' && tab === 'asistencia' ? 'asistencia' : 'plan';
@@ -161,8 +162,9 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
   };
 
   const nObj = doc.obj.tec.length + doc.obj.tac.length + (doc.obj.text.trim() ? 1 : 0);
+  const badTime = Boolean(doc.tStart && doc.tEnd) && doc.tEnd <= doc.tStart;
   const dataSummary = [
-    doc.tStart && doc.tEnd ? `${doc.tStart} a ${doc.tEnd}` : doc.tStart ? `Desde las ${doc.tStart}` : 'Falta la hora',
+    badTime ? `Revisa la hora (${doc.tStart} a ${doc.tEnd})` : doc.tStart && doc.tEnd ? `${doc.tStart} a ${doc.tEnd}` : doc.tStart ? `Desde las ${doc.tStart}` : 'Falta la hora',
     doc.place,
     !doc.tpl && (nObj ? `${nObj} ${nObj === 1 ? 'objetivo' : 'objetivos'}` : 'Sin objetivos'),
   ]
@@ -292,9 +294,11 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
     setCell(k, prev ? `${prev}\n${text}` : text);
   };
 
+  // Mientras se arma, el botón está siempre en su lugar: si apareciera al escribir, correría los campos
+  const ready = trainSteps(doc).length > 0;
   const court =
-    doc.kind === 'session' && !doc.tpl && trainSteps(doc).length > 0 ? (
-      <Button size={compact ? 'lg' : 'sm'} variant="accent" block={compact} icon={PlayCircle} onClick={() => navigate(`p/${doc.id}/cancha`)}>
+    doc.kind === 'session' && !doc.tpl && (ready || !ro) ? (
+      <Button disabled={!ready} title={ready ? undefined : 'Se activa al escribir el primer ejercicio'} size={compact ? 'lg' : 'sm'} variant="accent" block={compact} icon={PlayCircle} onClick={() => navigate(`p/${doc.id}/cancha`)}>
         En la cancha
       </Button>
     ) : null;
@@ -442,7 +446,8 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
             </label>
             <label>
               Hora de término
-              <input type="time" value={doc.tEnd} readOnly={ro} onChange={(e) => update((d) => ({ ...d, tEnd: e.target.value }))} />
+              <input type="time" value={doc.tEnd} readOnly={ro} aria-invalid={badTime} onChange={(e) => update((d) => ({ ...d, tEnd: e.target.value }))} />
+              {badTime && <em className="dtxt bad">Tiene que ser después de la hora de inicio.</em>}
             </label>
             <label>
               Cancha
@@ -452,7 +457,7 @@ function EditorBody({ doc, update, tab, isNew }: { doc: PlanDoc; update: (fn: (d
         )}
       </section>
 
-      {isNew && <p className="hint newp no-print">Sesión nueva: se guarda sola apenas escribas algo.</p>}
+      {startedNew && <p className="hint newp no-print">Sesión nueva: se guarda sola apenas escribas algo.</p>}
       {compact && section === 'plan' && court && <div className="courtgo no-print">{court}</div>}
 
       {/* Pestañas y acciones */}

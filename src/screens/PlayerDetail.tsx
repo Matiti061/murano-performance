@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Button, NumberBadge, PageHeader, Section } from '../components/ui';
 import { useFeedback } from '../components/feedback';
 import { useTeam } from '../data/store';
-import { computePlayerStats } from '../data/stats';
+import { computePlayerStats, liveAttendance } from '../data/stats';
 import { useI18n, type TKey } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { PlayerDialog } from './roster/PlayerDialog';
@@ -17,7 +17,7 @@ export function PlayerDetail({ id }: { id: string }) {
   const { toast, confirm } = useFeedback();
   const [editing, setEditing] = useState(false);
   const player = players.find((p) => p.id === id);
-  const stats = useMemo(() => (player ? computePlayerStats([player], attendance, sessions).get(player.id) : undefined), [player, attendance, sessions]);
+  const stats = useMemo(() => (player ? computePlayerStats([player], liveAttendance(attendance, sessions), sessions).get(player.id) : undefined), [player, attendance, sessions]);
 
   if (!player || !stats) return <NotFound />;
 

@@ -4,7 +4,7 @@ import { Modal } from '../../components/Modal';
 import { Button } from '../../components/ui';
 import { useTeam } from '../../data/store';
 import { blankEvent, DAYS7, monthWeeks, weekInfo, weekRange, ymNow } from '../../data/club';
-import type { ClubEvent, DocKind } from '../../data/types';
+import type { ClubEvent, DocKind, PlanDoc } from '../../data/types';
 import { useFeedback } from '../../components/feedback';
 import { navigate } from '../../lib/router';
 import { todayISO } from '../../lib/util';
@@ -176,7 +176,13 @@ export function NewPlanDialog({
 /** Crear en blanco o desde una plantilla guardada. */
 export function TemplateChooser({ target, onClose }: { target: { kind: DocKind; ym: string; w: number; d: number } | null; onClose: () => void }) {
   const { create, templates } = usePlanActions();
-  const { remove, canRemove } = useTeam();
+  const { remove, canRemove, save } = useTeam();
+  const { toast, confirm } = useFeedback();
+  const drop = async (t: PlanDoc) => {
+    if (!(await confirm({ title: 'Eliminar plantilla', text: `«${t.name}» se borra. Las planificaciones que creaste con ella no cambian.`, confirmLabel: 'Eliminar plantilla', danger: true }))) return;
+    remove('docs', t.id);
+    toast('Plantilla eliminada', 'info', { label: 'Deshacer', run: () => save('docs', t) });
+  };
   const list = target ? templates(target.kind) : [];
   const label = target ? { month: 'mensual', week: 'semanal', session: 'sesión', year: 'plan anual', match: 'plan de juego' }[target.kind] : '';
   return (
@@ -205,8 +211,8 @@ export function TemplateChooser({ target, onClose }: { target: { kind: DocKind; 
               {t.name}
             </Button>
             {canRemove(t) && (
-              <Button variant="danger" size="md" onClick={() => remove('docs', t.id)} aria-label={`Quitar ${t.name}`}>
-                Quitar
+              <Button variant="danger" size="md" onClick={() => void drop(t)} aria-label={`Eliminar ${t.name}`}>
+                Eliminar
               </Button>
             )}
           </div>

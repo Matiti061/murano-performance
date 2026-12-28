@@ -48,7 +48,7 @@ import {
 } from 'firebase/firestore';
 import { AppError, type Account, type Backend, type PublicSurvey, type TeamInput, type Unsub } from './backend';
 import { firebaseConfig } from './firebaseConfig';
-import { type CollectionMap, type CollectionName, type ID, type Member, type Team, type WellnessResponse } from './types';
+import { type CollectionMap, type CollectionName, type ID, type Member, type PlanDoc, type PlanStatus, type Team, type WellnessResponse } from './types';
 import { inviteCode } from '../lib/util';
 
 let app: FirebaseApp | undefined;
@@ -331,6 +331,14 @@ export class CloudBackend implements Backend {
     );
   }
 
+  watchStatus(teamId: ID, status: PlanStatus[], cb: (docs: PlanDoc[]) => void): Unsub {
+    return watchWithRetry<QuerySnapshot>(
+      query(collection(this.db, 'teams', teamId, 'docs'), where('status', 'in', status)),
+      (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as PlanDoc), id: d.id }))),
+      () => cb([]),
+    );
+  }
+
   async list<K extends CollectionName>(teamId: ID, coll: K): Promise<CollectionMap[K][]> {
     const snap = await getDocsFromServer(collection(this.db, 'teams', teamId, coll));
     return snap.docs.map((d) => ({ ...(d.data() as CollectionMap[K]), id: d.id }));
@@ -373,9 +381,9 @@ export class CloudBackend implements Backend {
     if ((await getDoc(ref)).data()?.players) await updateDoc(ref, { roster: {}, players: deleteField() });
   }
 
-  async setSurveyOpen(token: string, open: boolean, roster: Record<ID, string>) {
+  async setSurveyOpen(token: string, open: boolean, roster: Record<ID, string>, late = false) {
     // updateDoc reemplaza la lista completa (setDoc con merge la mezclaría con la anterior)
-    await updateDoc(doc(this.db, 'wellness', token), { open, roster: open ? roster : {}, updatedAt: Date.now() });
+    await updateDoc(doc(this.db, 'wellness', token), { open, late, roster: open ? roster : {}, updatedAt: Date.now() });
   }
 
   async deleteSurvey(token: string) {

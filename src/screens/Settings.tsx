@@ -8,6 +8,7 @@ import { copyLocalTeam, localTeams } from '../data/migrate';
 import type { Member, Role, Team } from '../data/types';
 import { readAll } from '../data/readAll';
 import { DEFAULT_CATEGORIES } from '../data/club';
+import { plain } from '../data/surveyNames';
 import { MyDataDialog } from './MyData';
 import { ScheduleSection } from './Schedule';
 import { EditorsDialog } from './plan/Permissions';
@@ -41,8 +42,34 @@ export function SettingsScreen() {
   }, [isCloud]);
 
   const { draft, update } = useEditableDoc<Team>(team.team, (d) =>
-    backend.updateTeam(d.id, { name: d.name.trim() || team.team.name, season: d.season, categories: d.categories }).catch((e) => toast(t(errorKey(e)), 'error')),
+    backend.updateTeam(d.id, { name: d.name.trim() || team.team.name, season: d.season }).catch((e) => toast(t(errorKey(e)), 'error')),
   );
+
+  /** Cambia las categorías del club. Afecta a todos los entrenadores, así que siempre se puede deshacer. */
+  const setCategories = async (next: string[], done: string) => {
+    const before = team.team.categories;
+    const put = (categories: string[]) => backend.updateTeam(team.team.id, { categories }).catch((e) => toast(t(errorKey(e)), 'error'));
+    void put(next);
+    toast(done, 'info', { label: 'Deshacer', run: () => void put(before) });
+  };
+  const hidden = 'Sus planificaciones, su plantel y su asistencia no se borran, pero nadie los verá hasta que la agregues de nuevo con el mismo nombre.';
+  const dropCategory = async (c: string) => {
+    if (await confirm({ title: `¿Quitar «${c}» del club?`, text: `Deja de aparecer para todos los entrenadores. ${hidden}`, confirmLabel: 'Quitar categoría', danger: true }))
+      void setCategories(team.team.categories.filter((x) => x !== c), `Se quitó «${c}»`);
+  };
+  const addCategory = () => {
+    const c = newCat.replace(/\s+/g, ' ').trim();
+    if (!c) return;
+    const same = team.team.categories.find((x) => plain(x) === plain(c));
+    if (same) return toast(`Esa categoría ya está: «${same}»`, 'info');
+    void setCategories([...team.team.categories, c], `Se agregó «${c}»`);
+    setNewCat('');
+  };
+  const resetCategories = async () => {
+    const lost = team.team.categories.filter((c) => !DEFAULT_CATEGORIES.includes(c));
+    if (!lost.length || (await confirm({ title: '¿Usar las categorías del club?', text: `Se quitan: ${lost.join(', ')}. ${hidden}`, confirmLabel: 'Usar las del club', danger: true })))
+      void setCategories(DEFAULT_CATEGORIES, 'Se cargaron las categorías del club');
+  };
 
   const members = useMemo(() => [...team.members].sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.name.localeCompare(b.name))), [team.members]);
 
@@ -178,13 +205,13 @@ export function SettingsScreen() {
                 </Field>
               </div>
               <div>
-                <p className="field-label">Categorías del club ({draft.categories.length})</p>
+                <p className="field-label">Categorías del club ({team.team.categories.length})</p>
                 <div className="chips" style={{ margin: '6px 0' }}>
-                  {draft.categories.map((c) => (
+                  {team.team.categories.map((c) => (
                     <span key={c} className="chip">
                       {c}
                       {canAdmin && (
-                        <button type="button" className="rowx" style={{ float: 'none', fontSize: 15 }} aria-label={`Quitar ${c}`} onClick={() => update((d) => ({ ...d, categories: d.categories.filter((x) => x !== c) }))}>
+                        <button type="button" className="chipx" aria-label={`Quitar ${c}`} onClick={() => void dropCategory(c)}>
                           ×
                         </button>
                       )}
@@ -194,17 +221,11 @@ export function SettingsScreen() {
                 {canAdmin && (
                   <div className="row-actions">
                     <input className="input" style={{ flex: '1 1 180px', width: 'auto' }} value={newCat} maxLength={40} placeholder="Nueva categoría, ej. U13 Mixto" onChange={(e) => setNewCat(e.target.value)} />
-                    <Button
-                      onClick={() => {
-                        const c = newCat.trim();
-                        if (c && !draft.categories.includes(c)) update((d) => ({ ...d, categories: [...d.categories, c] }));
-                        setNewCat('');
-                      }}
-                    >
+                    <Button onClick={addCategory} disabled={!newCat.trim()}>
                       Agregar
                     </Button>
-                    {draft.categories.join() !== DEFAULT_CATEGORIES.join() && (
-                      <Button variant="ghost" onClick={() => update((d) => ({ ...d, categories: DEFAULT_CATEGORIES }))}>
+                    {team.team.categories.join() !== DEFAULT_CATEGORIES.join() && (
+                      <Button variant="ghost" onClick={() => void resetCategories()}>
                         Usar las del club
                       </Button>
                     )}

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { HeartPulse } from 'lucide-react';
+import { ChevronLeft, ChevronRight, HeartPulse } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import { Button, EmptyState } from '../../components/ui';
 import { useFeedback } from '../../components/feedback';
 import { useApp, useTeam } from '../../data/store';
-import { SV_KIND, SV_NEW, playerWords } from '../../data/club';
+import { SV_KIND, SV_NEW, playerWords, svIsOpen } from '../../data/club';
 import type { WellnessKind } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { todayISO } from '../../lib/util';
@@ -12,11 +12,15 @@ import { HomeFrame } from '../HomeFrame';
 import { shareSurvey, useCreateSurvey } from './api';
 import { SurveyResults } from './Results';
 
+const PAGE = 12;
+
 /** Encuestas por link (wellness, autoevaluación y opinión del entrenamiento). */
 export function WellnessScreen({ token }: { token?: string }) {
   const { backend } = useApp();
   const { surveys, category } = useTeam();
   const [creating, setCreating] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const today = todayISO();
   const list = [...surveys].sort((a, b) => b.createdAt - a.createdAt);
   const sel = list.find((s) => s.id === token);
 
@@ -53,19 +57,39 @@ export function WellnessScreen({ token }: { token?: string }) {
                 </Button>
               }
             />
+          ) : sel ? (
+            <>
+              <button type="button" className="sback" onClick={() => navigate('wellness')}>
+                <ChevronLeft size={18} aria-hidden /> Todas las encuestas
+              </button>
+              <SurveyResults key={sel.id} survey={sel} onDeleted={() => navigate('wellness', { replace: true })} />
+            </>
           ) : (
-            <div className="svl" role="list">
-              {list.map((s) => (
-                <button key={s.id} type="button" role="listitem" className={`svi ${s.id === token ? 'on' : ''}`} onClick={() => navigate(`wellness/${s.id}`, { replace: Boolean(token) })}>
-                  <b>{s.title}</b>
-                  <small>
-                    {s.date ? new Date(`${s.date}T00:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' }) : ''} · {s.open ? 'abierta' : 'cerrada'}
-                  </small>
-                </button>
-              ))}
-            </div>
+            <>
+              <ul className="svl">
+                {list.slice(0, shown).map((s) => {
+                  const open = svIsOpen(s, today);
+                  return (
+                    <li key={s.id}>
+                      <button type="button" className="svi" onClick={() => navigate(`wellness/${s.id}`)}>
+                        <span>
+                          <b>{s.title}</b>
+                          <small>{s.date ? new Date(`${s.date}T00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sin fecha'}</small>
+                        </span>
+                        <span className={`chip ${open ? 'ok' : ''}`}>{open ? 'Abierta' : 'Cerrada'}</span>
+                        <ChevronRight size={18} aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {list.length > shown && (
+                <Button block onClick={() => setShown((n) => n + PAGE)}>
+                  Ver más antiguas ({list.length - shown})
+                </Button>
+              )}
+            </>
           )}
-          {sel ? <SurveyResults survey={sel} onDeleted={() => navigate('wellness', { replace: true })} /> : list.length > 0 && <p className="hint">Elige una encuesta para ver sus resultados.</p>}
         </>
       )}
       <NewSurveyDialog open={creating} onClose={() => setCreating(false)} />
@@ -135,7 +159,7 @@ function NewSurveyDialog({ open, onClose }: { open: boolean; onClose: () => void
         <p className="hint">{players.some((p) => p.active)
             ? `Cada ${playerWords(category).one} escribe su nombre y lo elige del plantel de ${category}.`
             : `Cada ${playerWords(category).one} escribe su nombre. Si cargas el plantel de ${category}, podrá elegirlo.`}{' '}
-          El link no pide contraseña: compártelo solo con tu equipo y ciérralo al terminar.</p>
+          El link no pide contraseña: compártelo solo con tu equipo. El de wellness se cierra solo al terminar el día.</p>
         {err && (
           <p className="form-error" role="alert">
             {err}

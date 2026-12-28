@@ -528,7 +528,8 @@ export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, 
   p.month = ym;
   p.week = w;
   p.day = d;
-  p.coach = top?.coach || coach;
+  // La sesión es de quien la crea, aunque la mensual sea de otro entrenador
+  p.coach = coach || top?.coach || '';
   p.season = top?.season || ym.slice(0, 4);
   p.year = ym.slice(0, 4);
   if (kind === 'month') p.name = `${monthLabel(ym)} · ${cat}`;
@@ -922,6 +923,10 @@ export const SV_KIND: Record<WellnessKind, string> = {
 };
 /** Tipos de pregunta que se pueden elegir al crear un link. */
 export const SV_NEW: WellnessKind[] = ['club', 'auto', 'opinion'];
+/** El wellness es de un día: al terminar su fecha se cierra, salvo que se reabra a propósito. */
+export const svDaily = (s: { kinds: WellnessKind[]; date: string }) => Boolean(s.date) && s.kinds.every((k) => k === 'club' || k === 'wellness');
+export const svIsOpen = (s: { kinds: WellnessKind[]; date: string; open: boolean; late?: boolean }, today: string) => s.open && (Boolean(s.late) || !svDaily(s) || s.date >= today);
+
 export const svQuestions = (kinds: WellnessKind[]) => SV_Q.filter((q) => kinds.includes(q.kind));
 
 /** Lo que respondió, en palabras (o el número, en las preguntas de escala). */

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp, useTeam } from '../../data/store';
 import { matchResponses, surveyRoster } from '../../data/surveyNames';
 import type { Survey, WellnessKind, WellnessResponse } from '../../data/types';
+import { withSignal } from '../../lib/signal';
 import { uid } from '../../lib/util';
 
 /** Link público de la encuesta (lo que se comparte por WhatsApp). */
@@ -51,7 +52,7 @@ export function useCreateSurvey() {
         masked: true,
         updatedAt: now,
       };
-      await backend.publishSurvey(token, {
+      const data = {
         teamId: team.id,
         teamName: team.name,
         category,
@@ -60,7 +61,12 @@ export function useCreateSurvey() {
         kinds: opts.kinds,
         open: true,
         roster: surveyRoster(players.filter((p) => p.active)),
-      });
+      };
+      // Si se avisó que no se pudo y el link igual se publica después, se borra
+      await withSignal(
+        () => backend.publishSurvey!(token, data),
+        () => void backend.deleteSurvey?.(token).catch(() => {}),
+      );
       save('surveys', s);
       return s;
     },

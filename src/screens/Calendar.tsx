@@ -143,11 +143,21 @@ export function CalendarScreen() {
           })()
         : `${DAYS7[(d.getDay() + 6) % 7]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
 
-  const chip = (it: Item) => (
-    <button key={it.id} type="button" className={`calev ${it.todo ? 'todo' : ''}`} style={{ background: it.bg, color: it.fg }} title={it.sub} onClick={it.open}>
-      {it.short} {it.time && <small>{it.time}</small>}
-    </button>
-  );
+  const chip = (it: Item) => {
+    // En el mes del celular no cabe todo: el «vs» se esconde y la sesión con hora muestra solo la hora
+    const vs = /^vs\.? /i.exec(it.short)?.[0] ?? '';
+    return (
+      <button key={it.id} type="button" className={`calev ${it.todo ? 'todo' : ''} ${it.type === 'Sesión' && it.time ? 'solo-hora' : ''}`} style={{ background: it.bg, color: it.fg }} title={it.sub} onClick={it.open}>
+        {it.short && (
+          <span className="evn">
+            {vs && <span className="evvs">{vs}</span>}
+            {it.short.slice(vs.length)}
+          </span>
+        )}{' '}
+        {it.time && <small>{it.time}</small>}
+      </button>
+    );
+  };
 
   // Solo se explican los colores que se están viendo
   const first = monday(view === 'month' ? new Date(d.getFullYear(), d.getMonth(), 1) : d);

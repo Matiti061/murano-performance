@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Smartphone } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Button, TextField } from '../components/ui';
 import { Brand, LogoFull } from '../components/Logo';
 import { useApp } from '../data/store';
@@ -12,7 +12,7 @@ type Mode = 'signin' | 'signup' | 'reset';
 /** Ingreso con la misma presentación de la app del club. */
 export function AuthScreen() {
   const { t } = useI18n();
-  const { switchToLocal } = useApp();
+  const { startDemo } = useApp();
   const { toast } = useFeedback();
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
@@ -113,11 +113,11 @@ export function AuthScreen() {
           <div className="auth-divider">
             <span>{t('auth.or')}</span>
           </div>
-          <Button variant="ghost" block icon={Smartphone} onClick={switchToLocal}>
-            {t('auth.useLocal')}
+          <Button block icon={Eye} onClick={startDemo}>
+            {t('auth.demo')}
           </Button>
           <p className="hint" style={{ marginTop: 6, textAlign: 'center' }}>
-            {t('auth.localHint')}
+            {t('auth.demoHint')}
           </p>
         </div>
       </main>

@@ -38,8 +38,8 @@ export function SettingsScreen() {
   const canLeave = isCloud && !canAdmin;
   const [locals, setLocals] = useState<Team[]>([]);
   useEffect(() => {
-    if (isCloud) localTeams().then(setLocals).catch(() => setLocals([]));
-  }, [isCloud]);
+    if (isCloud && !app.demo) localTeams().then(setLocals).catch(() => setLocals([]));
+  }, [isCloud, app.demo]);
 
   const { draft, update } = useEditableDoc<Team>(team.team, (d) =>
     backend.updateTeam(d.id, { name: d.name.trim() || team.team.name, season: d.season }).catch((e) => toast(t(errorKey(e)), 'error')),
@@ -243,23 +243,29 @@ export function SettingsScreen() {
         <Section title={t('settings.share')}>
           {isCloud ? (
             <div className="stack">
-              <p className="muted small">{t('share.text')}</p>
-              <div className="invite-code" aria-label={t('team.code')}>
-                {team.team.inviteCode ?? '—'}
-              </div>
-              <div className="row-actions">
-                <Button icon={Copy} onClick={copyCode}>
-                  {t('share.copy')}
-                </Button>
-                <Button icon={Share2} variant="primary" onClick={shareCode}>
-                  {t('share.share')}
-                </Button>
-                {canAdmin && (
-                  <Button icon={RefreshCw} variant="ghost" onClick={regenerate}>
-                    {t('share.regen')}
-                  </Button>
-                )}
-              </div>
+              {app.demo ? (
+                <p className="notice">En el club real, aquí está el código para invitar a los demás entrenadores. Esta lista es de ejemplo: puedes cambiar roles y categorías.</p>
+              ) : (
+                <>
+                  <p className="muted small">{t('share.text')}</p>
+                  <div className="invite-code" aria-label={t('team.code')}>
+                    {team.team.inviteCode ?? '—'}
+                  </div>
+                  <div className="row-actions">
+                    <Button icon={Copy} onClick={copyCode}>
+                      {t('share.copy')}
+                    </Button>
+                    <Button icon={Share2} variant="primary" onClick={shareCode}>
+                      {t('share.share')}
+                    </Button>
+                    {canAdmin && (
+                      <Button icon={RefreshCw} variant="ghost" onClick={regenerate}>
+                        {t('share.regen')}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
               <Button icon={UserCheck} onClick={() => setEditorsOpen(true)}>
                 Quién puede editar mis planificaciones
               </Button>
@@ -304,70 +310,72 @@ export function SettingsScreen() {
           </div>
         </Section>
 
-        <Section title={t('settings.data')}>
-          <div className="stack">
-            <p className="muted small">{t(isCloud ? 'backup.textCloud' : 'backup.text')}</p>
-            <div className="row-actions">
-              <Button icon={Download} onClick={exportTeam}>
-                {t('backup.exportBtn')}
-              </Button>
-              {canAdmin && (
-                <Button icon={FileUp} variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-                  {t('backup.importBtn')}
+        {!app.demo && (
+          <Section title={t('settings.data')}>
+            <div className="stack">
+              <p className="muted small">{t(isCloud ? 'backup.textCloud' : 'backup.text')}</p>
+              <div className="row-actions">
+                <Button icon={Download} onClick={exportTeam}>
+                  {t('backup.exportBtn')}
                 </Button>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json,.json"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (f) void importFile(f);
-                }}
-              />
-            </div>
-            {locals.length > 0 && (
-              <>
-                <p className="muted small">{t('team.uploadText')}</p>
-                <div className="row-actions">
-                  {locals.map((x) => (
-                    <Button key={x.id} icon={CloudUpload} onClick={() => copyLocal(x)} disabled={busy}>
-                      Copiar «{x.name}» al club
-                    </Button>
-                  ))}
-                </div>
-              </>
-            )}
-            {canAdmin && (
-              <>
-                <p className="muted small">¿Tienes planificaciones en la app anterior de Murano? Tráelas con los archivos exportados desde Supabase.</p>
-                <div className="row-actions">
-                  <Button icon={DatabaseBackup} onClick={() => setOldOpen(true)}>
-                    Cargar datos de la app anterior
+                {canAdmin && (
+                  <Button icon={FileUp} variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
+                    {t('backup.importBtn')}
                   </Button>
-                </div>
-                <OldAppDialog open={oldOpen} onClose={() => setOldOpen(false)} />
-              </>
-            )}
-            {!isCloud && (
-              <p className={`storage-status ${app.persisted ? 'ok' : ''}`}>
-                <ShieldCheck size={16} aria-hidden /> {app.persisted ? t('settings.persisted') : t('settings.notPersisted')}
-              </p>
-            )}
-          </div>
-        </Section>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) void importFile(f);
+                  }}
+                />
+              </div>
+              {locals.length > 0 && (
+                <>
+                  <p className="muted small">{t('team.uploadText')}</p>
+                  <div className="row-actions">
+                    {locals.map((x) => (
+                      <Button key={x.id} icon={CloudUpload} onClick={() => copyLocal(x)} disabled={busy}>
+                        Copiar «{x.name}» al club
+                      </Button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {canAdmin && (
+                <>
+                  <p className="muted small">¿Tienes planificaciones en la app anterior de Murano? Tráelas con los archivos exportados desde Supabase.</p>
+                  <div className="row-actions">
+                    <Button icon={DatabaseBackup} onClick={() => setOldOpen(true)}>
+                      Cargar datos de la app anterior
+                    </Button>
+                  </div>
+                  <OldAppDialog open={oldOpen} onClose={() => setOldOpen(false)} />
+                </>
+              )}
+              {!isCloud && (
+                <p className={`storage-status ${app.persisted ? 'ok' : ''}`}>
+                  <ShieldCheck size={16} aria-hidden /> {app.persisted ? t('settings.persisted') : t('settings.notPersisted')}
+                </p>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section title={t('settings.account')}>
           {isCloud ? (
             <div className="stack">
               <p>
-                {t('settings.signedAs')} <strong>{app.account?.email}</strong>
+                {app.demo ? 'Estás mirando un club de prueba. Al salir se borra todo lo que hiciste en él.' : <>{t('settings.signedAs')} <strong>{app.account?.email}</strong></>}
               </p>
               <div className="row-actions">
                 <Button icon={LogOut} onClick={app.signOut}>
-                  {t('settings.signOut')}
+                  {app.demo ? 'Salir de la prueba' : t('settings.signOut')}
                 </Button>
               </div>
             </div>
@@ -398,7 +406,7 @@ export function SettingsScreen() {
 
         <Section title={t('settings.about')} className="span-2">
           <p className="muted small">{t('settings.aboutText', { v: __APP_VERSION__ })}</p>
-          <p className="muted small">{isCloud ? t('settings.privacyCloud') : t('settings.privacyLocal')}</p>
+          <p className="muted small">{app.demo ? 'Lo que haces en la prueba queda solo en esta pestaña.' : isCloud ? t('settings.privacyCloud') : t('settings.privacyLocal')}</p>
         </Section>
       </div>
     </div>

@@ -2857,6 +2857,7 @@ table.grid tr.addrow td {
 .svpage {
   min-height: 100dvh;
   background: var(--bg);
+  color: var(--text);
 }
 .svh {
   background: var(--head-bg);
@@ -4086,4 +4087,32 @@ input.svname.svmiss {
 .bnf button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* ---- Acceso de prueba ---- */
+.demobar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.demobar button,
+.demobar a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: 700 14px var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
 }

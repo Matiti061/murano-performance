@@ -23,7 +23,8 @@ Todo es gratuito: React + TypeScript en el cliente y Firebase (plan Spark, sin t
 
 ## Cómo se guardan los datos
 
-- **Modo local (sin cuenta):** todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
+- **Acceso de prueba:** botón en la pantalla de entrada que arma un club ficticio (`src/data/demoData.ts`) para conocer la app sin cuenta. Vive en la pestaña, no toca Firebase ni los datos del dispositivo, y se borra al salir.
+- **Modo local (sin cuenta):** ya no se ofrece al entrar; sigue para quien guardó algo así y para una copia sin Firebase configurado. Todo queda en el dispositivo (IndexedDB). La app pide al navegador almacenamiento persistente para que Safari/Chrome no lo borren por falta de uso.
 - **Modo nube (con cuenta):** Firestore con caché local. Se puede trabajar sin señal y se sincroniza al volver. El club es **uno solo**, Murano Puerto Montt: desde la app no se crean ni se borran clubes. Los entrenadores crean su cuenta y se unen con el **código de invitación**; los administradores les asignan rol y categorías. Cada uno edita sus planificaciones; las de otro, solo si ese entrenador lo autoriza. Solo los administradores aprueban.
 - **Respaldo:** en Ajustes se exporta un `.json` con todo el equipo. Con cuenta, al importarlo se agrega al club lo que falte, sin pisar nada; sin cuenta, se crea un club nuevo. Lo importado pasa por una función de limpieza antes de guardarse.
 - **Datos de la app anterior (Supabase):** en Ajustes, el supervisor los carga desde los archivos exportados. Los pasos están en [docs/traer-datos-de-supabase.md](docs/traer-datos-de-supabase.md).

@@ -10,18 +10,23 @@ type Listener = (docs: unknown[]) => void;
  * (una entrada por equipo+colección) con escritura diferida.
  */
 export class LocalBackend implements Backend {
-  readonly kind = 'local' as const;
+  readonly kind: 'local' | 'cloud' = 'local';
   private data = new Map<string, Map<ID, { id: ID }>>();
   private snapshots = new Map<string, unknown[]>();
   private listeners = new Map<string, Set<Listener>>();
   private dirty = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private closed = false;
 
-  private constructor(private kv: KV) {}
+  constructor(private kv: KV) {}
 
   static async open(): Promise<LocalBackend> {
-    const kv = await openKV();
-    const backend = new LocalBackend(kv);
+    return LocalBackend.load(await openKV());
+  }
+
+  /** Abre lo guardado en `kv`. Devuelve la misma clase desde la que se llama (el club de prueba la extiende). */
+  static async load<T extends LocalBackend>(this: new (kv: KV) => T, kv: KV): Promise<T> {
+    const backend = new this(kv);
     const all = await kv.getAll();
     for (const [key, value] of all) {
       if (!Array.isArray(value)) continue;
@@ -39,7 +44,7 @@ export class LocalBackend implements Backend {
 
   // ---- núcleo ----
 
-  private bucket(key: string) {
+  protected bucket(key: string) {
     let map = this.data.get(key);
     if (!map) {
       map = new Map();
@@ -57,13 +62,24 @@ export class LocalBackend implements Backend {
     return snap;
   }
 
-  private changed(key: string) {
+  protected changed(key: string) {
+    if (this.closed) return;
     this.snapshots.delete(key);
     this.dirty.add(key);
     const snap = this.snapshot(key);
     this.listeners.get(key)?.forEach((l) => l(snap));
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), 250);
+  }
+
+  /** Deja de guardar: lo pendiente se descarta, y también lo que una pantalla alcance a mandar al cerrarse. */
+  discard() {
+    this.closed = true;
+    clearTimeout(this.timer);
+    this.dirty.clear();
+    this.data.clear();
+    this.snapshots.clear();
+    this.listeners.clear();
   }
 
   async flush() {
@@ -78,7 +94,7 @@ export class LocalBackend implements Backend {
     );
   }
 
-  private listen(key: string, cb: Listener): Unsub {
+  protected listen(key: string, cb: Listener): Unsub {
     let set = this.listeners.get(key);
     if (!set) {
       set = new Set();
@@ -168,5 +184,13 @@ export class LocalBackend implements Backend {
 
   teams(): Team[] {
     return this.snapshot('teams') as Team[];
+  }
+
+  /** Clubes con algo guardado (uno recién creado y vacío no cuenta). */
+  withContent(): Team[] {
+    return this.teams().filter((t) => COLLECTIONS.some((coll) => this.read(t.id, coll).length > 0));
+  }
+  hasContent() {
+    return this.withContent().length > 0;
   }
 }

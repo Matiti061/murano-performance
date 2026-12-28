@@ -1,5 +1,6 @@
 ﻿import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Account, Backend } from './backend';
+import { isDemo, markDemo } from './demoFlag';
 import { cloudAvailable } from './firebaseConfig';
 import { requestPersistentStorage } from './idb';
 import { LocalBackend } from './local';
@@ -33,8 +34,10 @@ interface AppCtx {
   teamsLoaded: boolean;
   teamId: ID | null;
   selectTeam(id: ID | null): void;
-  switchToLocal(): void;
   switchToCloud(): void;
+  /** Se está mirando el club ficticio del «Acceso de prueba». */
+  demo: boolean;
+  startDemo(): void;
   signOut(): Promise<void>;
   persisted: boolean;
 }
@@ -62,8 +65,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [teamsLoaded, setTeamsLoaded] = useState(false);
   const [teamId, setTeamId] = useState<ID | null>(null);
   const [persisted, setPersisted] = useState(false);
-  const [mode, setMode] = useState<'local' | 'cloud'>(() =>
-    cloudAvailable && localStorage.getItem(MODE_KEY) !== 'local' ? 'cloud' : 'local',
+  const [mode, setMode] = useState<'local' | 'cloud' | 'demo'>(() =>
+    isDemo() ? 'demo' : cloudAvailable && localStorage.getItem(MODE_KEY) !== 'local' ? 'cloud' : 'local',
   );
 
   // Arranque según el modo
@@ -75,10 +78,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTeams([]);
     setTeamsLoaded(false);
 
-    if (mode === 'local') {
+    if (mode === 'demo') {
+      import('./demo')
+        .then(async ({ openDemo, demoAccount }) => {
+          const b = await openDemo();
+          if (cancelled) return;
+          setAccount(demoAccount);
+          setBackend(b);
+          setStatus('ready');
+        })
+        .catch((e) => {
+          markDemo(false);
+          setError(String(e));
+          setStatus('error');
+        });
+    } else if (mode === 'local') {
       getLocalBackend()
         .then((b) => {
           if (cancelled) return;
+          // «Sin cuenta» ya no se ofrece: solo sigue ahí quien guardó algo
+          if (cloudAvailable && !b.hasContent()) {
+            localStorage.removeItem(MODE_KEY);
+            return setMode('cloud');
+          }
           setAccount(null);
           setBackend(b);
           setStatus('ready');
@@ -156,10 +178,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     teamId,
     selectTeam,
     persisted,
-    switchToLocal: () => {
-      localStorage.setItem(MODE_KEY, 'local');
+    demo: mode === 'demo',
+    startDemo: () => {
+      markDemo(true);
       setTeamId(null);
-      setMode('local');
+      setMode('demo');
     },
     switchToCloud: () => {
       localStorage.setItem(MODE_KEY, 'cloud');
@@ -167,6 +190,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setMode('cloud');
     },
     signOut: async () => {
+      if (mode === 'demo') {
+        const { closeDemo } = await import('./demo');
+        setTeamId(null);
+        await closeDemo();
+        window.location.hash = '#/';
+        return setMode(cloudAvailable ? 'cloud' : 'local');
+      }
       const { logOut } = await import('./cloud');
       setTeamId(null);
       await logOut();

@@ -6,7 +6,7 @@ import { COLLECTIONS, type CollectionMap, type CollectionName, type ID, type Tea
 /** Equipos guardados en este dispositivo (modo local). */
 export async function localTeams(): Promise<Team[]> {
   const local = await getLocalBackend();
-  return local.teams();
+  return local.withContent();
 }
 
 /** Copia los datos guardados sin cuenta en este dispositivo al club, a nombre de quien los copia. Devuelve cuántos agregó. */

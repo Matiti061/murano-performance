@@ -63,7 +63,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 export function Shell({ route, children }: { route: string[]; children: ReactNode }) {
-  const { backend, account } = useApp();
+  const { backend, account, demo, signOut } = useApp();
   const { category, role, myCats, pending } = useTeam();
   const online = useOnline();
   const [catOpen, setCatOpen] = useState(false);
@@ -102,13 +102,24 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
           </button>
           <span className="who desk" title={account?.email}>
             <span className={`syncdot ${!cloud ? 'local' : online ? '' : 'off'}`} aria-hidden />{' '}
-            {cloud ? `${account?.email ?? ''} · ${ROLE_LABEL[role] ?? ''}` : 'Sin cuenta · este dispositivo'}
+            {demo ? 'Acceso de prueba' : cloud ? `${account?.email ?? ''} · ${ROLE_LABEL[role] ?? ''}` : 'Sin cuenta · este dispositivo'}
           </span>
           <button type="button" className="tbtn desk" onClick={() => navigate('ajustes')} aria-label="Ajustes" title="Ajustes">
             <Settings size={16} aria-hidden />
           </button>
         </div>
       </header>
+
+      {demo && (
+        <div className="demobar no-print" role="status">
+          <span>
+            <b>Club de prueba.</b> Nada es real y se borra al salir.
+          </span>
+          <button type="button" onClick={() => void signOut()}>
+            Salir
+          </button>
+        </div>
+      )}
 
       <main className="mpage" id="main">
         {!online && cloud && (
@@ -188,7 +199,7 @@ export function Shell({ route, children }: { route: string[]; children: ReactNod
             <Settings size={26} aria-hidden />
             <div>
               <b>Ajustes y club</b>
-              <span>{cloud ? account?.email : 'Sin cuenta · este dispositivo'}</span>
+              <span>{demo ? 'Acceso de prueba' : cloud ? account?.email : 'Sin cuenta · este dispositivo'}</span>
             </div>
           </button>
         </div>

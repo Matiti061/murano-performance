@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp, useTeam } from '../../data/store';
 import { matchResponses, surveyRoster } from '../../data/surveyNames';
 import type { Survey, WellnessKind, WellnessResponse } from '../../data/types';
+import { isDemo } from '../../data/demoFlag';
+import { navigate } from '../../lib/router';
 import { withSignal } from '../../lib/signal';
 import { uid } from '../../lib/util';
 
@@ -74,8 +76,9 @@ export function useCreateSurvey() {
   );
 }
 
-/** Compartir por WhatsApp (o con la hoja del sistema si existe). */
+/** Compartir por WhatsApp. En el acceso de prueba el link no sale del dispositivo: se abre como la vería una jugadora. */
 export function shareSurvey(s: Pick<Survey, 'title' | 'id'>, category: string) {
+  if (isDemo()) return navigate(`encuesta/${s.id}`);
   const text = `${s.title} · ${category}\nResponde antes del entrenamiento (1 minuto):\n${surveyUrl(s.id)}`;
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }

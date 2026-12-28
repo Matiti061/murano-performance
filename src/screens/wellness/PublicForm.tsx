@@ -3,6 +3,7 @@ import { SV_COMMENT, SV_KIND, svIsOpen, svQuestions } from '../../data/club';
 import { plain, suggest, writtenId } from '../../data/surveyNames';
 import type { PublicSurvey } from '../../data/backend';
 import type { WellnessResponse } from '../../data/types';
+import { isDemo } from '../../data/demoFlag';
 import { cloudAvailable } from '../../data/firebaseConfig';
 import { todayISO } from '../../lib/util';
 
@@ -30,6 +31,9 @@ const keep = (key: string, v: unknown) => {
 type Sent = [token: string, name: string][];
 const sentAs = (token: string) => recall<Sent>(SENT, []).find(([t]) => t === token)?.[1] ?? '';
 
+/** En el acceso de prueba, las encuestas del club ficticio están en la misma pestaña. */
+const source = () => (isDemo() ? import('../../data/demo') : import('../../data/cloud'));
+
 /** Página que abre la jugadora desde el link (sin cuenta). */
 export function PublicSurveyPage({ token }: { token: string }) {
   const [state, setState] = useState<'load' | 'ok' | 'none' | 'offline' | 'sent' | 'again'>('load');
@@ -47,12 +51,19 @@ export function PublicSurveyPage({ token }: { token: string }) {
   const [who, setWho] = useState(() => sentAs(token));
 
   useEffect(() => {
+    const title = document.title;
     document.title = 'Wellness · Murano Performance';
-    if (!cloudAvailable) {
+    return () => {
+      document.title = title;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!cloudAvailable && !isDemo()) {
       setState('none');
       return;
     }
-    import('../../data/cloud')
+    source()
       .then(({ getPublicSurvey }) => getPublicSurvey(token))
       .then((data) => {
         setS(data);
@@ -99,12 +110,12 @@ export function PublicSurveyPage({ token }: { token: string }) {
     // Sin señal el envío queda en espera y sale solo cuando vuelve: hay que decirlo
     const wait = setTimeout(() => setSlow(true), navigator.onLine ? SLOW : 0);
     try {
-      const { submitWellness } = await import('../../data/cloud');
+      const { submitWellness } = await source();
       const full = pid ? s.roster[pid] : name.trim().replace(/\s+/g, ' ');
       const r = await submitWellness(token, { playerId: pid || writtenId(name), name: full, answers: sent, comment: comment.trim() || undefined });
       if (r === 'ok') {
-        keep(ME, full);
-        keep(SENT, [[token, full], ...recall<Sent>(SENT, []).filter(([t]) => t !== token)].slice(0, 30));
+        if (!isDemo()) keep(ME, full);
+        if (!isDemo()) keep(SENT, [[token, full], ...recall<Sent>(SENT, []).filter(([t]) => t !== token)].slice(0, 30));
         setWho(full);
         setState('sent');
       } else setErr(r === 'cerrada' ? 'La encuesta se cerró.' : 'Ya enviaste tus respuestas para esta encuesta.');
@@ -303,6 +314,12 @@ export function PublicSurveyPage({ token }: { token: string }) {
           MURANO <i>PERFORMANCE</i>
         </b>
       </div>
+      {isDemo() && (
+        <div className="demobar">
+          <span>Así ve la encuesta una jugadora.</span>
+          <a href={`#/wellness/${token}`}>Volver a la prueba</a>
+        </div>
+      )}
       <main className="svb">{body}</main>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Copy, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
+import { Copy, Eye, Link2, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useApp, useTeam } from '../../data/store';
 import { surveyRoster } from '../../data/surveyNames';
 import { SV_COMMENT, svAlerts, svAnswer, svAvg, svDaily, svIsOpen, svLevel, svQuestions, svSummary, playerWords } from '../../data/club';
@@ -12,7 +12,7 @@ import { shareSurvey, surveyUrl, useResponses } from './api';
 
 /** Resultados de una encuesta: promedios, alertas, quién falta y respuestas. */
 export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; compact?: boolean; onDeleted?: () => void }) {
-  const { backend } = useApp();
+  const { backend, demo } = useApp();
   const { players, category, save, remove } = useTeam();
   const { toast, confirm } = useFeedback();
   const { list, error } = useResponses(survey.id);
@@ -65,25 +65,34 @@ export function SurveyResults({ survey, compact, onDeleted }: { survey: Survey; 
         <h3>
           {survey.title} · {category}
         </h3>
-        <div className="svlink">
-          <input readOnly value={url} aria-label="Link para el equipo" onFocus={(e) => e.target.select()} />
-          <Button
-            icon={Copy}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(url);
-                toast('Link copiado', 'success');
-              } catch {
-                toast('Selecciona el link y cópialo a mano.', 'error');
-              }
-            }}
-          >
-            Copiar
-          </Button>
-          <Button icon={Link2} variant="accent" onClick={() => shareSurvey(survey, category)}>
-            WhatsApp
-          </Button>
-        </div>
+        {demo ? (
+          <div className="svlink">
+            <Button icon={Eye} variant="accent" onClick={() => shareSurvey(survey, category)}>
+              Ver como jugadora
+            </Button>
+            <span className="hint">En el club real, este link se manda por WhatsApp.</span>
+          </div>
+        ) : (
+          <div className="svlink">
+            <input readOnly value={url} aria-label="Link para el equipo" onFocus={(e) => e.target.select()} />
+            <Button
+              icon={Copy}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(url);
+                  toast('Link copiado', 'success');
+                } catch {
+                  toast('Selecciona el link y cópialo a mano.', 'error');
+                }
+              }}
+            >
+              Copiar
+            </Button>
+            <Button icon={Link2} variant="accent" onClick={() => shareSurvey(survey, category)}>
+              WhatsApp
+            </Button>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button size="sm" icon={isOpen ? Lock : LockOpen} onClick={toggle}>
             {isOpen ? 'Cerrar encuesta' : 'Reabrir encuesta'}

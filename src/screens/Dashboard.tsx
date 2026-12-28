@@ -77,6 +77,7 @@ export function Dashboard() {
 }
 
 function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string }) {
+  const { demo } = useApp();
   const { players, surveys, category } = useTeam();
   const { toast } = useFeedback();
   const createSurvey = useCreateSurvey();
@@ -151,7 +152,7 @@ function WellnessCard({ next, surveyId }: { next?: PlanDoc; surveyId?: string })
           Ver respuestas
         </Button>
         <Button icon={Link2} onClick={() => shareSurvey(survey, category)}>
-          Compartir link
+          {demo ? 'Ver como jugadora' : 'Compartir link'}
         </Button>
       </div>
     </div>

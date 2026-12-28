@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useTeam } from '../../data/store';
 import { findSlot, findYear, newDoc, newYearDoc, weekInfo } from '../../data/club';
+import { atSlot } from '../../data/schedule';
 import type { DocKind, PlanDoc } from '../../data/types';
 import { navigate } from '../../lib/router';
 import { deepClone, uid } from '../../lib/util';
@@ -18,6 +19,7 @@ export function copyContent(src: PlanDoc, dst: PlanDoc): PlanDoc {
     annualObj: src.annualObj ? deepClone(src.annualObj) : dst.annualObj,
     tStart: src.tStart || dst.tStart,
     tEnd: src.tEnd || dst.tEnd,
+    place: src.place || dst.place,
     coach: src.coach || dst.coach,
   };
 }
@@ -32,9 +34,10 @@ export function usePlanActions() {
 
   const create = useCallback(
     (kind: DocKind, ym: string, w = 0, d = -1, tplId?: string) => {
-      let p = kind === 'year' ? newYearDoc(category, ym.slice(0, 4), coach) : newDoc(docs, kind, category, ym, w, d, coach);
+      let p = kind === 'year' ? newYearDoc(category, ym.slice(0, 4), coach) : newDoc(docs, kind, category, ym, w, d, coach, team.schedule);
       const tpl = tplId ? docs.find((x) => x.id === tplId) : undefined;
-      if (tpl) p = copyContent(tpl, p);
+      // La hora del horario del club manda sobre la que traía la plantilla
+      if (tpl) p = atSlot(copyContent(tpl, p), team.schedule);
       p.createdBy = account?.uid;
       // Una sesión en blanco se guarda recién cuando se escribe algo en ella
       if (kind === 'session' && !tpl) setFresh(team.id, p);
@@ -42,7 +45,7 @@ export function usePlanActions() {
       navigate(`p/${p.id}`);
       return p;
     },
-    [docs, category, coach, save, account?.uid, team.id],
+    [docs, category, coach, save, account?.uid, team.id, team.schedule],
   );
 
   /** Si ya existe, la abre; si no, la crea. Devuelve 'tpl' si hay plantillas para elegir. */
@@ -63,9 +66,9 @@ export function usePlanActions() {
   /** Copia una planificación a otro lugar, como borrador y con las fechas del destino. */
   const copyTo = useCallback(
     (src: PlanDoc, cat: string, ym: string, w = 0, d = -1) => {
-      const fresh = newDoc(cat === src.category ? docs : [], src.kind, cat, ym, w, d, src.coach);
+      const fresh = newDoc(cat === src.category ? docs : [], src.kind, cat, ym, w, d, src.coach, team.schedule);
       const n: PlanDoc = {
-        ...copyContent(src, fresh),
+        ...atSlot(copyContent(src, fresh), team.schedule),
         name: fresh.name,
         date: fresh.date,
         createdBy: account?.uid,
@@ -75,7 +78,7 @@ export function usePlanActions() {
       navigate(`p/${n.id}`);
       return n;
     },
-    [docs, save, account?.uid, isMine, coach],
+    [docs, save, account?.uid, isMine, coach, team.schedule],
   );
 
   /** Repite una sesión en otra fecha. Si ese día ya tiene una, no copia nada y la devuelve. */

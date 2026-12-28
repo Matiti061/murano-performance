@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTeam } from '../data/store';
 import { addDaysD, blankEvent, cap, DAYS7, isoDate, MESES, weekInfo } from '../data/club';
+import { slotLabel, slotOn } from '../data/schedule';
 import type { ClubEvent, DocKind } from '../data/types';
 import { Button, Segmented } from '../components/ui';
 import { navigate } from '../lib/router';
@@ -30,13 +31,15 @@ interface Item {
   bg: string;
   /** Color de la línea en la vista del día */
   line: string;
+  /** Entrenamiento del horario que todavía no tiene sesión. */
+  todo?: boolean;
   open: () => void;
   sub: string;
 }
 
 /** Calendario del club: eventos y sesiones planificadas de la categoría. */
 export function CalendarScreen() {
-  const { events, docs, category, myCats, staff } = useTeam();
+  const { events, docs, category, myCats, staff, team } = useTeam();
   const [view, setView] = useState<View>('month');
   const [date, setDate] = useState(isoDate(new Date()));
   const [cat, setCat] = useState(category);
@@ -49,6 +52,11 @@ export function CalendarScreen() {
   useEffect(() => setCat(category), [category]);
   const d = dFrom(date);
   const today = isoDate(new Date());
+
+  const newSession = (iso: string) => {
+    const w = weekInfo(dFrom(iso));
+    if (openOrCreate('session', w.ym, w.n, w.weekday) === 'tpl') setTpl({ kind: 'session', ym: w.ym, w: w.n, d: w.weekday });
+  };
 
   const itemsOn = useMemo(() => {
     const sessions = docs.filter((p) => p.kind === 'session' && !p.trash && !p.tpl && p.date);
@@ -83,7 +91,7 @@ export function CalendarScreen() {
         fg: 'var(--on-sec)',
         bg: 'var(--s-tec)',
         line: 'var(--s-tec)',
-        sub: `Sesión planificada · ${p.name}${p.tStart ? ` · ${p.tStart}` : ''}`,
+        sub: `Sesión planificada · ${p.name}${p.tStart ? ` · ${p.tStart}` : ''}${p.place ? ` · ${p.place}` : ''}`,
         open: () => navigate(`p/${p.id}`),
       }));
       const gi = (mine ? games.filter((p) => p.date === iso) : []).map((p) => ({
@@ -98,9 +106,27 @@ export function CalendarScreen() {
         sub: `Plan de juego · ${p.category}${p.tStart ? ` · ${p.tStart}` : ''}${p.gp?.place ? ` · ${p.gp.place}` : ''}`,
         open: () => navigate(`partidos/plan/${p.id}`),
       }));
-      return [...si, ...gi, ...ev].sort((a, b) => a.time.localeCompare(b.time));
+      const slot = mine && !ss.length && iso >= today ? slotOn(team.schedule, category, iso) : null;
+      const ti: Item[] = slot
+        ? [
+            {
+              id: `h${iso}`,
+              title: 'Entrenamiento sin planificar',
+              short: '',
+              type: 'Entrenamiento sin planificar',
+              time: slot.from,
+              fg: 'var(--text-2)',
+              bg: 'var(--surface)',
+              line: 'var(--border-strong)',
+              todo: true,
+              sub: `${category} · ${slotLabel(slot)} · Toca para crear la sesión`,
+              open: () => newSession(iso),
+            },
+          ]
+        : [];
+      return [...si, ...ti, ...gi, ...ev].sort((a, b) => a.time.localeCompare(b.time));
     };
-  }, [events, docs, cat, mine]);
+  }, [events, docs, cat, mine, category, team.schedule, today, openOrCreate]);
 
   const move = (n: number) => {
     const x = view === 'month' ? new Date(d.getFullYear(), d.getMonth() + n, 1) : addDaysD(d, view === 'week' ? 7 * n : n);
@@ -118,7 +144,7 @@ export function CalendarScreen() {
         : `${DAYS7[(d.getDay() + 6) % 7]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
 
   const chip = (it: Item) => (
-    <button key={it.id} type="button" className="calev" style={{ background: it.bg, color: it.fg }} title={it.sub} onClick={it.open}>
+    <button key={it.id} type="button" className={`calev ${it.todo ? 'todo' : ''}`} style={{ background: it.bg, color: it.fg }} title={it.sub} onClick={it.open}>
       {it.short} {it.time && <small>{it.time}</small>}
     </button>
   );
@@ -129,10 +155,6 @@ export function CalendarScreen() {
   const legend = [...new Map(shown.flatMap((x) => itemsOn(isoDate(x))).map((it) => [it.type, it])).values()];
 
   const canPlan = mine && Boolean(category);
-  const newSession = (iso: string) => {
-    const w = weekInfo(dFrom(iso));
-    if (openOrCreate('session', w.ym, w.n, w.weekday) === 'tpl') setTpl({ kind: 'session', ym: w.ym, w: w.n, d: w.weekday });
-  };
 
   const newEvent = (iso: string) =>
     setEdit(blankEvent(iso, staff ? '' : category));
@@ -179,7 +201,7 @@ export function CalendarScreen() {
         <div className="evlg">
           {legend.map((it) => (
             <span key={it.type}>
-              <i style={{ background: it.bg, border: `1px solid ${it.fg === '#ffffff' ? it.bg : it.fg}` }} />
+              <i style={{ background: it.bg, border: `1px ${it.todo ? 'dashed' : 'solid'} ${it.fg === '#ffffff' ? it.bg : it.fg}` }} />
               {it.type}
             </span>
           ))}

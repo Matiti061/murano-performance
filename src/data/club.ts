@@ -1,12 +1,13 @@
 // Estructura de la planificación de Murano Performance: categorías, filas de
 // las tablas mensual/semanal/sesión, objetivos y utilidades de fechas.
 
-import type { ClubEvent, DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
+import type { ClubEvent, ClubSchedule, DocKind, Exercise, Objectives, PlanDoc, PlanStatus, SessionEval, WellnessKind, WellnessResponse, Survey } from './types';
 import { uid } from '../lib/util';
 import { isMini, MINI_END, MINI_GAMES, MINI_LIB, MINI_OBJ_TAC, MINI_OBJ_TEC, MINI_ROWS, MINI_SKIP, MINI_TOP } from './mini';
 import { BASE_EXTRAS } from './baseExtras';
 import { BASE_MORE } from './baseMore';
 import { stageObjectives } from './objectives';
+import { atSlot, followsSchedule, slotOn } from './schedule';
 
 // ---------------- Categorías del club ----------------
 
@@ -132,12 +133,12 @@ export function sessionName(ym: string, week: number, day: number) {
  * El nombre se actualiza solo si era el automático. Con una fecha vacía o a medio
  * escribir (año incompleto) la sesión se queda donde está.
  */
-export function moveSession(p: PlanDoc, date: string): PlanDoc {
+export function moveSession(p: PlanDoc, date: string, sched?: ClubSchedule): PlanDoc {
   const m = /^(2\d{3})-(\d{2})-(\d{2})$/.exec(date);
   if (!m || p.tpl) return { ...p, date };
   const w = weekInfo(new Date(+m[1], +m[2] - 1, +m[3]));
   const year = w.ym.slice(0, 4);
-  return {
+  const moved = {
     ...p,
     date,
     month: w.ym,
@@ -147,6 +148,7 @@ export function moveSession(p: PlanDoc, date: string): PlanDoc {
     season: p.season === p.year ? year : p.season,
     name: p.name === sessionName(p.month, p.week, p.day) ? sessionName(w.ym, w.n, w.weekday) : p.name,
   };
+  return followsSchedule(p, sched) ? atSlot(moved, sched) : moved;
 }
 
 /** Fecha de un día (0 = lunes) de la semana n de un mes. */
@@ -520,7 +522,7 @@ export function parentObj(docs: PlanDoc[], p: PlanDoc): (Objectives & { from: st
 }
 
 /** Crea una planificación nueva en su lugar de la jerarquía, heredando datos del nivel superior. */
-export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, w = 0, d = -1, coach = ''): PlanDoc {
+export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, w = 0, d = -1, coach = '', sched?: ClubSchedule): PlanDoc {
   const top = findSlot(docs, 'month', cat, ym);
   const p = blankDoc(kind, cat);
   p.month = ym;
@@ -535,9 +537,12 @@ export function newDoc(docs: PlanDoc[], kind: DocKind, cat: string, ym: string, 
     const dd = dateOf(ym, w, d);
     p.name = sessionName(ym, w, d);
     if (dd) p.date = isoDate(dd);
-    const ses = live(docs).find((x) => x.kind === 'session' && x.category === cat && x.tStart);
-    p.tStart = ses?.tStart || '';
-    p.tEnd = ses?.tEnd || '';
+    if (slotOn(sched, cat, p.date) === undefined) {
+      // Sin horario del club para esa fecha: la hora de otra sesión de la categoría
+      const ses = live(docs).find((x) => x.kind === 'session' && x.category === cat && x.tStart);
+      p.tStart = ses?.tStart || '';
+      p.tEnd = ses?.tEnd || '';
+    } else Object.assign(p, atSlot(p, sched));
   }
   const o = parentObj(docs, p);
   if (o) p.obj = { tec: o.tec, tac: o.tac, text: o.text };

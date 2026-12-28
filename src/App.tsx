@@ -30,6 +30,7 @@ const MatchPlan = lazy(() => import('./screens/matches/MatchPlan').then((m) => (
 const MatchReport = lazy(() => import('./screens/stats/MatchReport').then((m) => ({ default: m.MatchReport })));
 const TrashScreen = lazy(() => import('./screens/Trash').then((m) => ({ default: m.TrashScreen })));
 const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })));
+const ScheduleScreen = lazy(() => import('./screens/Schedule').then((m) => ({ default: m.ScheduleScreen })));
 const PublicSurveyPage = lazy(() => import('./screens/wellness/PublicForm').then((m) => ({ default: m.PublicSurveyPage })));
 
 export default function App() {
@@ -150,7 +151,7 @@ function Screen({ route }: { route: string[] }) {
     case 'jugador':
       return param ? <PlayerDetail id={param} /> : <NotFound />;
     case 'ajustes':
-      return <SettingsScreen />;
+      return param === 'horario' ? <ScheduleScreen /> : <SettingsScreen />;
     default:
       return <NotFound />;
   }

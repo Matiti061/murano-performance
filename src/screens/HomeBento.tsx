@@ -136,6 +136,7 @@ function NextRow({ next, today }: { next: PlanDoc; today: string }) {
             {next.tStart && ` · ${next.tStart}`}
           </b>
           <small>
+            {next.place && `${next.place} · `}
             {min ? fmtMin(min) : 'Sin minutos todavía'}
             {goals.length > 0 && ` · ${goals[0]}${goals.length > 1 ? ` y ${goals.length - 1} más` : ''}`}
           </small>

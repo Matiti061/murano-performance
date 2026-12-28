@@ -205,6 +205,7 @@ export function footers(pdf: jsPDF, title: string) {
 async function addPlan(pdf: jsPDF, d: PlanDoc, teamName: string, logo: HTMLImageElement | null) {
   const info: string[] = [d.category, when(d)];
   if (d.kind === 'session' && (d.tStart || d.tEnd)) info.push([d.tStart, d.tEnd].filter(Boolean).join(' a '));
+  if (d.kind === 'session' && d.place?.trim()) info.push(pdfText(d.place.trim()));
   if (d.coach.trim()) info.push(`Entrenador: ${d.coach.trim()}`);
   if (d.season.trim() && d.kind !== 'year') info.push(`Temporada ${d.season.trim()}`);
   let y = heading(pdf, logo, `${teamName} · ${TITLE[d.kind]}`, pdfText(d.name) || TITLE[d.kind], info);

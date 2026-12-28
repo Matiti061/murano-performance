@@ -2389,21 +2389,39 @@ table.grid tr.addrow td {
     min-height: 78px;
     padding: 2px;
   }
+  /* En el mes, la hora va primero y el nombre usa hasta dos renglones */
   .month .calev {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     min-height: 28px;
-    padding: 2px 3px;
+    padding: 2px;
     font-size: 12px;
     line-height: 1.2;
     letter-spacing: -0.02em;
     white-space: normal;
+  }
+  .month .calev small {
+    order: -1;
+  }
+  .month .evn {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     overflow-wrap: anywhere;
     hyphens: auto;
   }
-  .month .calev small {
-    display: block;
+  .month .evvs {
+    display: none;
+  }
+  /* El color ya dice que es una sesión: el nombre queda para los lectores de pantalla */
+  .month .solo-hora .evn {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   /* La semana se lee hacia abajo, un renglón por día */
   .calg.week {
@@ -2442,6 +2460,13 @@ table.grid tr.addrow td {
     min-height: 44px;
     padding: 8px 10px;
     font-size: 14px;
+  }
+}
+/* En pantallas muy angostas la hora cabe justa */
+@media (max-width: 350px) {
+  .month .calev {
+    padding: 2px 1px;
+    letter-spacing: -0.05em;
   }
 }
 .evlg {
